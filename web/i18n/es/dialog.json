@@ -261,5 +261,12 @@
     "youtube_clip.failure": "La descarga falló. No se descontaron puntos.",
     "youtube_clip.settlement": "No se pudo confirmar el cobro. Inténtalo de nuevo.",
     "youtube_clip.save": "Guardar clip",
-    "youtube_clip.quality_notice": "Salida del clip: WebM, hasta 360p."
+    "youtube_clip.quality_notice": "Formato del clip: WebM. La resolución real puede ser menor.",
+    "youtube_clip.full_start": "Descargar vídeo completo en 360p",
+    "youtube_clip.full_note": "El enlace directo puede caducar o fallar en otra red. No se cobran puntos durante la prueba.",
+    "youtube_clip.full_processing": "Buscando vídeo completo en 360p...",
+    "youtube_clip.full_ready": "El enlace está listo. Ábrelo para descargar el vídeo completo.",
+    "youtube_clip.full_unsupported": "No hay un MP4 completo compatible en 360p.",
+    "youtube_clip.quality": "Resolución máxima del clip",
+    "youtube_clip.direct_unavailable": "El navegador no puede leer este vídeo de YouTube directamente en esta red. No se han cobrado puntos."
 }

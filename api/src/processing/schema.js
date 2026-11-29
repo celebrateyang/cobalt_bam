@@ -45,6 +45,9 @@ export const apiSchema = z.object({
         end: z.number().int().safe().positive(),
     }).strict().refine(value => value.end > value.start).optional(),
 
+    // Explicit opt-in for a single, long YouTube video in progressive MP4.
+    youtubeFull360: z.literal(true).optional(),
+
     // Explicit product action: download only the submitted Bilibili video/page
     // through a single progressive MP4 URL instead of the browser merge queue.
     bilibiliDirectBridge: z.boolean().default(false),

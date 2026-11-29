@@ -25,6 +25,8 @@ import { getHeaders } from "../stream/shared.js";
 import { safeDestroyStream } from "../stream/safe-destroy.js";
 import { expandURL } from "../processing/expand.js";
 import { searchYouTube, YouTubeSearchError } from "../processing/youtube-search.js";
+import { hasVerifiedYoutubeFull360 } from "../processing/youtube-full360.js";
+import { hasVerifiedYoutubeClip } from "../processing/upstream/youtube.js";
 import { parseSubtitleSource, readSubtitleTracks, readSubtitleFile } from "../processing/video-subtitles.js";
 import extractGeneric, {
     canAttemptGenericURL,
@@ -1155,11 +1157,20 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         normalizedRequest = normalized.data;
         // Personal-agent downloads use immediate charging and cannot report the
         // browser's eventual processing result, so they cannot safely settle clips.
-        if (normalizedRequest.youtubeClip && req.personalAgent) {
+        if ((normalizedRequest.youtubeClip || normalizedRequest.youtubeFull360) && req.personalAgent) {
             return fail(res, "error.api.youtube.clip.unsupported");
+        }
+        if (normalizedRequest.youtubeFull360) {
+            const hostname = normalizedRequest.url?.hostname?.toLowerCase();
+            const youtubeHost = hostname === "youtu.be" || hostname === "youtube.com" || hostname?.endsWith(".youtube.com");
+            if (!youtubeHost || normalizedRequest.batch || normalizedRequest.youtubeClip
+                || normalizedRequest.downloadMode !== "auto" || normalizedRequest.subtitleLang || normalizedRequest.youtubeHLS) {
+                return fail(res, "error.api.youtube.full360.unsupported");
+            }
         }
         const billingSourceUrl = normalizedRequest.youtubeClip
             ? `${normalizedRequest.url}#fsv-clip=${normalizedRequest.youtubeClip.start}-${normalizedRequest.youtubeClip.end}`
+            : normalizedRequest.youtubeFull360 ? `${normalizedRequest.url}#fsv-full360=v1`
             : normalizedRequest.url;
         let membershipReservation = null;
         const requestClientIp = String(
@@ -1337,7 +1348,9 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                 // fail open if dedupe storage is unavailable
             }
         }
-        if (pointsUser && !isWechatArticleCollectionPreview &&
+        // Full-360 is an explicitly requested evaluation flow. Its billing
+        // policy is undecided; do not reserve membership or charge points.
+        if (pointsUser && !isWechatArticleCollectionPreview && !normalizedRequest.youtubeFull360 &&
             (!req.personalAgent || req.personalAgent.grant.allow_membership)) {
             try {
                 membershipReservation = await reserveMemberDownloadUsage({
@@ -1457,6 +1470,17 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                 });
             }
 
+            if (normalizedRequest.youtubeFull360 && result?.body?.status !== "error"
+                && !hasVerifiedYoutubeFull360(result?.body, env.durationLimit)) {
+                return failDownload("error.api.youtube.full360.unsupported");
+            }
+            if (normalizedRequest.youtubeClip && result?.body?.status !== "error"
+                && !hasVerifiedYoutubeClip(result?.body, normalizedRequest.youtubeClip, env.durationLimit)) {
+                if (membershipReservation?.usageEvent?.id) {
+                    await completeMemberDownloadUsage({ usageEventId: membershipReservation.usageEvent.id, status: 'failed' });
+                }
+                return failDownload("error.api.youtube.clip.unsupported");
+            }
             const resultBodyStatus = result?.body?.status ?? "unknown";
             const isBatchRequest = normalizedRequest?.batch === true;
             const isBrowserQueuedRequest = isBrowserQueuedDownload({
@@ -1495,6 +1519,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
             if (
                 pointsUser &&
                 resultBodyStatus !== "error" &&
+                !normalizedRequest.youtubeFull360 &&
                 !isWechatArticleCollectionPreview
             ) {
                 pointsRequired = durationToPoints(result?.body?.duration);

@@ -16,7 +16,7 @@
     let close: () => void;
     let startText = '00:00:00';
     let endText = formatTime(Math.min(Math.floor(sourceDuration), Math.floor(limit * 60)));
-    let state: 'editing' | 'processing' | 'settling' | 'ready' | 'failed' | 'settlement' = 'editing';
+    let state: 'editing' | 'processing' | 'settling' | 'ready' | 'failed' | 'settlement' | 'full-processing' | 'full-ready' = 'editing';
     let errorKey = '';
     let worker: Worker | undefined;
     let points: CobaltPointsInfo | undefined;
@@ -24,6 +24,10 @@
     let filename = 'youtube-clip.webm';
     let closed = false;
     let settlementAction: boolean | undefined;
+    let processedSeconds: number | undefined;
+    let fullUrl = '';
+    let clipQuality: '360' | '480' | '720' | '1080' = '720';
+    let actualHeight: number | undefined;
 
     function formatTime(value: number) {
         const s = Math.max(0, Math.floor(value));
@@ -64,13 +68,13 @@
         if (!await settle(ok).catch(() => false)) { state = 'settlement'; return; }
         settlementAction = undefined;
         state = ok ? 'ready' : 'failed';
-        if (!ok) errorKey = 'failure';
+        if (!ok && !errorKey) errorKey = 'failure';
     }
     async function run() {
         if (validation || start === null || end === null) return;
-        state = 'processing'; errorKey = '';
+        state = 'processing'; errorKey = ''; processedSeconds = undefined; actualHeight = undefined;
         const request = { ...buildSaveRequest(sourceUrl), downloadMode: 'auto' as const,
-            videoQuality: '360' as const, localProcessing: 'forced' as const, subtitleLang: undefined, youtubeHLS: false,
+            videoQuality: clipQuality, localProcessing: 'forced' as const, subtitleLang: undefined, youtubeHLS: false,
             batch: false, queueId: crypto.randomUUID(), youtubeClip: { start, end } };
         const response = await api.request(request).catch(() => undefined);
         if (!response || response.status === 'error') {
@@ -80,28 +84,63 @@
         }
         points = response.points;
         if (closed) { await settle(false).catch(() => false); return; }
-        if (response.status !== 'local-processing' || response.youtubeClip?.version !== 1
+        if (response.status !== 'local-processing' || response.youtubeClip?.version !== 2
             || response.youtubeClip.start !== start || response.youtubeClip.end !== end
-            || !Array.isArray(response.tunnel) || response.tunnel.length !== 2 || !response.output?.filename) {
+            || !Number.isInteger(response.youtubeClip.height) || response.youtubeClip.height > Number(clipQuality)
+            || response.source?.kind !== 'direct' || !Array.isArray(response.source.urls) || response.source.urls.length !== 2
+            || !response.source.urls.every(isYoutubeMediaUrl) || !Array.isArray(response.tunnel) || response.tunnel.length !== 0
+            || response.fallback || !response.output?.filename) {
             await finish(false); return;
         }
+        actualHeight = response.youtubeClip.height;
         filename = response.output.filename;
         try {
             worker = new ClipWorker();
             worker.onmessage = async ({ data }) => {
                 if (closed || state !== 'processing') return;
-                if (data.stage === 'error') { console.warn('[youtube-clip] worker failed:', data.error); worker?.terminate(); await finish(false); }
+                if (data.stage === 'progress' && Number.isFinite(data.seconds) && data.seconds >= 0) {
+                    processedSeconds = Math.min(length, Math.max(processedSeconds || 0, data.seconds));
+                }
+                if (data.stage === 'error') { console.warn('[youtube-clip] worker failed:', data.error); if (data.error === 'direct_unavailable') errorKey = 'direct_unavailable'; worker?.terminate(); await finish(false); }
                 if (data.stage === 'done' && data.file instanceof File) {
                     worker?.terminate(); fileUrl = URL.createObjectURL(data.file); await finish(true);
                 }
             };
             worker.onerror = async () => { if (!closed && state === 'processing') { worker?.terminate(); await finish(false); } };
             worker.onmessageerror = async () => { if (!closed && state === 'processing') { worker?.terminate(); await finish(false); } };
-            worker.postMessage({ urls: response.tunnel, start, end, filename });
+            worker.postMessage({ urls: response.source.urls, start, end, filename });
         } catch {
             worker?.terminate();
             await finish(false);
         }
+    }
+    function isYoutubeMediaUrl(value: string) {
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' && !url.username && !url.password && !url.port
+                && (url.hostname === 'googlevideo.com' || url.hostname.endsWith('.googlevideo.com'));
+        } catch { return false; }
+    }
+    async function downloadFull() {
+        state = 'full-processing'; errorKey = '';
+        const request = { ...buildSaveRequest(sourceUrl), downloadMode: 'auto' as const,
+            videoQuality: '360' as const, localProcessing: 'disabled' as const, subtitleLang: undefined,
+            youtubeHLS: false, batch: false, queueId: crypto.randomUUID(), youtubeFull360: true as const };
+        const response = await api.request(request).catch(() => undefined);
+        if (closed) return;
+        if (response?.status === 'redirect' && response.youtubeFull360?.version === 1
+            && response.youtubeFull360.height === 360 && response.service === 'youtube') {
+            try {
+                const url = new URL(response.url);
+                if (url.protocol === 'https:' && (url.hostname === 'googlevideo.com' || url.hostname.endsWith('.googlevideo.com'))
+                    && !url.username && !url.password && !url.port) {
+                    fullUrl = url.href; filename = response.filename; state = 'full-ready'; return;
+                }
+            } catch { /* Invalid response is not a safe media link. */ }
+        }
+        state = 'failed';
+        errorKey = response?.status === 'error' && !['error.api.youtube.full360.unsupported', 'error.api.upstream.incomplete'].includes(response.error.code)
+            ? 'failure' : 'full_unsupported';
     }
     function cancel() {
         closed = true;
@@ -122,13 +161,32 @@
         <p>{$t('dialog.youtube_clip.quality_notice')}</p>
         <p>{$t('dialog.youtube_clip.limit')}: {formatTime(limit * 60)}</p>
         {#if state === 'editing'}
+            <button type="button" on:click={downloadFull}>{$t('dialog.youtube_clip.full_start')}</button>
+            <p>{$t('dialog.youtube_clip.full_note')}</p>
+            <label>{$t('dialog.youtube_clip.quality')} <select bind:value={clipQuality}>
+                <option value="360">360p</option><option value="480">480p</option>
+                <option value="720">720p</option><option value="1080">1080p</option>
+            </select></label>
             <label>{$t('dialog.youtube_clip.start')} <input bind:value={startText} placeholder="00:00:00" /></label>
             <label>{$t('dialog.youtube_clip.end')} <input bind:value={endText} placeholder="00:00:00" /></label>
             <p>{$t('dialog.youtube_clip.length')}: {formatTime(length)}</p>
             {#if validation}<p role="alert">{$t(`dialog.youtube_clip.${validation}`)}</p>{/if}
             <button type="button" disabled={!!validation} on:click={run}>{$t('dialog.youtube_clip.download')}</button>
+        {:else if state === 'full-processing'}
+            <p role="status">{$t('dialog.youtube_clip.full_processing')}</p>
+            <progress aria-label={$t('dialog.youtube_clip.full_processing')}></progress>
+        {:else if state === 'full-ready'}
+            <p>{$t('dialog.youtube_clip.full_ready')}</p>
+            <a href={fullUrl} download={filename} target="_blank" rel="noreferrer noopener nofollow">{$t('dialog.youtube_clip.full_start')}</a>
         {:else if state === 'processing' || state === 'settling'}
             <p role="status">{$t('dialog.youtube_clip.processing')}</p>
+            {#if actualHeight}<p>{actualHeight}p</p>{/if}
+            {#if state === 'processing' && processedSeconds !== undefined}
+                <progress max={length} value={Math.min(processedSeconds, length * 0.99)} aria-label={$t('dialog.youtube_clip.processing')}></progress>
+                <p>{formatTime(processedSeconds)} / {formatTime(length)} ({Math.min(99, Math.floor(processedSeconds / length * 100))}%)</p>
+            {:else}
+                <progress aria-label={$t('dialog.youtube_clip.processing')}></progress>
+            {/if}
         {:else if state === 'ready'}
             <p role="status">{$t('dialog.youtube_clip.ready')}</p>
             <a href={fileUrl} download={filename}>{$t('dialog.youtube_clip.save')}</a>
@@ -148,7 +206,7 @@
     .youtube-clip { width: min(440px, calc(100vw - 64px)); max-height: 80vh; overflow-y: auto; gap: 12px; align-items: stretch; }
     h2, p { margin: 0; }
     label { display: grid; gap: 6px; }
-    input, button, a { font: inherit; padding: 10px; border: 1px solid var(--gray); border-radius: 8px; color: inherit; background: transparent; }
+    input, select, button, a { font: inherit; padding: 10px; border: 1px solid var(--gray); border-radius: 8px; color: inherit; background: transparent; }
     button, a { cursor: pointer; text-align: center; }
     button:disabled { opacity: .5; cursor: default; }
 </style>

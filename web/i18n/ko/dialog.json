@@ -236,5 +236,12 @@
     "youtube_clip.failure": "다운로드에 실패했습니다. 포인트는 차감되지 않았습니다.",
     "youtube_clip.settlement": "정산을 확인할 수 없습니다. 다시 시도하세요.",
     "youtube_clip.save": "클립 저장",
-    "youtube_clip.quality_notice": "클립 출력: WebM, 최대 360p."
+    "youtube_clip.quality_notice": "클립 형식은 WebM이며 실제 해상도는 선택한 상한보다 낮을 수 있습니다.",
+    "youtube_clip.full_start": "전체 동영상 360p 다운로드",
+    "youtube_clip.full_note": "직접 링크는 만료되거나 다른 네트워크에서 작동하지 않을 수 있습니다. 시험 기간에는 포인트가 차감되지 않습니다.",
+    "youtube_clip.full_processing": "전체 360p 동영상을 찾는 중...",
+    "youtube_clip.full_ready": "링크가 준비되었습니다. 열어서 전체 동영상을 다운로드하세요.",
+    "youtube_clip.full_unsupported": "지원되는 전체 360p MP4를 찾을 수 없습니다.",
+    "youtube_clip.quality": "클립 최대 해상도",
+    "youtube_clip.direct_unavailable": "이 브라우저 또는 네트워크에서 YouTube 동영상을 직접 읽을 수 없습니다. 포인트는 차감되지 않았습니다."
 }

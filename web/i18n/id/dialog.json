@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Unduhan gagal. Tidak ada poin yang dipotong.",
     "youtube_clip.settlement": "Penyelesaian tidak dapat dikonfirmasi. Silakan coba lagi.",
     "youtube_clip.save": "Simpan klip",
-    "youtube_clip.quality_notice": "Format klip: WebM, hingga 360p."
+    "youtube_clip.quality_notice": "Format klip: WebM. Resolusi sebenarnya mungkin lebih rendah.",
+    "youtube_clip.full_start": "Unduh video lengkap 360p",
+    "youtube_clip.full_note": "Tautan langsung dapat kedaluwarsa atau gagal di jaringan lain. Tidak ada poin yang dipotong selama uji coba.",
+    "youtube_clip.full_processing": "Mencari video lengkap 360p...",
+    "youtube_clip.full_ready": "Tautan siap. Buka untuk mengunduh video lengkap.",
+    "youtube_clip.full_unsupported": "MP4 lengkap 360p yang kompatibel tidak tersedia.",
+    "youtube_clip.quality": "Resolusi maksimum klip",
+    "youtube_clip.direct_unavailable": "Browser tidak dapat membaca video YouTube ini secara langsung di jaringan ini. Tidak ada poin yang dipotong."
 }

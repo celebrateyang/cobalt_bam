@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Download failed. No points were charged.",
     "youtube_clip.settlement": "Could not confirm settlement. Please retry.",
     "youtube_clip.save": "Save clip",
-    "youtube_clip.quality_notice": "Clip output: WebM, up to 360p."
+    "youtube_clip.quality_notice": "Clip output: WebM. The actual resolution may be lower than selected.",
+    "youtube_clip.full_start": "Download full 360p",
+    "youtube_clip.full_note": "Direct link may expire or fail on another network. No points are charged during evaluation.",
+    "youtube_clip.full_processing": "Finding a full 360p video...",
+    "youtube_clip.full_ready": "The direct link is ready. Open it to download the complete video.",
+    "youtube_clip.full_unsupported": "A compatible full 360p MP4 is not available.",
+    "youtube_clip.quality": "Maximum clip resolution",
+    "youtube_clip.direct_unavailable": "The browser cannot read this YouTube video directly on this network. No points were charged."
 }

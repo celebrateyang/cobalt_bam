@@ -26,9 +26,9 @@ const payload = { url: new URL("https://www.youtube.com/watch?v=abcdefghijk"), v
 const download = { status: "tunnel", url: "https://cdn.example/video.mp4" };
 const clipRequest = { start: 100, end: 130 };
 const clipResponse = { status: "local-processing", type: "merge", service: "youtube",
-    tunnel: ["https://node.example/tunnel?id=1", "https://node.example/tunnel?id=2"],
+    tunnel: [], source: { kind: 'direct', urls: ['https://v.googlevideo.com/a', 'https://a.googlevideo.com/b'] },
     output: { filename: "clip.webm", type: "video/webm" },
-    duration: 30, youtubeClip: { version: 1, start: 100, end: 130, sourceDuration: 1000 } };
+    duration: 30, youtubeClip: { version: 2, start: 100, end: 130, sourceDuration: 1000, height: 720 } };
 const pendingFetch = (signal, onAbort = () => {}) => new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => {
         onAbort();
@@ -42,6 +42,10 @@ test("clip acknowledgment must match validated boundaries, source duration and l
         { ...clipResponse, duration: 31 },
         { ...clipResponse, status: "redirect" },
         { ...clipResponse, youtubeClip: { ...clipResponse.youtubeClip, version: 0 } },
+        { ...clipResponse, youtubeClip: { ...clipResponse.youtubeClip, version: 1 } },
+        { ...clipResponse, tunnel: ['https://node.example/tunnel'] },
+        { ...clipResponse, fallback: { type: 'tunnel', url: 'https://node.example/tunnel' } },
+        { ...clipResponse, source: { kind: 'direct', urls: ['https://evil.test/a', 'https://a.googlevideo.com/b'] } },
         { ...clipResponse, youtubeClip: { ...clipResponse.youtubeClip, start: 101 } },
         { ...clipResponse, youtubeClip: { ...clipResponse.youtubeClip, sourceDuration: 129 } },
         { ...clipResponse, youtubeClip: { ...clipResponse.youtubeClip, sourceDuration: undefined } },
@@ -68,6 +72,48 @@ test("clip race fails closed when all nodes return legacy downloads", async t =>
     assert.equal(result.body.error.code, "error.api.upstream.incomplete");
 });
 
+test("full-360 race ignores legacy nodes and returns only a verified direct MP4", async t => {
+    const nodes = setup(t, 2);
+    const url = 'https://rr1.googlevideo.com/videoplayback?id=sample';
+    const direct = { status: 'redirect', service: 'youtube', url, directUrl: url, filename: 'video.mp4',
+        duration: env.durationLimit + 100, youtubeFull360: { version: 1, height: 360, sourceDuration: env.durationLimit + 100 } };
+    globalThis.fetch = async (source, options) => {
+        assert.equal(JSON.parse(options.body).youtubeFull360, true);
+        if (new URL(source).origin === nodes[0]) return Response.json(download);
+        await new Promise(resolve => setImmediate(resolve));
+        return Response.json(direct);
+    };
+    const result = await requestYoutubeUpstream({ payload: { ...payload, youtubeFull360: true }, returnFailureResponse: true });
+    assert.deepEqual(result.body, direct);
+});
+
+test("full-360 reports unsupported when only old nodes reject the long video", async t => {
+    setup(t, 2);
+    globalThis.fetch = async () => Response.json({ status: 'error', error: { code: 'error.api.content.too_long' } }, { status: 400 });
+    const result = await requestYoutubeUpstream({ payload: { ...payload, youtubeFull360: true }, returnFailureResponse: true });
+    assert.equal(result.body.error.code, 'error.api.youtube.full360.unsupported');
+});
+
+test("main matcher permits only acknowledged full-360 responses above the duration limit", async t => {
+    setup(t, 1);
+    const previousRole = process.env.IS_UPSTREAM_SERVER;
+    process.env.IS_UPSTREAM_SERVER = 'false';
+    t.after(() => { if (previousRole === undefined) delete process.env.IS_UPSTREAM_SERVER; else process.env.IS_UPSTREAM_SERVER = previousRole; });
+    const { default: match } = await import('../match.js');
+    const url = 'https://rr1.googlevideo.com/videoplayback?id=sample';
+    const body = { status: 'redirect', service: 'youtube', url, directUrl: url, filename: 'video.mp4',
+        duration: env.durationLimit + 100, youtubeFull360: { version: 1, height: 360, sourceDuration: env.durationLimit + 100 } };
+    globalThis.fetch = async (_, options) => {
+        assert.equal(JSON.parse(options.body).youtubeFull360, true);
+        return Response.json(body);
+    };
+    const result = await match({ host: 'youtube', patternMatch: { id: 'abcdefghijk' },
+        params: { ...payload, youtubeFull360: true }, authType: 'key' });
+    assert.equal(result.body.status, 'redirect');
+    assert.equal(result.body.youtubeFull360.version, 1);
+    assert.equal(result.body.url, url);
+});
+
 test("main YouTube matcher forwards and validates clip acknowledgment before exposing tracks", async t => {
     const nodes = setup(t, 2);
     const previousRole = process.env.IS_UPSTREAM_SERVER;
@@ -77,7 +123,7 @@ test("main YouTube matcher forwards and validates clip acknowledgment before exp
         else process.env.IS_UPSTREAM_SERVER = previousRole;
     });
     const { default: match } = await import('../match.js');
-    const body = { ...clipResponse, tunnel: ['/tunnel?id=video', '/tunnel?id=audio'] };
+    const body = clipResponse;
     globalThis.fetch = async (url, options) => {
         assert.deepEqual(JSON.parse(options.body).youtubeClip, clipRequest);
         if (new URL(url).origin === nodes[0]) return Response.json(download);
@@ -87,7 +133,8 @@ test("main YouTube matcher forwards and validates clip acknowledgment before exp
         params: { ...payload, youtubeClip: clipRequest }, authType: 'key' });
     assert.equal(result.body.status, 'local-processing');
     assert.equal(result.body.duration, 30);
-    assert.ok(result.body.tunnel.every(url => url.startsWith(nodes[1] + '/tunnel?')));
+    assert.deepEqual(result.body.tunnel, []);
+    assert.deepEqual(result.body.source.urls, body.source.urls);
 });
 
 test("three nodes start together; first complete download wins and cancels healthy losers", async (t) => {

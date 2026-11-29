@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Tải thất bại. Không có điểm nào bị trừ.",
     "youtube_clip.settlement": "Không thể xác nhận thanh toán. Vui lòng thử lại.",
     "youtube_clip.save": "Lưu đoạn video",
-    "youtube_clip.quality_notice": "Đoạn video xuất ra định dạng WebM, tối đa 360p."
+    "youtube_clip.quality_notice": "Định dạng đoạn: WebM. Độ phân giải thực tế có thể thấp hơn lựa chọn.",
+    "youtube_clip.full_start": "Tải toàn bộ video 360p",
+    "youtube_clip.full_note": "Liên kết trực tiếp có thể hết hạn hoặc không hoạt động trên mạng khác. Không trừ điểm trong thời gian thử nghiệm.",
+    "youtube_clip.full_processing": "Đang tìm video đầy đủ 360p...",
+    "youtube_clip.full_ready": "Liên kết đã sẵn sàng. Hãy mở để tải toàn bộ video.",
+    "youtube_clip.full_unsupported": "Không có video MP4 đầy đủ 360p tương thích.",
+    "youtube_clip.quality": "Độ phân giải tối đa của đoạn",
+    "youtube_clip.direct_unavailable": "Trình duyệt không thể đọc trực tiếp video YouTube trên mạng này. Không có điểm nào bị trừ."
 }

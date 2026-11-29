@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import createFilename from "../create-filename.js";
 import { buildYoutubeResult, parseYtDlpError, shouldRetryYoutubeAndroid } from "./youtube.js";
 import { env } from "../../config.js";
+import { createResponse } from '../request.js';
 
 const mediaUrl = (itag) =>
     `https://rr.example.googlevideo.com/videoplayback?itag=${itag}&c=VISIONOS`;
@@ -17,8 +18,14 @@ test('clip extraction uses trusted source duration and rejects unsupported modes
     const o = { id: 'video-id', youtubeClip: { start: 15000, end: 15030, sourceDuration: 999999 } };
     const result = buildYoutubeResult({ info, o, targetQuality: 360 });
     assert.equal(result.duration, 30);
-    assert.deepEqual(result.youtubeClip, { version: 1, start: 15000, end: 15030, sourceDuration: 20000 });
+    assert.deepEqual(result.youtubeClip, { version: 2, start: 15000, end: 15030, sourceDuration: 20000, height: 360 });
     assert.deepEqual(result.urls, formats.map(format => format.url));
+    const response = createResponse('local-processing', { type: 'merge', service: 'youtube',
+        url: result.urls, filename: result.filename, youtubeClip: result.youtubeClip,
+        duration: result.duration, frontendProcessing: 'direct' }).body;
+    assert.deepEqual(response.tunnel, []);
+    assert.deepEqual(response.source.urls, result.urls);
+    assert.equal(response.fallback, undefined);
     assert.equal(buildYoutubeResult({ info: { ...info, duration: 15020 }, o, targetQuality: 360 }).error, 'youtube.clip.invalid');
     assert.equal(buildYoutubeResult({ info, o: { ...o, isAudioOnly: true }, targetQuality: 360 }).error, 'youtube.clip.unsupported');
     assert.equal(buildYoutubeResult({ info: { ...info, formats: [] }, o, targetQuality: 360 }).error, 'youtube.clip.unsupported');

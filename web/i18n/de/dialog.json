@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Download fehlgeschlagen. Es wurden keine Punkte abgezogen.",
     "youtube_clip.settlement": "Abrechnung nicht bestätigt. Bitte erneut versuchen.",
     "youtube_clip.save": "Clip speichern",
-    "youtube_clip.quality_notice": "Clip-Ausgabe: WebM, bis zu 360p."
+    "youtube_clip.quality_notice": "Clipformat: WebM. Die tatsächliche Auflösung kann niedriger sein.",
+    "youtube_clip.full_start": "Vollständiges Video in 360p herunterladen",
+    "youtube_clip.full_note": "Der Direktlink kann ablaufen oder in anderen Netzwerken nicht funktionieren. Während der Testphase werden keine Punkte berechnet.",
+    "youtube_clip.full_processing": "Vollständiges 360p-Video wird gesucht...",
+    "youtube_clip.full_ready": "Der Direktlink ist bereit. Öffne ihn, um das vollständige Video herunterzuladen.",
+    "youtube_clip.full_unsupported": "Ein kompatibles vollständiges 360p-MP4 ist nicht verfügbar.",
+    "youtube_clip.quality": "Maximale Clipauflösung",
+    "youtube_clip.direct_unavailable": "Der Browser kann dieses YouTube-Video in diesem Netzwerk nicht direkt lesen. Es wurden keine Punkte berechnet."
 }

@@ -33,6 +33,7 @@ const allowedPayloadKeys = new Set([
     "youtubeHLS",
     "youtubeBetterAudio",
     "youtubeClip",
+    "youtubeFull360",
 ]);
 
 const truncate = (value, max = 180) => {

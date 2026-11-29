@@ -230,5 +230,12 @@
     "youtube_clip.failure": "ダウンロードに失敗しました。ポイントは差し引かれていません。",
     "youtube_clip.settlement": "精算を確認できません。再試行してください。",
     "youtube_clip.save": "クリップを保存",
-    "youtube_clip.quality_notice": "クリップの出力形式は WebM、最大 360p です。"
+    "youtube_clip.quality_notice": "クリップの形式はWebMです。実際の解像度は選択した上限より低い場合があります。",
+    "youtube_clip.full_start": "動画全体を360pでダウンロード",
+    "youtube_clip.full_note": "直接リンクは期限切れや別のネットワークで利用できない場合があります。試用中はポイントを消費しません。",
+    "youtube_clip.full_processing": "360pの動画全体を探しています…",
+    "youtube_clip.full_ready": "リンクの準備ができました。開いて動画全体をダウンロードしてください。",
+    "youtube_clip.full_unsupported": "対応する360pのMP4動画全体がありません。",
+    "youtube_clip.quality": "クリップの最大解像度",
+    "youtube_clip.direct_unavailable": "このブラウザまたはネットワークではYouTube動画を直接読み込めません。ポイントは消費されませんでした。"
 }

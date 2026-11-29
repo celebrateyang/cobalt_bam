@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Échec du téléchargement. Aucun point débité.",
     "youtube_clip.settlement": "Impossible de confirmer le règlement. Réessayez.",
     "youtube_clip.save": "Enregistrer l’extrait",
-    "youtube_clip.quality_notice": "Sortie de l’extrait : WebM, jusqu’à 360p."
+    "youtube_clip.quality_notice": "Format de l'extrait : WebM. La résolution réelle peut être inférieure.",
+    "youtube_clip.full_start": "Télécharger la vidéo complète en 360p",
+    "youtube_clip.full_note": "Le lien direct peut expirer ou échouer sur un autre réseau. Aucun point n'est débité pendant l'essai.",
+    "youtube_clip.full_processing": "Recherche de la vidéo complète en 360p...",
+    "youtube_clip.full_ready": "Le lien est prêt. Ouvrez-le pour télécharger la vidéo complète.",
+    "youtube_clip.full_unsupported": "Aucun MP4 complet compatible en 360p n'est disponible.",
+    "youtube_clip.quality": "Résolution maximale de l'extrait",
+    "youtube_clip.direct_unavailable": "Le navigateur ne peut pas lire directement cette vidéo YouTube sur ce réseau. Aucun point n'a été débité."
 }

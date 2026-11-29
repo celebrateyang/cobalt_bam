@@ -1,6 +1,8 @@
 // The browser prototype can decode VP9 and Opus. Restrict clip inputs to
 // separate progressive WebM tracks with known exact lengths; a manifest or an
 // estimated length cannot safely back the browser's random-access device.
+import { isYoutubeMediaUrl } from './youtube-full360.js';
+
 export function selectYoutubeClipFormats(formats, maxHeight) {
     if (!Array.isArray(formats) || !Number.isFinite(maxHeight) || maxHeight <= 0) return null;
     const usable = formats.filter(format => {
@@ -10,7 +12,7 @@ export function selectYoutubeClipFormats(formats, maxHeight) {
             // seeking within the tested signed 32-bit range until verified.
             || format.filesize > 0x7fffffff
             || typeof format.url !== 'string') return false;
-        try { return new URL(format.url).protocol === 'https:'; } catch { return false; }
+        return isYoutubeMediaUrl(format.url);
     });
     const video = usable.filter(format => /^(?:vp9|vp09)/i.test(format.vcodec || '')
         && (!format.acodec || format.acodec === 'none')

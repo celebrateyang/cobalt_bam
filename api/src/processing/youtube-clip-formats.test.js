@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { selectYoutubeClipFormats } from './youtube-clip-formats.js';
 
-const source = { ext: 'webm', protocol: 'https', filesize: 5000, url: 'https://cdn.example/video' };
+const source = { ext: 'webm', protocol: 'https', filesize: 5000, url: 'https://rr1.googlevideo.com/video' };
 const video = { ...source, vcodec: 'vp9', acodec: 'none', height: 360 };
 const audio = { ...source, vcodec: 'none', acodec: 'opus', abr: 128 };
 
@@ -22,6 +22,7 @@ test('does not accept incompatible or unverifiable source tracks', () => {
         { ...video, protocol: 'm3u8_native' },
         { ...video, filesize: undefined, filesize_approx: 5000 },
         { ...video, url: 'http://cdn.example/video' },
+        { ...video, url: 'https://cdn.example/video' },
         { ...video, height: 1080 },
     ]) assert.equal(selectYoutubeClipFormats([bad, audio], 360), null);
     assert.equal(selectYoutubeClipFormats([video, { ...audio, acodec: 'aac' }], 360), null);

@@ -193,6 +193,7 @@ export function createResponse(responseType, responseData) {
                     directUrl: responseData?.directUrl,
                     directUrlCandidates: responseData?.directUrlCandidates,
                     service: responseData?.service,
+                    youtubeFull360: responseData?.youtubeFull360,
                 }
                 break;
 
@@ -216,7 +217,8 @@ export function createResponse(responseType, responseData) {
                         responseData?.frontendProcessing === "hls" &&
                         responseData?.isHLS === true
                     );
-                const browserOnly = ["naver", "aparat", "suno"].includes(responseData?.service) && shouldExposeDirectSource;
+                const browserOnly = shouldExposeDirectSource && (["naver", "aparat", "suno"].includes(responseData?.service)
+                    || (responseData?.service === "youtube" && responseData?.youtubeClip?.version === 2));
                 // NAVER media allows CORS, but its thumbnail CDN does not.
                 // An optional cover must not block a direct media download.
                 const processingCover = browserOnly ? undefined : responseData?.cover;
@@ -323,7 +325,7 @@ export function normalizeRequest(request) {
         }
 
         // Never strip or sanitize an invalid clip request into a full download.
-        if (request && Object.hasOwn(request, "youtubeClip")) return firstPass;
+        if (request && (Object.hasOwn(request, "youtubeClip") || Object.hasOwn(request, "youtubeFull360"))) return firstPass;
 
         const withoutNulls = sanitizeNullValues(request);
         if (withoutNulls !== request) {

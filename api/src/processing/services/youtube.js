@@ -10,6 +10,7 @@ import { estimateYoutubeSize } from "../youtube-size.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
 import { selectYoutubeClipFormats } from "../youtube-clip-formats.js";
+import { selectYoutubeFull360 } from "../youtube-full360.js";
 import { env } from "../../config.js";
 
 const DEFAULT_TIMEOUT_MS = 45000;
@@ -913,6 +914,15 @@ export const buildYoutubeResult = ({
         return { error: "content.video.live" };
     }
     const duration = parseNumber(info.duration);
+    if (o.youtubeFull360) {
+        if (!Number.isFinite(duration) || duration <= env.durationLimit || o.isAudioOnly || o.isAudioMuted
+            || o.subtitleLang || o.youtubeHLS) return { error: "youtube.full360.unsupported" };
+        const selected = selectYoutubeFull360(allFormats);
+        if (!selected) return { error: "youtube.full360.unsupported" };
+        return { type: "youtubeFull360", urls: selected.url, duration,
+            filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.mp4`,
+            youtubeFull360: { version: 1, sourceDuration: duration, height: 360 } };
+    }
     if (o.youtubeClip) {
         const clip = validateYoutubeClipRange(o.youtubeClip, duration, env.durationLimit);
         if (!clip) return { error: "youtube.clip.invalid" };
@@ -924,7 +934,8 @@ export const buildYoutubeResult = ({
         return {
             type: "merge", urls: [selected.video.url, selected.audio.url],
             duration: clip.duration,
-            youtubeClip: { version: 1, start: clip.start, end: clip.end, sourceDuration: duration },
+            youtubeClip: { version: 2, start: clip.start, end: clip.end, sourceDuration: duration,
+                height: selected.video.height },
             filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.webm`,
             originalRequest: { ...o, dispatcher: undefined },
         };
@@ -1173,9 +1184,10 @@ export default async function youtube(o) {
             requestClientIp: attempt.requestClientIp,
             cookieHeader: attempt.cookieHeader,
             traceId: o.traceId,
+            androidFallback: o.youtubeFull360 === true,
         });
 
-        if (shouldRetryYoutubeAndroid({ ...extracted, cookieHeader: attempt.cookieHeader })) {
+        if (!o.youtubeFull360 && shouldRetryYoutubeAndroid({ ...extracted, cookieHeader: attempt.cookieHeader })) {
             console.log(`[YOUTUBE STAGE] trace_id=${o.traceId || "n/a"} event=android_fallback id=${o.id}`);
             const fallback = await runYtDlp({
                 id: o.id, requestClientIp: attempt.requestClientIp,
@@ -1186,6 +1198,10 @@ export default async function youtube(o) {
 
         if (extracted.error) {
             console.log(`======> [youtube] yt-dlp parse failed: ${extracted.message || extracted.error}`);
+            if (o.youtubeFull360 && /requested format is not available|no video formats found/i.test(extracted.message || "")) {
+                lastError = "youtube.full360.unsupported";
+                continue;
+            }
             lastError = extracted.error;
             continue;
         }

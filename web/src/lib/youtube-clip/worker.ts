@@ -1,4 +1,5 @@
 import LibAV from '@imput/libav.js-encode-cli';
+import { createRangeReader } from './range-reader.js';
 
 type ClipTask = { urls: string[]; start: number; end: number; filename: string };
 
@@ -16,9 +17,10 @@ self.onmessage = async (event: MessageEvent<ClipTask>) => {
         }
         const sizes: number[] = [];
         for (const url of urls) {
-            const res = await fetch(url, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(30000) });
+            const res = await fetch(url, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(30000) })
+                .catch(() => { throw new Error('direct_unavailable'); });
             const range = /^bytes 0-0\/(\d+)$/.exec(res.headers.get('Content-Range') || '');
-            if (res.status !== 206 || !range) throw new Error(`range_unavailable:${res.status}:${res.headers.get('Content-Range') || 'missing'}`);
+            if (res.status !== 206 || !range) throw new Error('direct_unavailable');
             const size = Number(range[1]);
             if (!Number.isSafeInteger(size) || size <= 0 || (await res.arrayBuffer()).byteLength !== 1) throw new Error('range_unavailable:invalid_size');
             sizes.push(size);
@@ -37,27 +39,38 @@ self.onmessage = async (event: MessageEvent<ClipTask>) => {
         access = await fileHandle.createSyncAccessHandle();
         av = await LibAV.LibAV({ base: '/_libav', nothreads: true, noworker: true });
         const engine = av;
-        let bytes = 0, outputSize = 0;
+        const reader = createRangeReader(urls, sizes);
+        let outputSize = 0;
         let writeError: unknown;
+        let sourceReadFailed = false;
         engine.onblockread = (name, pos, length) => {
             const index = name.endsWith('input0') ? 0 : 1;
-            const last = Math.min(pos + length - 1, sizes[index] - 1);
             void (async () => {
-                if (!Number.isSafeInteger(pos) || !Number.isSafeInteger(length) || pos < 0 || length <= 0 || last < pos) throw new Error('invalid_range');
-                const res = await fetch(urls[index], { headers: { Range: `bytes=${pos}-${last}` }, signal: AbortSignal.timeout(30000) });
-                if (res.status !== 206 || res.headers.get('Content-Range') !== `bytes ${pos}-${last}/${sizes[index]}`) throw new Error('range_unavailable');
-                const chunk = new Uint8Array(await res.arrayBuffer());
-                if (chunk.length !== last - pos + 1) throw new Error('short_read');
-                bytes += chunk.length;
-                self.postMessage({ stage: 'processing', sourceBytes: bytes });
+                const chunk = await reader.read(index, pos, length);
+                self.postMessage({ stage: 'processing', sourceBytes: reader.transferred });
                 await engine.ff_block_reader_dev_send(name, pos, chunk);
-            })().catch(async () => {
+            })().catch(async (error) => {
+                sourceReadFailed = true;
+                console.warn('[youtube-clip] source read failed:', error instanceof Error ? error.message : 'unknown');
                 await engine.ff_block_reader_dev_send(name, pos, null, { errorCode: -5 });
             });
         };
         await engine.mkblockreaderdev('input0', sizes[0]);
         await engine.mkblockreaderdev('input1', sizes[1]);
+        await engine.mkwriterdev('progress.txt');
+        const progressDecoder = new TextDecoder();
+        let progressBuffer = '';
         engine.onwrite = (name, pos, data) => {
+            if (name === 'progress.txt') {
+                progressBuffer += progressDecoder.decode(data, { stream: true });
+                const lines = progressBuffer.split('\n');
+                progressBuffer = lines.pop() || '';
+                for (const line of lines) {
+                    const match = /^out_time_us=(\d+)\r?$/.exec(line);
+                    if (match) self.postMessage({ stage: 'progress', seconds: Number(match[1]) / 1_000_000 });
+                }
+                return;
+            }
             if (name !== 'clip.webm' || writeError || !access) return;
             try {
                 if (access.write(data, { at: pos }) !== data.length) throw new Error('short_write');
@@ -65,12 +78,13 @@ self.onmessage = async (event: MessageEvent<ClipTask>) => {
             } catch (error) { writeError = error; }
         };
         await engine.mkwriterdev('clip.webm');
-        const code = await engine.ffmpeg(['-nostdin', '-y', '-loglevel', 'error', '-xerror',
+        const code = await engine.ffmpeg(['-nostdin', '-y', '-loglevel', 'error', '-xerror', '-progress', 'progress.txt',
             '-ss', String(start), '-i', 'input0', '-ss', String(start), '-i', 'input1',
             '-t', String(end - start), '-map', '0:v:0', '-map', '1:a:0',
             '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8',
             '-c:a', 'libopus', '-f', 'webm', 'clip.webm']);
         if (writeError) throw writeError;
+        if (sourceReadFailed) throw new Error('direct_unavailable');
         if (code !== 0 || outputSize === 0) throw new Error('processing_failed');
         access.flush(); access.close(); access = undefined;
         const result = await fileHandle.getFile();
@@ -92,7 +106,7 @@ self.onmessage = async (event: MessageEvent<ClipTask>) => {
             await engine.unlink('clip-probe.json').catch(() => undefined);
         }
         success = true;
-        self.postMessage({ stage: 'done', file: new File([result], filename, { type: 'video/webm' }), storageName, sourceBytes: bytes });
+        self.postMessage({ stage: 'done', file: new File([result], filename, { type: 'video/webm' }), storageName, sourceBytes: reader.transferred });
     } catch (error) {
         self.postMessage({ stage: 'error', error: error instanceof Error ? error.message : 'processing_failed' });
     } finally {

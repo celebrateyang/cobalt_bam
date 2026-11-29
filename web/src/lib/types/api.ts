@@ -69,6 +69,7 @@ type CobaltRedirectResponse = {
     service?: string,
     directUrl?: string,
     directUrlCandidates?: string[],
+    youtubeFull360?: { version: number; sourceDuration: number; height: number },
 } & CobaltPartialURLResponse;
 
 type CobaltTunnelResponse = {
@@ -86,7 +87,7 @@ export type CobaltLocalProcessingResponse = {
     type: 'proxy' | 'merge' | 'remux' | 'mute' | 'audio' | 'gif',
     service?: string,
     tunnel: string[],
-    youtubeClip?: { version: number; start: number; end: number; sourceDuration: number },
+    youtubeClip?: { version: number; start: number; end: number; sourceDuration: number; height: number },
     output: {
         type: string,
         filename: string,
@@ -170,6 +171,7 @@ export type CobaltSaveRequestBody =
         filenameTitle?: string;
         bilibiliDirectBridge?: boolean;
         youtubeClip?: { start: number; end: number };
+        youtubeFull360?: true;
     };
 
 export type CobaltSessionResponse = CobaltSession | CobaltErrorResponse;

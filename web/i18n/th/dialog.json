@@ -236,5 +236,12 @@
     "youtube_clip.failure": "ดาวน์โหลดไม่สำเร็จ ไม่มีการหักคะแนน",
     "youtube_clip.settlement": "ยืนยันการชำระคะแนนไม่ได้ โปรดลองอีกครั้ง",
     "youtube_clip.save": "บันทึกคลิป",
-    "youtube_clip.quality_notice": "คลิปเป็นไฟล์ WebM ความละเอียดสูงสุด 360p"
+    "youtube_clip.quality_notice": "คลิปเป็นไฟล์ WebM ความละเอียดจริงอาจต่ำกว่าที่เลือก",
+    "youtube_clip.full_start": "ดาวน์โหลดวิดีโอเต็ม 360p",
+    "youtube_clip.full_note": "ลิงก์ตรงอาจหมดอายุหรือใช้ไม่ได้ในเครือข่ายอื่น ช่วงทดลองไม่มีการหักคะแนน",
+    "youtube_clip.full_processing": "กำลังค้นหาวิดีโอเต็ม 360p...",
+    "youtube_clip.full_ready": "ลิงก์พร้อมแล้ว เปิดเพื่อดาวน์โหลดวิดีโอเต็ม",
+    "youtube_clip.full_unsupported": "ไม่มีวิดีโอ MP4 แบบเต็ม 360p ที่รองรับ",
+    "youtube_clip.quality": "ความละเอียดสูงสุดของคลิป",
+    "youtube_clip.direct_unavailable": "เบราว์เซอร์หรือเครือข่ายนี้ไม่สามารถอ่านวิดีโอ YouTube โดยตรงได้ ไม่มีการหักคะแนน"
 }

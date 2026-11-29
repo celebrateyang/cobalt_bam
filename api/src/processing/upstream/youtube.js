@@ -3,6 +3,7 @@ import { selectUpstreamNode } from "./pool.js";
 import { requestUpstream } from "./request.js";
 import { env } from "../../config.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
+import { hasVerifiedYoutubeFull360, isYoutubeMediaUrl } from "../youtube-full360.js";
 
 const hasUrl = (value) => typeof value === "string" && value.trim().length > 0;
 
@@ -11,6 +12,9 @@ const hasDownload = (body) => {
         return hasUrl(body.url);
     }
     if (body?.status === "local-processing") {
+        if (body?.youtubeClip?.version === 2 && body?.source?.kind === 'direct') {
+            return Array.isArray(body.source.urls) && body.source.urls.length === 2 && body.source.urls.every(isYoutubeMediaUrl);
+        }
         return Array.isArray(body.tunnel) && body.tunnel.length > 0
             && body.tunnel.every(hasUrl);
     }
@@ -21,9 +25,12 @@ const hasDownload = (body) => {
 // Never accept their result, or use its duration for billing, as a clip.
 export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimit) => {
     const clip = body?.youtubeClip;
-    if (body?.status !== "local-processing" || body.type !== "merge" || body.service !== "youtube" || clip?.version !== 1
+    if (body?.status !== "local-processing" || body.type !== "merge" || body.service !== "youtube" || clip?.version !== 2
         || !requested || clip.start !== requested.start || clip.end !== requested.end
-        || !Array.isArray(body.tunnel) || body.tunnel.length !== 2 || !body.tunnel.every(hasUrl)
+        || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
+        || body.source?.kind !== 'direct' || !Array.isArray(body.source.urls) || body.source.urls.length !== 2
+        || !body.source.urls.every(isYoutubeMediaUrl) || !Array.isArray(body.tunnel) || body.tunnel.length !== 0
+        || body.fallback != null
         || !hasUrl(body.output?.filename) || body.output?.type !== "video/webm") return false;
     const valid = validateYoutubeClipRange(clip, clip.sourceDuration, limit);
     return !!valid && body.duration === valid.duration;
@@ -42,8 +49,12 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
     if (!nodes.length) {
         // Preserve the existing unavailable/circuit-open response.
         const result = await requestUpstream({ ...options, payload, service: "youtube", maxAttempts: 1 });
-        if (payload?.youtubeClip && result && result.body?.status !== "error"
-            && !hasVerifiedYoutubeClip(result?.body, payload.youtubeClip)) {
+        if (payload?.youtubeFull360 && result?.body?.error?.code === 'error.api.content.too_long') {
+            return { status: 400, body: { status: 'error', error: { code: 'error.api.youtube.full360.unsupported' } } };
+        }
+        if (result && result.body?.status !== "error" && ((payload?.youtubeClip
+            && !hasVerifiedYoutubeClip(result?.body, payload.youtubeClip)) || (payload?.youtubeFull360
+            && !hasVerifiedYoutubeFull360(result.body, env.durationLimit)))) {
             return { status: 503, body: { status: "error", error: { code: "error.api.upstream.incomplete" } } };
         }
         return result || {
@@ -66,7 +77,8 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
                 allowedUpstreamOrigins: [node.origin],
                 signal: controller.signal,
             });
-            if (!hasDownload(result?.body) || (payload?.youtubeClip && !hasVerifiedYoutubeClip(result.body, payload.youtubeClip))) {
+            if (!hasDownload(result?.body) || (payload?.youtubeClip && !hasVerifiedYoutubeClip(result.body, payload.youtubeClip))
+                || (payload?.youtubeFull360 && !hasVerifiedYoutubeFull360(result.body, env.durationLimit))) {
                 failures[index] = result?.body?.status === "error" ? result : {
                     status: 503,
                     body: { status: "error", error: { code: "error.api.upstream.incomplete" } },
@@ -77,6 +89,10 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
             return result;
         }));
     } catch {
+        if (payload?.youtubeFull360 && failures.some(result =>
+            ['error.api.content.too_long', 'error.api.youtube.full360.unsupported'].includes(result?.body?.error?.code))) {
+            return { status: 400, body: { status: 'error', error: { code: 'error.api.youtube.full360.unsupported' } } };
+        }
         // A node that obtained the duration can report the actionable limit even
         // when another node encountered an unrelated extraction error.
         return failures.find((result) => result?.body?.error?.code === "error.api.content.too_long")

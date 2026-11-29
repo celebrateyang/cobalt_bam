@@ -230,5 +230,12 @@
     "youtube_clip.failure": "Ошибка загрузки. Баллы не списаны.",
     "youtube_clip.settlement": "Не удалось подтвердить расчёт. Повторите попытку.",
     "youtube_clip.save": "Сохранить фрагмент",
-    "youtube_clip.quality_notice": "Формат фрагмента: WebM, до 360p."
+    "youtube_clip.quality_notice": "Формат фрагмента: WebM. Фактическое разрешение может быть ниже выбранного.",
+    "youtube_clip.full_start": "Скачать видео целиком в 360p",
+    "youtube_clip.full_note": "Прямая ссылка может истечь или не работать в другой сети. Во время тестирования баллы не списываются.",
+    "youtube_clip.full_processing": "Поиск полного видео в 360p...",
+    "youtube_clip.full_ready": "Ссылка готова. Откройте её, чтобы скачать видео целиком.",
+    "youtube_clip.full_unsupported": "Совместимое полное видео MP4 в 360p недоступно.",
+    "youtube_clip.quality": "Максимальное разрешение фрагмента",
+    "youtube_clip.direct_unavailable": "Браузер не может напрямую прочитать это видео YouTube в данной сети. Баллы не списаны."
 }

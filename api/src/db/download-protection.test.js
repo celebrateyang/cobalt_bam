@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import test from 'node:test';
 import * as protection from '../core/download-protection.js';
 import { isBrowserQueuedDownload } from '../core/browser-queue.js';
+import { hasVerifiedYoutubeFull360 } from '../processing/youtube-full360.js';
+import { hasVerifiedYoutubeClip } from '../processing/upstream/youtube.js';
 
 // Optional isolated PostgreSQL engine. Install PGlite outside the checkout and
 // set DOWNLOAD_PROTECTION_TEST_PGLITE to its dist/index.js to run SQL integration.
@@ -60,18 +62,20 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         const handlerSource = handlerFile.slice(handlerFile.indexOf('    const handleDownload = async'), handlerFile.indexOf("    app.post('/', handleDownload);"));
         let extractionFails = false;
         let member = false;
+        let invalidFull = false;
         const handlerContext = vm.createContext({
             ...api, ...protection, URL, Date, process: { env: {} },
             console: { log() {}, warn() {}, error(...args) { throw new Error(args.join(' ')); } },
             randomUUID: () => `request_${++sequence}`, resolveDownloadLogEmail: () => 'test@example.com',
             isClerkAuthConfigured: true, isUpstreamServer: false,
             getClerkUserIdFromTokenHeader: async () => ({ ok: true, clerkUserId: 'clip-handler' }),
-            hashHmac: () => 'rate-key', normalizeRequest: async request => ({ success: true, data: request }),
+            hashHmac: () => 'rate-key', normalizeRequest: async request => ({ success: true,
+                data: { downloadMode: 'auto', ...request, url: new URL(request.url) } }),
             fail: (res, code) => res.status(400).json({ status: 'error', error: { code } }),
             createResponse: (_, { code, context }) => ({ status: 400, body: { status: 'error', error: { code, context } } }),
             getUrlHost: () => 'youtube.com', logDownloadRequest() {}, scheduleDownloadAttemptCreate() {},
             scheduleDownloadAttemptComplete() {}, DOWNLOAD_ATTEMPT_STATUS: {}, getReadableDownloadError: x => x,
-            toNullableInteger: x => x, env: { downloadDedupeTTL: 0, pointsHoldTtlSeconds: 3600 },
+            toNullableInteger: x => x, env: { downloadDedupeTTL: 0, pointsHoldTtlSeconds: 3600, durationLimit: 10800 },
             getIdempotencyErrorCode: () => 'error.api.request.conflict',
             reserveMemberDownloadUsage: async ({ userId, metadata }) => {
                 if (!member) return { allowed: false, membership: null };
@@ -84,11 +88,20 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
                     limits: { dailySuccessfulDownloads: 10, monthlySuccessfulDownloads: 100 } } };
             },
             extract: () => ({ host: 'youtube', patternMatch: [] }), APIKeys: { getAllowedServices() {} },
-            match: async ({ params }) => extractionFails
+            match: async ({ params }) => params.youtubeFull360 && invalidFull
+                ? { status: 200, body: { status: 'redirect', url: 'https://example.com/video', duration: 14400 } }
+                : params.youtubeFull360
+                ? { status: 200, body: { status: 'redirect', service: 'youtube', duration: 14400,
+                    url: 'https://example.googlevideo.com/video', directUrl: 'https://example.googlevideo.com/video', filename: 'video.mp4',
+                    youtubeFull360: { version: 1, sourceDuration: 14400, height: 360 } } }
+                : extractionFails
                 ? { status: 400, body: { status: 'error', error: { code: 'error.api.youtube.clip.unsupported' } } }
-                : { status: 200, body: { status: 'local-processing', service: 'youtube', type: 'merge',
+                : { status: 200, body: { status: 'local-processing', service: 'youtube', type: 'merge', tunnel: [],
+                    source: { kind: 'direct', urls: ['https://v.googlevideo.com/a', 'https://a.googlevideo.com/b'] },
+                    output: { filename: 'clip.webm', type: 'video/webm' },
+                    youtubeClip: { version: 2, ...params.youtubeClip, sourceDuration: 20000, height: 720 },
                     duration: params.youtubeClip.end - params.youtubeClip.start } },
-            isBrowserQueuedDownload,
+            isBrowserQueuedDownload, hasVerifiedYoutubeFull360, hasVerifiedYoutubeClip,
         });
         vm.runInContext(handlerFile.slice(handlerFile.indexOf('const durationToPoints ='),
             handlerFile.indexOf('const getClerkUserIdFromTokenHeader =')), handlerContext);
@@ -127,6 +140,25 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         assert.equal((await request('clip-member-extraction-error', 100, 110)).body.status, 'error');
         event = (await query('SELECT status FROM member_usage_events WHERE user_id = $1 ORDER BY id DESC LIMIT 1', [user.id])).rows[0];
         assert.equal(event.status, 'failed');
+        const beforeEvents = Number((await query('SELECT COUNT(*) AS count FROM member_usage_events WHERE user_id = $1', [user.id])).rows[0].count);
+        const fullResponse = { status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await handle({ body: { url: 'https://youtube.com/watch?v=example', queueId: 'full-360', youtubeFull360: true }, header() {} }, fullResponse);
+        assert.equal(fullResponse.body.status, 'redirect');
+        assert.equal(Number((await query('SELECT COUNT(*) AS count FROM member_usage_events WHERE user_id = $1', [user.id])).rows[0].count), beforeEvents);
+        assert.equal((await query('SELECT points FROM users WHERE id = $1', [user.id])).rows[0].points, 96);
+        const otherResponse = { status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await handle({ body: { url: 'https://example.com/video', queueId: 'full-other', youtubeFull360: true }, header() {} }, otherResponse);
+        assert.equal(otherResponse.body.status, 'error');
+        assert.equal(otherResponse.body.error.code, 'error.api.youtube.full360.unsupported');
+        invalidFull = true;
+        const unverified = { status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+        await handle({ body: { url: 'https://youtube.com/watch?v=example', queueId: 'unverified-full', youtubeFull360: true }, header() {} }, unverified);
+        assert.equal(unverified.body.error.code, 'error.api.youtube.full360.unsupported');
+        for (const extra of [{ youtubeClip: { start: 0, end: 10 } }, { downloadMode: 'audio' }, { batch: true }]) {
+            const denied = { status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+            await handle({ body: { url: 'https://youtube.com/watch?v=example', youtubeFull360: true, ...extra }, header() {} }, denied);
+            assert.equal(denied.body.error.code, 'error.api.youtube.full360.unsupported');
+        }
     });
 
     await t.test('clip member reservations settle only once and only for their owner', async () => {

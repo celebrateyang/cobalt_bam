@@ -46,6 +46,7 @@ Content-Type: application/json
 |:-----------------------------|:----------|:-----------------------------------|:----------|:--------------------------------------------------------------------------------|
 | `url`                        | `string`  | URL to download                    | --        | **must** be included in every request.                                          |
 | `youtubeClip`                | `object`  | `{ "start": 0, "end": 60 }`     | --        | Optional single YouTube clip; integer start and end in seconds. See below.     |
+| `youtubeFull360`             | `boolean` | `true`                             | --        | Request a direct 360p MP4 for one over-limit YouTube video. See below.         |
 | `videoQuality`               | `string`  | `144 / ... / 2160 / 4320 / max`    | `1080`    | `720` quality is recommended for phones.                                        |
 | `audioFormat`                | `string`  | `best / mp3 / ogg / wav / opus`    | `mp3`     |                                                                                 |
 | `audioBitrate`               | `string`  | `320 / 256 / 128 / 96 / 64 / 8`    | `128`     | specifies the bitrate to use for the audio. applies only to audio conversion.   |
@@ -91,18 +92,25 @@ the end is exclusive. The upstream obtains the source duration from yt-dlp
 metadata and both roles validate the range against the configured limit. Do not
 submit or rely on a client-supplied source duration.
 
-The version 1 response is `local-processing` with `service: "youtube"`,
-`type: "merge"`, two range-capable tunnel URLs, a WebM output filename, the
-validated clip `duration`, and `youtubeClip: { version: 1, start, end,
-sourceDuration }`. The URLs are source tracks, not pre-cut files. Clients must
+The version 2 response is `local-processing` with `service: "youtube"`,
+`type: "merge"`, `source.kind: "direct"`, two YouTube CDN track URLs in
+`source.urls`, an empty `tunnel` array, a WebM output filename, the validated
+clip `duration`, and `youtubeClip: { version: 2, start, end, sourceDuration,
+height }`. It has no tunnel fallback. The URLs are source tracks, not pre-cut files. Clients must
 read ranges and produce the selected segment locally; opening or saving a
 track directly does not produce the requested clip. The current web client
-selects at most 360p VP9 video with Opus audio, writes WebM to browser private
+lets the user choose a maximum resolution up to 1080p and selects compatible
+VP9 video with Opus audio, writes WebM to browser private
 storage, validates the output, and lets the user save it. It requires a browser
-supporting OPFS sync access handles in workers and sufficient free storage.
+supporting OPFS sync access handles in workers, cross-origin byte-range access
+to the YouTube media URLs, and sufficient free storage. YouTube may reject
+direct browser requests because of CORS, IP binding, expiration or network
+policy; clients report failure and release the reservation instead of using a
+server tunnel. The current browser build only supports source tracks up to
+2 GiB each and may select a lower available resolution.
 Audio-only, mute, subtitles, live/HLS, playlists, incompatible encodings or
 unverifiable track sizes are rejected. Processing time and device resource use
-can be substantial for long clips; upstream media URLs or tunnel links can
+can be substantial for long clips; YouTube media URLs can
 expire before very long jobs finish. This client-side design does not enforce
 the requested range against a modified client that reads the source tunnels.
 
@@ -117,11 +125,32 @@ reservations expire after 24 hours. Network or page interruption can leave a
 reservation pending until it expires. Personal-agent clip requests are rejected
 because their immediate-charge flow cannot confirm browser completion.
 
-Deploy clip-capable YouTube upstreams first, then the main API, then the web
-client. The main API checks the upstream's version, range, duration and response
-shape before accepting or billing it, and rejects older nodes that return a full
-download. A mixed rollout can still return unsupported until a compatible node
-responds. No deployment is performed by these changes.
+Deploy updated YouTube upstreams, then the main API, then the web client. Version
+1 tunnel clips and version 2 direct clips are deliberately incompatible: during
+the mixed rollout clip downloads can fail until all three roles are updated.
+The main API checks the upstream's version, range, duration, direct media hosts
+and response shape before accepting or billing it. No deployment is performed
+by these changes.
+
+### YouTube full 360p evaluation
+
+For a single YouTube video exceeding the normal duration limit, clients can
+explicitly request `youtubeFull360: true`. The upstream uses YouTube metadata
+from its Android extractor client and accepts only an HTTPS progressive MP4
+containing both video and audio at 360p, with a known duration above the limit.
+The response is a `redirect` with `service: "youtube"`, `url`, `directUrl`,
+`filename`, `duration`, and `youtubeFull360: { version: 1, height: 360,
+sourceDuration }`. The main API verifies the response and URL before exposing
+it; legacy upstreams cannot satisfy this mode by returning ordinary downloads.
+Other platforms, batch, clip, audio-only, mute, subtitles and HLS requests do
+not support this mode. Missing formats return `error.api.youtube.full360.unsupported`.
+
+The direct URL expires and can fail when used on another network or device.
+The browser hands it off to the user and cannot guarantee that the download
+completed. During evaluation this explicit mode does not charge points or
+consume membership usage; pricing and reliable completion confirmation are not
+yet defined. It is separate from the existing duration limit for normal
+downloads. Roll out updated YouTube upstreams before the main API and web app.
 
 On mobile devices, the web client asks before starting YouTube downloads estimated
 at 500 MiB or larger. Users can continue the existing download or copy the video

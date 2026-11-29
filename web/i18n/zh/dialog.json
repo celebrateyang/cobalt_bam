@@ -232,5 +232,12 @@
     "youtube_clip.failure": "下载失败，未扣除积分。",
     "youtube_clip.settlement": "无法确认结算，请重试。",
     "youtube_clip.save": "保存片段",
-    "youtube_clip.quality_notice": "片段输出为 WebM，最高 360p。"
+    "youtube_clip.quality_notice": "片段输出为 WebM，实际清晰度可能低于所选上限。",
+    "youtube_clip.full_start": "下载完整 360p 视频",
+    "youtube_clip.full_note": "直链可能过期或在其他网络下失效。试用期间不扣积分。",
+    "youtube_clip.full_processing": "正在查找完整 360p 视频……",
+    "youtube_clip.full_ready": "直链已准备好，请打开链接下载完整视频。",
+    "youtube_clip.full_unsupported": "暂时没有可用的完整 360p MP4。",
+    "youtube_clip.quality": "片段清晰度上限",
+    "youtube_clip.direct_unavailable": "当前浏览器或网络无法直接读取此 YouTube 视频，未扣除积分。"
 }

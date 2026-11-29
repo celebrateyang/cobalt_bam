@@ -17,6 +17,16 @@ test("forwards a clip range without silently stripping invalid ranges", async ()
     }
 });
 
+test("full-360 is explicit, forwarded, and never stripped from invalid requests", async () => {
+    const url = 'https://www.youtube.com/watch?v=abcdefghijk';
+    const valid = await normalizeRequest({ url, youtubeFull360: true });
+    assert.equal(valid.success, true);
+    assert.equal(buildUpstreamDownloadBody(valid.data).youtubeFull360, true);
+    for (const youtubeFull360 of [false, null, 'true', 1]) {
+        assert.equal((await normalizeRequest({ url, youtubeFull360 })).success, false);
+    }
+});
+
 test("accepts and preserves a stable queue id", async () => {
     const result = await apiSchema.safeParseAsync({
         url: "https://example.com/video",

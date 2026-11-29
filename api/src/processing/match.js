@@ -171,7 +171,7 @@ const requestUpstreamCobalt = async (payload, options = {}) => {
     try {
         const body = upstream.body;
         if (isYouTubeHost(getRequestHost(payload))) {
-            const durationError = getYoutubeUpstreamDurationError(body);
+            const durationError = payload.youtubeFull360 ? null : getYoutubeUpstreamDurationError(body);
             if (durationError) {
                 return createResponse("error", durationError);
             }
@@ -298,6 +298,10 @@ export default async function({ host, patternMatch, params, authType }) {
         if (params.youtubeClip && (host !== "youtube" || params.batch === true
             || !validateYoutubeClipRange(params.youtubeClip, params.youtubeClip.end, env.durationLimit))) {
             return createResponse("error", { code: "error.api.youtube.clip.invalid" });
+        }
+        if (params.youtubeFull360 && (host !== "youtube" || params.batch === true || params.youtubeClip
+            || isAudioOnly || isAudioMuted || params.subtitleLang || params.youtubeHLS)) {
+            return createResponse("error", { code: "error.api.youtube.full360.unsupported" });
         }
 
         if (!testers[host]) {
@@ -507,6 +511,7 @@ export default async function({ host, patternMatch, params, authType }) {
                     traceId: params.traceId,
                     traceReceivedAtMs: params.traceReceivedAtMs,
                     youtubeClip: params.youtubeClip,
+                    youtubeFull360: params.youtubeFull360,
                 }
 
                 if (url.hostname === "music.youtube.com" || isAudioOnly) {
@@ -934,6 +939,13 @@ export default async function({ host, patternMatch, params, authType }) {
             })
         }
 
+        if (host === "youtube" && params.youtubeFull360) {
+            if (r.type !== "youtubeFull360" || !r.youtubeFull360) {
+                return createResponse("error", { code: "error.api.youtube.full360.unsupported" });
+            }
+            return createResponse("redirect", { url: r.urls, directUrl: r.urls, filename: r.filename,
+                service: "youtube", duration: r.duration, youtubeFull360: r.youtubeFull360 });
+        }
         if (host === "youtube" && params.youtubeClip) {
             if (!r.youtubeClip || r.type !== "merge" || !Array.isArray(r.urls) || r.urls.length !== 2) {
                 return createResponse("error", { code: "error.api.youtube.clip.unsupported" });
@@ -941,6 +953,7 @@ export default async function({ host, patternMatch, params, authType }) {
             return createResponse("local-processing", {
                 type: "merge", service: "youtube", url: r.urls, filename: r.filename,
                 duration: r.duration, youtubeClip: r.youtubeClip, originalRequest: r.originalRequest,
+                frontendProcessing: "direct",
             });
         }
 

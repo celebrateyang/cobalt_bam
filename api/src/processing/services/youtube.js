@@ -259,6 +259,13 @@ export const parseYtDlpError = (stderrText = "") => {
     return "fetch.fail";
 };
 
+// Some videos are playable with Android while yt-dlp's default client reports
+// only a generic unavailability. Limit the fallback to that exact response:
+// authentication, regional, timeout and network errors must retain their cause.
+export const shouldRetryYoutubeAndroid = ({ error, message, cookieHeader } = {}) =>
+    !cookieHeader && error === "fetch.fail"
+    && /\bthis video is not available\s*$/im.test(String(message || ""));
+
 const parseYtDlpJson = (stdoutText = "") => {
     const trimmed = String(stdoutText).trim();
     if (!trimmed) return null;
@@ -790,7 +797,7 @@ const buildFilenameAttributes = ({
     };
 };
 
-const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles = false }) => {
+const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles = false, androidFallback = false }) => {
     const runnerStartedAt = Date.now();
     const runner = await resolveYtDlpCommand();
     const runnerWaitMs = Date.now() - runnerStartedAt;
@@ -820,6 +827,7 @@ const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles 
         "--no-warnings",
         "--retries", "2",
         "--socket-timeout", "15",
+        ...(androidFallback ? ["--extractor-args", "youtube:player_client=android"] : []),
         ...(subtitles ? ["--simulate", "--ignore-no-formats-error", "--write-subs", "--write-auto-subs"] : []),
     ];
 
@@ -1160,12 +1168,21 @@ export default async function youtube(o) {
             `======> [youtube] trace_id=${o.traceId || "n/a"} event=parse_attempt_start id=${o.id} mode=${mode} quality=${targetQuality} client_ip=${attempt.requestClientIp || "n/a"} cookie=${attempt.cookieHeader ? "yes" : "no"} attempt=${attempt.name} wait_ms=${Number.isFinite(o.traceReceivedAtMs) ? Date.now() - o.traceReceivedAtMs : "n/a"}`,
         );
 
-        const extracted = await runYtDlp({
+        let extracted = await runYtDlp({
             id: o.id,
             requestClientIp: attempt.requestClientIp,
             cookieHeader: attempt.cookieHeader,
             traceId: o.traceId,
         });
+
+        if (shouldRetryYoutubeAndroid({ ...extracted, cookieHeader: attempt.cookieHeader })) {
+            console.log(`[YOUTUBE STAGE] trace_id=${o.traceId || "n/a"} event=android_fallback id=${o.id}`);
+            const fallback = await runYtDlp({
+                id: o.id, requestClientIp: attempt.requestClientIp,
+                traceId: o.traceId, androidFallback: true,
+            });
+            if (fallback.info) extracted = fallback;
+        }
 
         if (extracted.error) {
             console.log(`======> [youtube] yt-dlp parse failed: ${extracted.message || extracted.error}`);

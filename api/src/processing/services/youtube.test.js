@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import createFilename from "../create-filename.js";
-import { buildYoutubeResult, parseYtDlpError } from "./youtube.js";
+import { buildYoutubeResult, parseYtDlpError, shouldRetryYoutubeAndroid } from "./youtube.js";
 import { env } from "../../config.js";
 
 const mediaUrl = (itag) =>
@@ -61,6 +61,18 @@ test("does not guess regional restrictions from ambiguous YouTube failures", () 
     ]) {
         assert.equal(parseYtDlpError(message), expected);
     }
+});
+
+test("retries the specific anonymous client unavailability with Android only", () => {
+    assert.equal(shouldRetryYoutubeAndroid({ error: "fetch.fail", message:
+        "ERROR: [youtube] gCOPz6iUewY: This video is not available\n" }), true);
+    for (const input of [
+        { error: "fetch.fail", message: "This video is not available", cookieHeader: "cookie" },
+        { error: "content.video.region", message: "This video is not available in your country" },
+        { error: "youtube.login", message: "Sign in to confirm you're not a bot" },
+        { error: "youtube.timeout", message: "This video is not available" },
+        { error: "fetch.fail", message: "HTTP Error 403: Forbidden" },
+    ]) assert.equal(shouldRetryYoutubeAndroid(input), false);
 });
 
 const buildResult = (formats, overrides = {}, targetQuality = 1080) => buildYoutubeResult({

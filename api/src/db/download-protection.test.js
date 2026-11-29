@@ -63,6 +63,7 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         let extractionFails = false;
         let member = false;
         let invalidFull = false;
+        let serverClipLegacyNode = false;
         const handlerContext = vm.createContext({
             ...api, ...protection, URL, Date, process: { env: {} },
             console: { log() {}, warn() {}, error(...args) { throw new Error(args.join(' ')); } },
@@ -96,6 +97,15 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
                     youtubeFull360: { version: 1, sourceDuration: 14400, height: 360 } } }
                 : extractionFails
                 ? { status: 400, body: { status: 'error', error: { code: 'error.api.youtube.clip.unsupported' } } }
+                : params.youtubeClip?.mode === 'server' && serverClipLegacyNode
+                // A node without server clip support returning a complete download.
+                ? { status: 200, body: { status: 'tunnel', service: 'youtube', type: 'merge', filename: 'video.webm',
+                    url: 'https://api2.example.com/tunnel?id=full', duration: 20000 } }
+                : params.youtubeClip?.mode === 'server'
+                ? { status: 200, body: { status: 'tunnel', service: 'youtube', type: 'youtube-clip', filename: 'clip.webm',
+                    url: 'https://api2.example.com/tunnel?id=clip',
+                    youtubeClip: { version: 3, start: params.youtubeClip.start, end: params.youtubeClip.end, sourceDuration: 20000, height: 720 },
+                    duration: params.youtubeClip.end - params.youtubeClip.start } }
                 : { status: 200, body: { status: 'local-processing', service: 'youtube', type: 'merge', tunnel: [],
                     source: { kind: 'direct', urls: ['https://v.googlevideo.com/a', 'https://a.googlevideo.com/b'] },
                     output: { filename: 'clip.webm', type: 'video/webm' },
@@ -107,12 +117,23 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
             handlerFile.indexOf('const getClerkUserIdFromTokenHeader =')), handlerContext);
         vm.runInContext(handlerSource, handlerContext);
         const handle = vm.runInContext('handleDownload', handlerContext);
-        const request = async (queueId, start, end) => {
+        const request = async (queueId, start, end, mode) => {
             const response = { status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
             await handle({ body: { url: 'https://youtube.com/watch?v=example', queueId,
-                youtubeClip: { start, end } }, header() {} }, response);
+                youtubeClip: mode ? { start, end, mode } : { start, end } }, header() {} }, response);
             return response;
         };
+        // Server clips hold points for the verified clip duration only.
+        const serverClip = await request('server-clip-success', 100, 190, 'server');
+        assert.equal(serverClip.body.status, 'tunnel');
+        assert.equal(serverClip.body.points.outcome, 'held');
+        assert.equal(serverClip.body.points.required, 4);
+        assert.equal((await api.releasePointsHold({ userId: user.id, holdId: serverClip.body.points.holdId })).status, 'released');
+        serverClipLegacyNode = true;
+        const legacy = await request('server-clip-legacy', 100, 190, 'server');
+        assert.equal(legacy.body.error.code, 'error.api.youtube.clip.unsupported');
+        serverClipLegacyNode = false;
+        assert.equal((await query('SELECT points FROM users WHERE id = $1', [user.id])).rows[0].points, 100);
         const first = await request('clip-success', 100, 190);
         assert.equal(first.body.points.outcome, 'held');
         assert.equal(first.body.points.required, 4);

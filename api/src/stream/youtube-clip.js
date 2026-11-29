@@ -1,0 +1,231 @@
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { setMaxListeners } from "node:events";
+
+import { render, selectFfmpegExecutable } from "./ffmpeg.js";
+import { getHeaders } from "./shared.js";
+
+// googlevideo throttles open-ended Range reads (~0.5 MB/s measured) while
+// bounded 10 MB ranges are served at full speed. FFmpeg always issues
+// open-ended reads, so it reads the tracks through a loopback adapter that
+// converts each request into bounded chunks.
+export const CLIP_SOURCE_CHUNK_BYTES = 10_000_000;
+const PROBE_TIMEOUT_MS = 30_000;
+const CHUNK_TIMEOUT_MS = 60_000;
+
+export const parseByteRange = (header, size) => {
+    if (!header) return { start: 0, end: size - 1 };
+    const match = /^bytes=(\d+)-(\d*)$/i.exec(String(header).trim());
+    if (!match) return null;
+    const start = Number(match[1]);
+    const end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) return null;
+    return { start, end };
+};
+
+// FFmpeg opens several short-lived connections while it reads the header and
+// seek index. A small first chunk keeps those probes from pulling (and
+// prefetching) full chunks that are then discarded.
+export const CLIP_SOURCE_FIRST_CHUNK_BYTES = 1_000_000;
+
+export const chunkRanges = (start, end, chunkBytes = CLIP_SOURCE_CHUNK_BYTES, firstChunkBytes = Math.min(chunkBytes, CLIP_SOURCE_FIRST_CHUNK_BYTES)) => {
+    const ranges = [];
+    for (let offset = start, size = firstChunkBytes; offset <= end; offset += size, size = chunkBytes) {
+        ranges.push([offset, Math.min(end, offset + size - 1)]);
+    }
+    return ranges;
+};
+
+const readContentRangeTotal = (value) => {
+    const match = /^bytes \d+-\d+\/(\d+)$/i.exec(String(value || ""));
+    const total = match ? Number(match[1]) : NaN;
+    return Number.isSafeInteger(total) && total > 0 ? total : null;
+};
+
+export async function probeSourceSize(url, { fetchImpl = fetch, headers = {}, signal } = {}) {
+    const res = await fetchImpl(url, {
+        headers: { ...headers, Range: "bytes=0-0" },
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PROBE_TIMEOUT_MS)]) : AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    await res.arrayBuffer().catch(() => undefined);
+    const size = res.status === 206 ? readContentRangeTotal(res.headers.get("content-range")) : null;
+    if (!size) throw new Error(`youtube_clip_source_unavailable:${res.status}`);
+    return size;
+}
+
+// Serve one remote track on 127.0.0.1. Every FFmpeg request is answered from
+// sequential bounded upstream ranges, with one chunk fetched ahead.
+export async function createChunkedSource(url, size, { fetchImpl = fetch, headers = {}, signal, chunkBytes = CLIP_SOURCE_CHUNK_BYTES } = {}) {
+    const stats = { upstreamBytes: 0, upstreamRequests: 0, failed: false };
+    const fetchChunk = async ([start, end], requestSignal) => {
+        stats.upstreamRequests++;
+        const res = await fetchImpl(url, {
+            headers: { ...headers, Range: `bytes=${start}-${end}` },
+            signal: AbortSignal.any([requestSignal, AbortSignal.timeout(CHUNK_TIMEOUT_MS)]),
+        });
+        if (res.status !== 206 || res.headers.get("content-range") !== `bytes ${start}-${end}/${size}`) {
+            await res.body?.cancel().catch(() => undefined);
+            throw new Error(`youtube_clip_chunk_http_${res.status}`);
+        }
+        const data = Buffer.from(await res.arrayBuffer());
+        if (data.length !== end - start + 1) throw new Error("youtube_clip_chunk_short");
+        stats.upstreamBytes += data.length;
+        return data;
+    };
+
+    const server = http.createServer(async (req, res) => {
+        const range = parseByteRange(req.headers.range, size);
+        if (!range) {
+            res.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+            return;
+        }
+        const controller = new AbortController();
+        const requestSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+        req.on("close", () => controller.abort());
+        res.on("close", () => controller.abort());
+        res.writeHead(206, {
+            "Accept-Ranges": "bytes",
+            "Content-Range": `bytes ${range.start}-${range.end}/${size}`,
+            "Content-Length": String(range.end - range.start + 1),
+            "Content-Type": "application/octet-stream",
+        });
+        const ranges = chunkRanges(range.start, range.end, chunkBytes);
+        let next = ranges.length ? fetchChunk(ranges[0], requestSignal) : null;
+        try {
+            for (let i = 0; i < ranges.length && !requestSignal.aborted; i++) {
+                const data = await next;
+                next = i + 1 < ranges.length ? fetchChunk(ranges[i + 1], requestSignal) : null;
+                if (!res.write(data)) await new Promise(resolve => res.once("drain", resolve));
+            }
+            res.end();
+        } catch (error) {
+            next?.catch(() => undefined);
+            if (!requestSignal.aborted) {
+                stats.failed = true;
+                console.warn("[youtube-clip] source read failed:", error?.message || String(error));
+            }
+            res.destroy();
+        }
+    });
+    await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(0, "127.0.0.1", resolve);
+    });
+    const { port } = server.address();
+    return {
+        url: `http://127.0.0.1:${port}/source`,
+        stats,
+        close: () => {
+            server.closeAllConnections?.();
+            server.close();
+        },
+    };
+}
+
+export const parseFirstPacketSeconds = (framecrc) => {
+    const lines = String(framecrc || "").split(/\r?\n/);
+    const tb = /^#tb 0: (\d+)\/(\d+)$/m.exec(framecrc || "");
+    const packet = lines.find(line => /^0,\s*-?\d+,/.test(line));
+    if (!tb || !packet) return null;
+    const pts = Number(packet.split(",")[1].trim());
+    const seconds = pts * Number(tb[1]) / Number(tb[2]);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+};
+
+// Video stream copy starts at a keyframe. Find the last video keyframe at or
+// before the requested start and cut both tracks from that exact time. The
+// output therefore may begin slightly before the requested start.
+export function findKeyframeAtOrBefore(videoUrl, start, streamInfo, spawnProcess = spawn) {
+    if (start === 0) return Promise.resolve(0);
+    return new Promise((resolve, reject) => {
+        const child = spawnProcess(selectFfmpegExecutable(streamInfo), [
+            "-hide_banner", "-loglevel", "error", "-nostdin",
+            "-ss", String(start), "-i", videoUrl,
+            "-map", "0:v:0", "-c", "copy", "-copyts", "-frames:v", "1",
+            "-f", "framecrc", "-",
+        ], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        let out = "", err = "";
+        const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("youtube_clip_probe_timeout")); }, PROBE_TIMEOUT_MS);
+        child.stdout.on("data", chunk => { out += chunk; });
+        child.stderr.on("data", chunk => { err = (err + chunk).slice(-2000); });
+        child.on("error", error => { clearTimeout(timer); reject(error); });
+        child.on("close", code => {
+            clearTimeout(timer);
+            const seconds = parseFirstPacketSeconds(out);
+            if (code !== 0 || seconds === null || seconds > start + 0.001) {
+                reject(new Error(`youtube_clip_probe_failed:${code}:${err.trim().slice(-300)}`));
+                return;
+            }
+            resolve(seconds);
+        });
+    });
+}
+
+export const buildClipArgs = ({ videoInput, audioInput, cutStart, end }) => {
+    const seek = cutStart.toFixed(3);
+    return [
+        "-nostdin",
+        "-ss", seek, "-i", videoInput,
+        "-ss", seek, "-i", audioInput,
+        "-t", (end - cutStart).toFixed(3),
+        "-map", "0:v:0", "-map", "1:a:0",
+        // Copying audio would start at the audio track's seek index entry,
+        // several seconds before the video keyframe. Decoding drops the samples
+        // before the cut point exactly; Opus encoding is cheap.
+        "-c:v", "copy",
+        "-c:a", "libopus", "-b:a", "160k",
+        "-avoid_negative_ts", "make_zero",
+        "-f", "webm", "pipe:3",
+    ];
+};
+
+export default async function youtubeClipStream(streamInfo, res, deps = {}) {
+    const clip = streamInfo.youtubeClip;
+    const urls = Array.isArray(streamInfo.urls) ? streamInfo.urls : [];
+    const controller = new AbortController();
+    setMaxListeners(Infinity, controller.signal);
+    const sources = [];
+    const startedAt = Date.now();
+    const closeSources = () => {
+        controller.abort();
+        for (const source of sources) source.close();
+    };
+    res.on("close", () => {
+        closeSources();
+        console.log("[youtube-clip] done:", {
+            ms: Date.now() - startedAt,
+            upstreamBytes: sources.reduce((sum, s) => sum + s.stats.upstreamBytes, 0),
+            upstreamRequests: sources.reduce((sum, s) => sum + s.stats.upstreamRequests, 0),
+            sourceFailed: sources.some(s => s.stats.failed),
+            completed: res.writableFinished,
+        });
+    });
+
+    try {
+        if (clip?.version !== 3 || urls.length !== 2 || !Number.isSafeInteger(clip.start)
+            || !Number.isSafeInteger(clip.end) || clip.end <= clip.start) {
+            throw new Error("youtube_clip_invalid_stream");
+        }
+        const headers = getHeaders("youtube");
+        const options = { fetchImpl: deps.fetchImpl, headers, signal: controller.signal };
+        if (!options.fetchImpl) delete options.fetchImpl;
+        const sizes = await Promise.all(urls.map(url => probeSourceSize(url, options)));
+        for (let i = 0; i < urls.length; i++) {
+            sources.push(await createChunkedSource(urls[i], sizes[i], options));
+        }
+        const cutStart = await (deps.findKeyframe || findKeyframeAtOrBefore)(sources[0].url, clip.start, streamInfo);
+        if (res.destroyed) return;
+        const sourceDuration = Number(clip.sourceDuration);
+        const estimatedLength = Number.isFinite(sourceDuration) && sourceDuration > 0
+            ? Math.ceil((sizes[0] + sizes[1]) * ((clip.end - cutStart) / sourceDuration) * 1.05)
+            : -1;
+        const args = buildClipArgs({ videoInput: sources[0].url, audioInput: sources[1].url, cutStart, end: clip.end });
+        res.setHeader("X-Clip-Start", cutStart.toFixed(3));
+        await (deps.render || render)(res, { ...streamInfo, urls: sources.map(s => s.url), estimatedLength }, args);
+    } catch (error) {
+        console.warn("[youtube-clip] failed:", error?.message || String(error));
+        closeSources();
+        if (res.headersSent) res.destroy();
+        else { res.statusCode = 502; res.end(); }
+    }
+}

@@ -268,5 +268,19 @@
     "youtube_clip.full_ready": "El enlace está listo. Ábrelo para descargar el vídeo completo.",
     "youtube_clip.full_unsupported": "No hay un MP4 completo compatible en 360p.",
     "youtube_clip.quality": "Resolución máxima del clip",
-    "youtube_clip.direct_unavailable": "El navegador no puede leer este vídeo de YouTube directamente en esta red. No se han cobrado puntos."
+    "youtube_clip.direct_unavailable": "El navegador no puede leer este vídeo de YouTube directamente en esta red. No se han cobrado puntos.",
+    "youtube_clip.full_intro": "Este vídeo supera el límite de duración habitual. Puedes descargar la versión completa en 360p si está disponible.",
+    "youtube_clip.server_processing": "Recortando y descargando el clip...",
+    "youtube_clip.keyframe_note": "El clip empieza en el fotograma clave más cercano, que puede estar unos segundos antes de la hora de inicio.",
+    "youtube_clip.actual_start": "Inicio real",
+    "youtube_clip.quick_length": "Duración rápida",
+    "youtube_clip.minutes": "min",
+    "youtube_clip.max_length": "Máx.",
+    "youtube_clip.or": "o",
+    "youtube_clip.full_title": "¿Necesitas el vídeo completo?",
+    "youtube_clip.try_again": "Reintentar",
+    "youtube_clip.another": "Elegir otro intervalo",
+    "youtube_clip.size": "Tamaño",
+    "youtube_clip.resolution": "Resolución",
+    "youtube_clip.close": "Cerrar"
 }

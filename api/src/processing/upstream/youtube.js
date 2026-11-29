@@ -25,6 +25,20 @@ const hasDownload = (body) => {
 // Never accept their result, or use its duration for billing, as a clip.
 export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimit) => {
     const clip = body?.youtubeClip;
+    if (requested?.mode === "server") {
+        // A node without server clip support either rejects the mode or returns
+        // another response shape; neither may be accepted or billed as a clip.
+        if (body?.status !== "tunnel" || body.type !== "youtube-clip" || body.service !== "youtube"
+            || clip?.version !== 3 || clip.start !== requested.start || clip.end !== requested.end
+            || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
+            || !hasUrl(body.url) || typeof body.filename !== "string" || !body.filename.endsWith(".webm")) return false;
+        try {
+            if (new URL(body.url).pathname !== "/tunnel") return false;
+        } catch { return false; }
+        const valid = validateYoutubeClipRange(clip, clip.sourceDuration, limit);
+        return !!valid && body.duration === valid.duration;
+    }
+    if (requested?.mode !== undefined) return false;
     if (body?.status !== "local-processing" || body.type !== "merge" || body.service !== "youtube" || clip?.version !== 2
         || !requested || clip.start !== requested.start || clip.end !== requested.end
         || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320

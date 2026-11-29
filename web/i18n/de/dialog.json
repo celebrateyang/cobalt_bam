@@ -237,5 +237,19 @@
     "youtube_clip.full_ready": "Der Direktlink ist bereit. Öffne ihn, um das vollständige Video herunterzuladen.",
     "youtube_clip.full_unsupported": "Ein kompatibles vollständiges 360p-MP4 ist nicht verfügbar.",
     "youtube_clip.quality": "Maximale Clipauflösung",
-    "youtube_clip.direct_unavailable": "Der Browser kann dieses YouTube-Video in diesem Netzwerk nicht direkt lesen. Es wurden keine Punkte berechnet."
+    "youtube_clip.direct_unavailable": "Der Browser kann dieses YouTube-Video in diesem Netzwerk nicht direkt lesen. Es wurden keine Punkte berechnet.",
+    "youtube_clip.full_intro": "Dieses Video überschreitet das normale Zeitlimit. Falls verfügbar, kannst du die vollständige 360p-Version herunterladen.",
+    "youtube_clip.server_processing": "Clip wird geschnitten und heruntergeladen …",
+    "youtube_clip.keyframe_note": "Der Clip beginnt am nächstgelegenen Keyframe, der einige Sekunden vor der Startzeit liegen kann.",
+    "youtube_clip.actual_start": "Tatsächlicher Beginn",
+    "youtube_clip.quick_length": "Schnellauswahl",
+    "youtube_clip.minutes": "Min.",
+    "youtube_clip.max_length": "Max.",
+    "youtube_clip.or": "oder",
+    "youtube_clip.full_title": "Das ganze Video?",
+    "youtube_clip.try_again": "Erneut versuchen",
+    "youtube_clip.another": "Anderen Bereich wählen",
+    "youtube_clip.size": "Größe",
+    "youtube_clip.resolution": "Auflösung",
+    "youtube_clip.close": "Schließen"
 }

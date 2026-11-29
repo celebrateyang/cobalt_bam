@@ -3,6 +3,9 @@ export const isBrowserQueuedDownload = ({ request, response }) => {
     const service = response?.service ?? null;
 
     if (bodyStatus === "local-processing") return true;
+    // The clip dialog downloads the server clip itself and settles the hold
+    // only after it has received the complete file.
+    if (bodyStatus === "tunnel" && response?.type === "youtube-clip") return true;
     if (request?.localProcessing === "forced" && bodyStatus === "tunnel") return true;
     // Match the web saving handler: server processing tunnels are fetched by
     // the browser queue even when local processing is disabled (Android).

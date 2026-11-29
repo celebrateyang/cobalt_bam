@@ -237,5 +237,19 @@
     "youtube_clip.full_ready": "Liên kết đã sẵn sàng. Hãy mở để tải toàn bộ video.",
     "youtube_clip.full_unsupported": "Không có video MP4 đầy đủ 360p tương thích.",
     "youtube_clip.quality": "Độ phân giải tối đa của đoạn",
-    "youtube_clip.direct_unavailable": "Trình duyệt không thể đọc trực tiếp video YouTube trên mạng này. Không có điểm nào bị trừ."
+    "youtube_clip.direct_unavailable": "Trình duyệt không thể đọc trực tiếp video YouTube trên mạng này. Không có điểm nào bị trừ.",
+    "youtube_clip.full_intro": "Video này vượt quá giới hạn thời lượng thông thường. Bạn có thể tải bản đầy đủ 360p nếu có.",
+    "youtube_clip.server_processing": "Đang cắt và tải clip...",
+    "youtube_clip.keyframe_note": "Clip bắt đầu tại khung hình chính gần nhất, có thể sớm hơn thời gian bắt đầu vài giây.",
+    "youtube_clip.actual_start": "Thời điểm bắt đầu thực tế",
+    "youtube_clip.quick_length": "Chọn nhanh độ dài",
+    "youtube_clip.minutes": "phút",
+    "youtube_clip.max_length": "Tối đa",
+    "youtube_clip.or": "hoặc",
+    "youtube_clip.full_title": "Cần toàn bộ video?",
+    "youtube_clip.try_again": "Thử lại",
+    "youtube_clip.another": "Chọn đoạn khác",
+    "youtube_clip.size": "Dung lượng",
+    "youtube_clip.resolution": "Độ phân giải",
+    "youtube_clip.close": "Đóng"
 }

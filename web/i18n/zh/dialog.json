@@ -239,5 +239,19 @@
     "youtube_clip.full_ready": "直链已准备好，请打开链接下载完整视频。",
     "youtube_clip.full_unsupported": "暂时没有可用的完整 360p MP4。",
     "youtube_clip.quality": "片段清晰度上限",
-    "youtube_clip.direct_unavailable": "当前浏览器或网络无法直接读取此 YouTube 视频，未扣除积分。"
+    "youtube_clip.direct_unavailable": "当前浏览器或网络无法直接读取此 YouTube 视频，未扣除积分。",
+    "youtube_clip.full_intro": "该视频超过普通下载的时长限制，如有可用版本，您可以下载完整的 360p 视频。",
+    "youtube_clip.server_processing": "正在截取并下载片段……",
+    "youtube_clip.keyframe_note": "片段从最近的关键帧开始，可能比开始时间早几秒。",
+    "youtube_clip.actual_start": "实际开始时间",
+    "youtube_clip.quick_length": "快捷时长",
+    "youtube_clip.minutes": "分钟",
+    "youtube_clip.max_length": "最长",
+    "youtube_clip.or": "或",
+    "youtube_clip.full_title": "需要完整视频？",
+    "youtube_clip.try_again": "重试",
+    "youtube_clip.another": "选择其他时间段",
+    "youtube_clip.size": "大小",
+    "youtube_clip.resolution": "清晰度",
+    "youtube_clip.close": "关闭"
 }

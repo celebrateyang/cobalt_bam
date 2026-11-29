@@ -745,13 +745,6 @@ export const savingHandler = async ({
                 const lang = get(page)?.params?.lang || 'en';
                 await loadTranslations(lang, 'dialog');
                 downloadButtonState.set('idle');
-                if ((selectedRequest.downloadMode && selectedRequest.downloadMode !== 'auto')
-                    || (selectedRequest.subtitleLang && selectedRequest.subtitleLang !== 'none')) {
-                    createDialog({ id: 'youtube-clip-unsupported', type: 'small',
-                        bodyText: get(t)('dialog.youtube_clip.unsupported'),
-                        buttons: [{ text: get(t)('button.gotit'), main: true, action: () => {} }] });
-                    return response;
-                }
                 const notice = await translateApiError(response.error.code, response.error.context);
                 createDialog({ id: 'youtube-clip', type: 'youtube-clip', sourceUrl: selectedRequest.url, sourceDuration, limit, notice });
                 return response;

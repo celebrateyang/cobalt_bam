@@ -243,5 +243,19 @@
     "youtube_clip.full_ready": "링크가 준비되었습니다. 열어서 전체 동영상을 다운로드하세요.",
     "youtube_clip.full_unsupported": "지원되는 전체 360p MP4를 찾을 수 없습니다.",
     "youtube_clip.quality": "클립 최대 해상도",
-    "youtube_clip.direct_unavailable": "이 브라우저 또는 네트워크에서 YouTube 동영상을 직접 읽을 수 없습니다. 포인트는 차감되지 않았습니다."
+    "youtube_clip.direct_unavailable": "이 브라우저 또는 네트워크에서 YouTube 동영상을 직접 읽을 수 없습니다. 포인트는 차감되지 않았습니다.",
+    "youtube_clip.full_intro": "이 동영상은 일반 길이 제한을 초과합니다. 사용 가능한 경우 전체 360p 동영상을 다운로드할 수 있습니다.",
+    "youtube_clip.server_processing": "클립을 자르고 다운로드하는 중...",
+    "youtube_clip.keyframe_note": "클립은 가장 가까운 키프레임에서 시작하므로 시작 시간보다 몇 초 빠를 수 있습니다.",
+    "youtube_clip.actual_start": "실제 시작 시간",
+    "youtube_clip.quick_length": "빠른 길이 선택",
+    "youtube_clip.minutes": "분",
+    "youtube_clip.max_length": "최대",
+    "youtube_clip.or": "또는",
+    "youtube_clip.full_title": "전체 동영상이 필요하신가요?",
+    "youtube_clip.try_again": "다시 시도",
+    "youtube_clip.another": "다른 구간 선택",
+    "youtube_clip.size": "크기",
+    "youtube_clip.resolution": "해상도",
+    "youtube_clip.close": "닫기"
 }

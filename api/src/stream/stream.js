@@ -1,5 +1,6 @@
 import proxy from "./proxy.js";
 import ffmpeg from "./ffmpeg.js";
+import youtubeClip from "./youtube-clip.js";
 
 import { closeResponse } from "./shared.js";
 import { internalStream } from "./internal.js";
@@ -20,6 +21,9 @@ export default async function(res, streamInfo) {
 
             case "audio":
                 return await ffmpeg.convertAudio(streamInfo, res);
+
+            case "youtube-clip":
+                return await youtubeClip(streamInfo, res);
 
             case "gif":
                 return await ffmpeg.convertGif(streamInfo, res);

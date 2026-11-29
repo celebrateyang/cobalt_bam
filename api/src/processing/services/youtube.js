@@ -929,8 +929,20 @@ export const buildYoutubeResult = ({
         if (o.isAudioOnly || o.isAudioMuted || o.subtitleLang || o.youtubeHLS) {
             return { error: "youtube.clip.unsupported" };
         }
-        const selected = selectYoutubeClipFormats(allFormats, targetQuality);
+        const serverClip = o.youtubeClip.mode === "server";
+        // The 2 GiB bound is a browser libav limit; native FFmpeg has none.
+        const selected = selectYoutubeClipFormats(allFormats, targetQuality,
+            serverClip ? { maxFileSize: Number.MAX_SAFE_INTEGER } : undefined);
         if (!selected) return { error: "youtube.clip.unsupported" };
+        if (serverClip) {
+            return {
+                type: "youtubeServerClip", urls: [selected.video.url, selected.audio.url],
+                duration: clip.duration,
+                youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration,
+                    height: selected.video.height },
+                filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.webm`,
+            };
+        }
         return {
             type: "merge", urls: [selected.video.url, selected.audio.url],
             duration: clip.duration,

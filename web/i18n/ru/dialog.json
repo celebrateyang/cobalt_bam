@@ -237,5 +237,19 @@
     "youtube_clip.full_ready": "Ссылка готова. Откройте её, чтобы скачать видео целиком.",
     "youtube_clip.full_unsupported": "Совместимое полное видео MP4 в 360p недоступно.",
     "youtube_clip.quality": "Максимальное разрешение фрагмента",
-    "youtube_clip.direct_unavailable": "Браузер не может напрямую прочитать это видео YouTube в данной сети. Баллы не списаны."
+    "youtube_clip.direct_unavailable": "Браузер не может напрямую прочитать это видео YouTube в данной сети. Баллы не списаны.",
+    "youtube_clip.full_intro": "Это видео превышает обычный лимит длительности. Если доступна полная версия в 360p, вы можете её скачать.",
+    "youtube_clip.server_processing": "Вырезаем и скачиваем фрагмент...",
+    "youtube_clip.keyframe_note": "Фрагмент начинается с ближайшего ключевого кадра, который может быть на несколько секунд раньше времени начала.",
+    "youtube_clip.actual_start": "Фактическое начало",
+    "youtube_clip.quick_length": "Быстрый выбор",
+    "youtube_clip.minutes": "мин",
+    "youtube_clip.max_length": "Макс.",
+    "youtube_clip.or": "или",
+    "youtube_clip.full_title": "Нужно всё видео?",
+    "youtube_clip.try_again": "Повторить",
+    "youtube_clip.another": "Выбрать другой отрезок",
+    "youtube_clip.size": "Размер",
+    "youtube_clip.resolution": "Разрешение",
+    "youtube_clip.close": "Закрыть"
 }

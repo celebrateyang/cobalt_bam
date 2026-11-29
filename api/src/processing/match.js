@@ -946,6 +946,18 @@ export default async function({ host, patternMatch, params, authType }) {
             return createResponse("redirect", { url: r.urls, directUrl: r.urls, filename: r.filename,
                 service: "youtube", duration: r.duration, youtubeFull360: r.youtubeFull360 });
         }
+        if (host === "youtube" && params.youtubeClip?.mode === "server") {
+            if (r.type !== "youtubeServerClip" || r.youtubeClip?.version !== 3
+                || !Array.isArray(r.urls) || r.urls.length !== 2) {
+                return createResponse("error", { code: "error.api.youtube.clip.unsupported" });
+            }
+            // One server tunnel that emits only the selected range. There is no
+            // fallback to a complete download.
+            return createResponse("tunnel", {
+                type: "youtube-clip", service: "youtube", url: r.urls, filename: r.filename,
+                duration: r.duration, youtubeClip: r.youtubeClip,
+            });
+        }
         if (host === "youtube" && params.youtubeClip) {
             if (!r.youtubeClip || r.type !== "merge" || !Array.isArray(r.urls) || r.urls.length !== 2) {
                 return createResponse("error", { code: "error.api.youtube.clip.unsupported" });

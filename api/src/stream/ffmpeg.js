@@ -245,7 +245,9 @@ export const render = async (res, streamInfo, ffargs, estimateMultiplier, inputS
 
         // Probe before starting FFmpeg: the output data listener below starts
         // draining the pipe, so awaiting a CDN probe afterwards loses headers.
-        const estimatedLength = await estimateTunnelLength(streamInfo, estimateMultiplier);
+        const estimatedLength = Number.isSafeInteger(streamInfo.estimatedLength) && streamInfo.estimatedLength > 0
+            ? streamInfo.estimatedLength
+            : await estimateTunnelLength(streamInfo, estimateMultiplier);
 
         process = spawnProcess(...getCommand(args, streamInfo), {
             windowsHide: true,

@@ -87,18 +87,36 @@ must run an extractor version that emits them; the main API preserves the fields
 When a single YouTube video exceeds the configured duration limit, the error
 `error.api.content.too_long` includes `context.limit` in minutes and, when
 available, `context.sourceDuration` in seconds. The web app offers a separate
-clip dialog. Submit one range as `youtubeClip: { start, end }`, in whole seconds;
+clip dialog that uses the server clip mode below. Submit one range as `youtubeClip: { start, end }`, in whole seconds;
 the end is exclusive. The upstream obtains the source duration from yt-dlp
 metadata and both roles validate the range against the configured limit. Do not
 submit or rely on a client-supplied source duration.
 
-The version 2 response is `local-processing` with `service: "youtube"`,
+With `youtubeClip: { start, end, mode: "server" }` the upstream cuts the clip
+and the response (version 3) is `tunnel` with `type: "youtube-clip"`,
+`service: "youtube"`, one tunnel `url`, a WebM `filename`, the validated clip
+`duration` and `youtubeClip: { version: 3, start, end, sourceDuration, height }`.
+The tunnel emits only the selected range: the video track (compatible VP9 up to
+the requested quality) is stream-copied from the last keyframe at or before
+`start`, so the file can begin a few seconds early; the Opus audio is decoded
+from that same keyframe time and re-encoded so the tracks stay in sync. The
+response header `X-Clip-Start` reports the actual start in seconds. The
+upstream reads the source tracks with bounded 10 MB byte ranges, because
+googlevideo throttles open-ended ranges. On failure after headers are sent the
+connection is reset instead of ending cleanly. There is no fallback to a
+complete download. The main API accepts a server-mode result only in this
+version 3 shape; a node without server clip support cannot be accepted or
+billed as a clip. Server-mode tunnels defer billing like browser-queued
+downloads; the client settles the reservation as described below after it has
+received the complete file.
+
+Without `mode`, the version 2 response is `local-processing` with `service: "youtube"`,
 `type: "merge"`, `source.kind: "direct"`, two YouTube CDN track URLs in
 `source.urls`, an empty `tunnel` array, a WebM output filename, the validated
 clip `duration`, and `youtubeClip: { version: 2, start, end, sourceDuration,
 height }`. It has no tunnel fallback. The URLs are source tracks, not pre-cut files. Clients must
 read ranges and produce the selected segment locally; opening or saving a
-track directly does not produce the requested clip. The current web client
+track directly does not produce the requested clip. The retained browser clip code
 lets the user choose a maximum resolution up to 1080p and selects compatible
 VP9 video with Opus audio, writes WebM to browser private
 storage, validates the output, and lets the user save it. It requires a browser
@@ -112,7 +130,7 @@ Audio-only, mute, subtitles, live/HLS, playlists, incompatible encodings or
 unverifiable track sizes are rejected. Processing time and device resource use
 can be substantial for long clips; YouTube media URLs can
 expire before very long jobs finish. This client-side design does not enforce
-the requested range against a modified client that reads the source tunnels.
+the requested range against a modified client that reads the source URLs.
 
 For signed-in users, the API reserves points based on the verified clip
 duration, or reserves a membership use. After producing a validated output the

@@ -243,5 +243,19 @@
     "youtube_clip.full_ready": "ลิงก์พร้อมแล้ว เปิดเพื่อดาวน์โหลดวิดีโอเต็ม",
     "youtube_clip.full_unsupported": "ไม่มีวิดีโอ MP4 แบบเต็ม 360p ที่รองรับ",
     "youtube_clip.quality": "ความละเอียดสูงสุดของคลิป",
-    "youtube_clip.direct_unavailable": "เบราว์เซอร์หรือเครือข่ายนี้ไม่สามารถอ่านวิดีโอ YouTube โดยตรงได้ ไม่มีการหักคะแนน"
+    "youtube_clip.direct_unavailable": "เบราว์เซอร์หรือเครือข่ายนี้ไม่สามารถอ่านวิดีโอ YouTube โดยตรงได้ ไม่มีการหักคะแนน",
+    "youtube_clip.full_intro": "วิดีโอนี้เกินขีดจำกัดเวลาปกติ หากมีเวอร์ชัน 360p คุณสามารถดาวน์โหลดวิดีโอเต็มได้",
+    "youtube_clip.server_processing": "กำลังตัดและดาวน์โหลดคลิป...",
+    "youtube_clip.keyframe_note": "คลิปจะเริ่มที่คีย์เฟรมที่ใกล้ที่สุด ซึ่งอาจเร็วกว่าเวลาเริ่มต้นไม่กี่วินาที",
+    "youtube_clip.actual_start": "เวลาเริ่มจริง",
+    "youtube_clip.quick_length": "เลือกความยาวด่วน",
+    "youtube_clip.minutes": "นาที",
+    "youtube_clip.max_length": "สูงสุด",
+    "youtube_clip.or": "หรือ",
+    "youtube_clip.full_title": "ต้องการวิดีโอทั้งหมด?",
+    "youtube_clip.try_again": "ลองอีกครั้ง",
+    "youtube_clip.another": "เลือกช่วงอื่น",
+    "youtube_clip.size": "ขนาด",
+    "youtube_clip.resolution": "ความละเอียด",
+    "youtube_clip.close": "ปิด"
 }

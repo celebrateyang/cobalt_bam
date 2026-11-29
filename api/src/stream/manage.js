@@ -95,6 +95,8 @@ export function createStream(obj) {
             genericDownload: obj.genericDownload,
             urlCandidates: normalizedCandidates.length > 1 ? normalizedCandidates : undefined,
 
+            youtubeClip: obj.type === 'youtube-clip' ? obj.youtubeClip : undefined,
+
             // url to a subtitle file
             subtitles: obj.subtitles,
         };
@@ -478,6 +480,10 @@ const buildIndexedOriginalRequest = (originalRequest, index, total) =>
 
 function wrapStream(streamInfo) {
     const url = streamInfo.urls;
+
+    // Server clips read the source tracks through their own bounded-range
+    // loopback adapter (stream/youtube-clip.js), not nested or internal tunnels.
+    if (streamInfo.type === 'youtube-clip') return streamInfo;
 
     if (streamInfo.originalRequest) {
         streamInfo.transplant = transplantTunnel.bind(streamInfo);

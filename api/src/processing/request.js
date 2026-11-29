@@ -208,6 +208,7 @@ export function createResponse(responseType, responseData) {
                     type: responseData?.type,
                     service: responseData?.service,
                     isHLS: responseData?.isHLS,
+                    youtubeClip: responseData?.type === "youtube-clip" ? responseData?.youtubeClip : undefined,
                 }
                 break;
 

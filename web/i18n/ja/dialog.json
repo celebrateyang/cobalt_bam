@@ -237,5 +237,19 @@
     "youtube_clip.full_ready": "リンクの準備ができました。開いて動画全体をダウンロードしてください。",
     "youtube_clip.full_unsupported": "対応する360pのMP4動画全体がありません。",
     "youtube_clip.quality": "クリップの最大解像度",
-    "youtube_clip.direct_unavailable": "このブラウザまたはネットワークではYouTube動画を直接読み込めません。ポイントは消費されませんでした。"
+    "youtube_clip.direct_unavailable": "このブラウザまたはネットワークではYouTube動画を直接読み込めません。ポイントは消費されませんでした。",
+    "youtube_clip.full_intro": "この動画は通常の長さ制限を超えています。利用可能な場合は360pの動画全体をダウンロードできます。",
+    "youtube_clip.server_processing": "クリップを切り出してダウンロードしています…",
+    "youtube_clip.keyframe_note": "クリップは最も近いキーフレームから始まるため、開始時刻より数秒早くなることがあります。",
+    "youtube_clip.actual_start": "実際の開始時刻",
+    "youtube_clip.quick_length": "クイック選択",
+    "youtube_clip.minutes": "分",
+    "youtube_clip.max_length": "最大",
+    "youtube_clip.or": "または",
+    "youtube_clip.full_title": "動画全体が必要ですか？",
+    "youtube_clip.try_again": "再試行",
+    "youtube_clip.another": "別の範囲を選ぶ",
+    "youtube_clip.size": "サイズ",
+    "youtube_clip.resolution": "解像度",
+    "youtube_clip.close": "閉じる"
 }

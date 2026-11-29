@@ -1858,6 +1858,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
             'Content-Length',
             'Content-Range',
             'Accept-Ranges',
+            'X-Clip-Start',
         ],
         ...corsConfig,
     }));

@@ -43,6 +43,9 @@ export const apiSchema = z.object({
     youtubeClip: z.object({
         start: z.number().int().safe().nonnegative(),
         end: z.number().int().safe().positive(),
+        // "server": the upstream cuts the clip with stream copy (keyframe start)
+        // and returns one tunnel. Absent: the retained browser source flow.
+        mode: z.literal("server").optional(),
     }).strict().refine(value => value.end > value.start).optional(),
 
     // Explicit opt-in for a single, long YouTube video in progressive MP4.

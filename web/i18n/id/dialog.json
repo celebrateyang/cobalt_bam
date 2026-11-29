@@ -237,5 +237,19 @@
     "youtube_clip.full_ready": "Tautan siap. Buka untuk mengunduh video lengkap.",
     "youtube_clip.full_unsupported": "MP4 lengkap 360p yang kompatibel tidak tersedia.",
     "youtube_clip.quality": "Resolusi maksimum klip",
-    "youtube_clip.direct_unavailable": "Browser tidak dapat membaca video YouTube ini secara langsung di jaringan ini. Tidak ada poin yang dipotong."
+    "youtube_clip.direct_unavailable": "Browser tidak dapat membaca video YouTube ini secara langsung di jaringan ini. Tidak ada poin yang dipotong.",
+    "youtube_clip.full_intro": "Video ini melebihi batas durasi normal. Anda dapat mengunduh versi lengkap 360p jika tersedia.",
+    "youtube_clip.server_processing": "Memotong dan mengunduh klip...",
+    "youtube_clip.keyframe_note": "Klip dimulai dari keyframe terdekat, yang bisa beberapa detik sebelum waktu mulai.",
+    "youtube_clip.actual_start": "Awal sebenarnya",
+    "youtube_clip.quick_length": "Durasi cepat",
+    "youtube_clip.minutes": "mnt",
+    "youtube_clip.max_length": "Maks",
+    "youtube_clip.or": "atau",
+    "youtube_clip.full_title": "Butuh video lengkap?",
+    "youtube_clip.try_again": "Coba lagi",
+    "youtube_clip.another": "Pilih rentang lain",
+    "youtube_clip.size": "Ukuran",
+    "youtube_clip.resolution": "Resolusi",
+    "youtube_clip.close": "Tutup"
 }

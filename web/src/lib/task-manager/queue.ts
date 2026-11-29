@@ -366,7 +366,9 @@ export const createSavePipeline = (
                 workerArgs: {
                     url: tunnel,
                     tuning: fetchTuning,
-                    resume: isBilibili
+                    // YouTube tunnels proxy fixed media files, so a verified
+                    // prefix can continue after a stall instead of restarting.
+                    resume: isBilibili || isYouTube
                         ? {
                             enabled: true,
                             slot: fetchSlot,

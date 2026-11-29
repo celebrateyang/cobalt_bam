@@ -375,6 +375,22 @@ const getCurrentRedirectPath = () => {
     return null;
 };
 
+const isYouTubeUrl = (value: string) => {
+    try {
+        const trimmed = value.trim().replace(/^"|"$/g, "");
+        const host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
+            .hostname.toLowerCase();
+        return host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
+    } catch {
+        return false;
+    }
+};
+
+const formatMegabytes = (bytes: number) => {
+    const lang = get(page)?.params?.lang || "en";
+    return new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(bytes / (1024 * 1024)) + " MB";
+};
+
 export const buildSaveRequest = (url: string): CobaltSaveRequestBody => {
     const getSetting = lazySettingGetter(get(settings));
     const downloadMode = getSetting("save", "downloadMode");
@@ -399,6 +415,11 @@ export const buildSaveRequest = (url: string): CobaltSaveRequestBody => {
         youtubeBetterAudio: getSetting("save", "youtubeBetterAudio"),
 
         videoQuality: getSetting("save", "videoQuality"),
+        // An unchanged quality setting lets the API choose 720p for a very
+        // large YouTube merge; the user is then offered the original height.
+        youtubeAutoQuality: getSetting("save", "videoQuality") === undefined && isYouTubeUrl(url)
+            ? true
+            : undefined,
         youtubeVideoCodec: getSetting("save", "youtubeVideoCodec"),
         youtubeVideoContainer: getSetting("save", "youtubeVideoContainer"),
         youtubeHLS: env.ENABLE_DEPRECATED_YOUTUBE_HLS
@@ -645,6 +666,66 @@ export const savingHandler = async ({
         downloadButtonState.set("error");
         showError(get(t)("error.api.unreachable"), "error.api.unreachable");
         return null;
+    }
+
+    if (response.status !== "error" && response.youtubeAutoQuality
+        && selectedRequest.youtubeAutoQuality && !selectedRequest.batch) {
+        const autoQuality = response.youtubeAutoQuality;
+        const holdId = response.points?.holdId;
+        const lang = get(page)?.params?.lang || "en";
+        await loadTranslations(lang, "dialog");
+        onStage?.("confirming");
+        const lowQuality = `${autoQuality.toHeight}p`;
+        const highQuality = `${autoQuality.fromHeight}p`;
+        const lowSize = Number.isSafeInteger(response.estimatedSizeBytes) && response.estimatedSizeBytes! > 0
+            ? formatMegabytes(response.estimatedSizeBytes!)
+            : get(t)("dialog.mobile_large.unknown_size");
+        const useOriginal = await new Promise<boolean>((resolve) => createDialog({
+            id: `youtube-auto-quality-${effectiveTaskId}`,
+            type: "small",
+            dismissable: false,
+            title: get(t)("dialog.youtube_auto_quality.title"),
+            bodyText: get(t)("dialog.youtube_auto_quality.body", {
+                low: lowQuality,
+                low_size: lowSize,
+                high: highQuality,
+                high_size: formatMegabytes(autoQuality.fromEstimatedSizeBytes),
+            }),
+            buttons: [
+                {
+                    text: get(t)("dialog.youtube_auto_quality.keep", { quality: lowQuality }),
+                    main: true,
+                    action: () => resolve(false),
+                },
+                {
+                    text: get(t)("dialog.youtube_auto_quality.original", { quality: highQuality }),
+                    main: false,
+                    action: () => resolve(true),
+                },
+            ],
+        }));
+        if (useOriginal) {
+            if (holdId) {
+                await releasePointsHold(holdId, "youtube_auto_quality_original", {
+                    queueId: effectiveTaskId, itemId: effectiveTaskId,
+                }).catch(() => false);
+            }
+            const originalQuality = ["1080", "720"].includes(String(autoQuality.fromHeight))
+                ? String(autoQuality.fromHeight) as CobaltSaveRequestBody["videoQuality"]
+                : "1080";
+            // The same queue identity lets the API reuse the released hold.
+            selectedRequest.videoQuality = originalQuality;
+            selectedRequest.youtubeAutoQuality = false;
+            onStage?.("resolving");
+            const originalResponse = await API.request(selectedRequest);
+            if (!originalResponse) {
+                downloadButtonState.set("error");
+                showError(get(t)("error.api.unreachable"), "error.api.unreachable");
+                return null;
+            }
+            response = originalResponse;
+        }
+        onStage?.("starting");
     }
 
     const filenamePrefix = queueMeta?.filenamePrefix;

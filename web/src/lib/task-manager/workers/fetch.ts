@@ -1,7 +1,14 @@
 import * as Storage from "$lib/storage";
 
-const TOTAL_TIMEOUT_MS = 60 * 60 * 1000;
+// Long videos at modest speeds can legitimately take more than an hour.
+// Lack of progress is handled by the stall timers below.
+const TOTAL_TIMEOUT_MS = 6 * 60 * 60 * 1000;
 const STALL_TIMEOUT_MS = 90 * 1000;
+// When the transfer can continue with a Range request, one stuck request is
+// aborted and retried from the received offset instead of failing the job.
+const REQUEST_STALL_TIMEOUT_MS = 30 * 1000;
+// Overall bound for resumable range transfers, covering several retries.
+const RANGED_STALL_TIMEOUT_MS = 5 * 60 * 1000;
 // Server HLS processing may need up to 110s plus media validation before its
 // first byte. Keep the normal stall bound once actual delivery has begun.
 const FIRST_BYTE_TIMEOUT_MS = 130 * 1000;
@@ -301,6 +308,11 @@ const fetchFile = async (
     let lastProgressAt = startedAt;
     let networkStalled = false;
     let stallInterval: ReturnType<typeof setInterval> | null = null;
+    // Per-request state for retrying a stuck ranged request.
+    let requestController: AbortController | null = null;
+    let requestLastProgressAt = startedAt;
+    let requestStallRetryEnabled = false;
+    let requestAbortedForStall = false;
     const totalTimeout = setTimeout(() => {
         abortReason = "timeout";
         controller.abort();
@@ -316,15 +328,29 @@ const fetchFile = async (
             });
         }
         lastProgressAt = Date.now();
+        requestLastProgressAt = lastProgressAt;
     };
 
     const startStallMonitor = () => {
         stallInterval = setInterval(() => {
-            const idleMs = Date.now() - lastProgressAt;
-            if (idleMs > (receivedBytes === 0 ? FIRST_BYTE_TIMEOUT_MS : STALL_TIMEOUT_MS)) {
+            const now = Date.now();
+            const idleMs = now - lastProgressAt;
+            const stallLimitMs = receivedBytes === 0
+                ? FIRST_BYTE_TIMEOUT_MS
+                : requestStallRetryEnabled ? RANGED_STALL_TIMEOUT_MS : STALL_TIMEOUT_MS;
+            if (idleMs > stallLimitMs) {
                 abortReason = "stalled";
                 controller.abort();
                 return;
+            }
+            if (
+                requestStallRetryEnabled &&
+                requestController &&
+                !requestController.signal.aborted &&
+                now - requestLastProgressAt > REQUEST_STALL_TIMEOUT_MS
+            ) {
+                requestAbortedForStall = true;
+                requestController.abort();
             }
             if (idleMs > NETWORK_STALL_NOTICE_MS && !networkStalled) {
                 networkStalled = true;
@@ -429,6 +455,11 @@ const fetchFile = async (
         let highestReportedProgress = 0;
         let rangeChunkBytes = runtimeTuning.initialChunkBytes;
         let upstreamIgnoresRange = false;
+        let forwardJobAbort: (() => void) | null = null;
+        // A retry may receive a fresh tunnel. Strict services only append to a
+        // saved prefix when the new response reports the same total size.
+        let resumeSnapshotSize: number | undefined;
+        let resumeVerificationPending = false;
         logDebug("worker_start", {
             candidateHost: (() => { try { return new URL(activeUrl).host; } catch { return "invalid"; } })(),
             candidateCount: candidates.length,
@@ -459,7 +490,9 @@ const fetchFile = async (
                 if (Number.isFinite(resume.expectedSize) && Number(resume.expectedSize) > 0) {
                     expectedSize = Number(resume.expectedSize);
                     expectedSizeReliable = false;
+                    resumeSnapshotSize = expectedSize;
                 }
+                resumeVerificationPending = receivedBytes > 0;
                 if (typeof resume.contentType === "string" && resume.contentType.length > 0) {
                     contentType = resume.contentType;
                 }
@@ -544,6 +577,37 @@ const fetchFile = async (
                     ? requestedRangeEnd - rangeStart + 1
                     : undefined;
 
+            if (forwardJobAbort) {
+                controller.signal.removeEventListener("abort", forwardJobAbort);
+            }
+            const currentRequest = new AbortController();
+            forwardJobAbort = () => currentRequest.abort();
+            controller.signal.addEventListener("abort", forwardJobAbort, { once: true });
+            requestController = currentRequest;
+            requestAbortedForStall = false;
+            requestLastProgressAt = Date.now();
+            // Only a verified ranged continuation can safely retry a stuck
+            // request; the first byte keeps the longer server-processing bound.
+            requestStallRetryEnabled = requestedRangeEnd != null && !upstreamIgnoresRange && receivedBytes > 0;
+
+            const retryStalledRequest = async () => {
+                if (!requestAbortedForStall || controller.signal.aborted) return false;
+                requestAbortedForStall = false;
+                if (retries >= MAX_RETRIES) {
+                    abortReason = "stalled";
+                    return "exhausted" as const;
+                }
+                retries++;
+                rangeChunkBytes = clampChunkSize(Math.floor(rangeChunkBytes / 2), runtimeTuning.maxChunkBytes);
+                logDebug("request_retry_stalled", {
+                    offset: receivedBytes,
+                    retries,
+                    nextChunkBytes: rangeChunkBytes,
+                });
+                await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                return true;
+            };
+
             let response: Response;
             const requestStartedAt = Date.now();
             try {
@@ -555,10 +619,15 @@ const fetchFile = async (
                     retries,
                 });
                 response = await fetch(activeUrl, {
-                    signal: controller.signal,
+                    signal: currentRequest.signal,
                     headers,
                 });
             } catch (e) {
+                const stalledRetry = await retryStalledRequest();
+                if (stalledRetry === "exhausted") {
+                    return error("queue.fetch.stalled", await buildResumeSnapshot());
+                }
+                if (stalledRetry) continue;
                 logDebug("request_fetch_error", {
                     offset: rangeStart,
                     range: headers.Range || "none",
@@ -783,14 +852,22 @@ const fetchFile = async (
             }
 
             const totalFromRange = parseContentRangeTotal(contentRangeHeader);
+            const strictSnapshotMismatch = runtimeTuning.failOnUnverifiableResume
+                && resumeVerificationPending
+                && (!totalFromRange || totalFromRange !== resumeSnapshotSize);
+            resumeVerificationPending = false;
             if (
-                totalFromRange &&
-                expectedSizeReliable &&
-                expectedSize &&
-                receivedBytes > 0 &&
-                totalFromRange !== expectedSize
+                strictSnapshotMismatch || (
+                    totalFromRange &&
+                    expectedSizeReliable &&
+                    expectedSize &&
+                    receivedBytes > 0 &&
+                    totalFromRange !== expectedSize
+                )
             ) {
-                if (runtimeTuning.failOnUnverifiableResume) {
+                // A saved prefix that cannot be matched to this response is
+                // discarded; the transfer restarts cleanly from zero.
+                if (runtimeTuning.failOnUnverifiableResume && !strictSnapshotMismatch) {
                     await response.body?.cancel().catch(() => undefined);
                     return error("queue.fetch.cannot_resume");
                 }
@@ -865,6 +942,14 @@ const fetchFile = async (
                 try {
                     chunk = await reader.read();
                 } catch (e) {
+                    const stalledRetry = await retryStalledRequest();
+                    if (stalledRetry === "exhausted") {
+                        return error("queue.fetch.stalled", await buildResumeSnapshot());
+                    }
+                    if (stalledRetry) {
+                        interrupted = true;
+                        break;
+                    }
                     if (isRetryableNetworkError(e) && retries < MAX_RETRIES) {
                         if (runtimeTuning.failOnUnverifiableResume && upstreamIgnoresRange && receivedBytes > 0) {
                             return error("queue.fetch.cannot_resume");

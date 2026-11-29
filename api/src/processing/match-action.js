@@ -78,6 +78,7 @@ export default function({
             duration: r.duration,
             estimatedSizeBytes: r.estimatedSizeBytes,
             estimatedSizeSource: r.estimatedSizeSource,
+            youtubeAutoQuality: r.youtubeAutoQuality,
             hlsAudioCodec: r.hlsAudioCodec,
             iqiyiTsConcat: r.iqiyiTsConcat === true,
             genericDownload: host === "generic" ? r.genericDownload : undefined,

@@ -2,6 +2,7 @@ import mime from "mime";
 import ipaddr from "ipaddr.js";
 
 import { apiSchema } from "./schema.js";
+import { isYoutubeAutoQuality } from "./youtube-auto-quality.js";
 import { createProxyTunnels, createStream } from "../stream/manage.js";
 
 const parseWithSchema = async (payload, stage = "unknown") => {
@@ -304,6 +305,9 @@ export function createResponse(responseType, responseData) {
                 ...response,
                 ...(Number.isSafeInteger(responseData?.estimatedSizeBytes) && responseData.estimatedSizeBytes > 0
                     ? { estimatedSizeBytes: responseData.estimatedSizeBytes, estimatedSizeSource: responseData.estimatedSizeSource }
+                    : {}),
+                ...(isYoutubeAutoQuality(responseData?.youtubeAutoQuality)
+                    ? { youtubeAutoQuality: responseData.youtubeAutoQuality }
                     : {}),
                 ...(duration != null ? { duration } : {})
             }

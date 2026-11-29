@@ -554,3 +554,39 @@ test("rejects HLS-only inputs instead of downloading a playlist as media", () =>
 
     assert.equal(result.error, "youtube.no_matching_format");
 });
+
+test("lowers a very large merge to 720p only when quality is automatic", () => {
+    const formats = [
+        { format_id: '137', ext: 'mp4', protocol: 'https', filesize: 2302312228, url: mediaUrl(137),
+            vcodec: 'avc1.640028', acodec: 'none', height: 1080, width: 1438, tbr: 2153.37 },
+        { format_id: '136', ext: 'mp4', protocol: 'https', filesize: 610480780, url: mediaUrl(136),
+            vcodec: 'avc1.4D401F', acodec: 'none', height: 720, width: 958, tbr: 570.987 },
+        { format_id: '140', ext: 'm4a', protocol: 'https', filesize: 138427857, url: mediaUrl(140),
+            vcodec: 'none', acodec: 'mp4a.40.2', tbr: 129.471 },
+    ];
+    const info = { title: 'Concert', duration: 8553, formats };
+
+    const explicit = buildYoutubeResult({ info, o: { id: 'video-id' }, targetQuality: 1080 });
+    assert.deepEqual(explicit.urls, [mediaUrl(137), mediaUrl(140)]);
+    assert.equal(explicit.youtubeAutoQuality, undefined);
+
+    const automatic = buildYoutubeResult({ info, o: { id: 'video-id', autoQuality: true }, targetQuality: 1080 });
+    assert.deepEqual(automatic.urls, [mediaUrl(136), mediaUrl(140)]);
+    assert.equal(automatic.estimatedSizeBytes, 610480780 + 138427857);
+    assert.deepEqual(automatic.youtubeAutoQuality, {
+        fromHeight: 1080, toHeight: 720, fromEstimatedSizeBytes: 2302312228 + 138427857,
+    });
+    const response = createResponse('local-processing', {
+        type: 'merge', service: 'youtube', url: automatic.urls, filename: 'Concert.mp4',
+        youtubeAutoQuality: automatic.youtubeAutoQuality, duration: automatic.duration,
+    }).body;
+    assert.deepEqual(response.youtubeAutoQuality, automatic.youtubeAutoQuality);
+
+    // A file under the limit keeps the requested quality.
+    const short = buildYoutubeResult({
+        info: { ...info, duration: 1800, formats: formats.map(f => ({ ...f, filesize: Math.round(f.filesize / 5) })) },
+        o: { id: 'video-id', autoQuality: true }, targetQuality: 1080,
+    });
+    assert.deepEqual(short.urls, [mediaUrl(137), mediaUrl(140)]);
+    assert.equal(short.youtubeAutoQuality, undefined);
+});

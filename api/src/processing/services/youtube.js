@@ -10,7 +10,7 @@ import { estimateYoutubeSize } from "../youtube-size.js";
 import { shouldLowerYoutubeQuality, YOUTUBE_AUTO_QUALITY_TARGET } from "../youtube-auto-quality.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
-import { selectYoutubeClipFormats } from "../youtube-clip-formats.js";
+import { selectYoutubeClipFormats, selectYoutubeClipProgressive } from "../youtube-clip-formats.js";
 import { selectYoutubeFull360 } from "../youtube-full360.js";
 import { env } from "../../config.js";
 
@@ -934,6 +934,17 @@ export const buildYoutubeResult = ({
         // The 2 GiB bound is a browser libav limit; native FFmpeg has none.
         const selected = selectYoutubeClipFormats(allFormats, targetQuality,
             serverClip ? { maxFileSize: Number.MAX_SAFE_INTEGER } : undefined);
+        if (serverClip && !selected) {
+            const progressive = selectYoutubeClipProgressive(allFormats, targetQuality);
+            if (!progressive) return { error: "youtube.clip.unsupported" };
+            return {
+                type: "youtubeServerClip", urls: [progressive.url],
+                duration: clip.duration,
+                youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration,
+                    height: progressive.height },
+                filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.mp4`,
+            };
+        }
         if (!selected) return { error: "youtube.clip.unsupported" };
         if (serverClip) {
             return {

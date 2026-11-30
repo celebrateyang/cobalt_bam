@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectYoutubeClipFormats } from './youtube-clip-formats.js';
+import { selectYoutubeClipFormats, selectYoutubeClipProgressive } from './youtube-clip-formats.js';
 
 const source = { ext: 'webm', protocol: 'https', filesize: 5000, url: 'https://rr1.googlevideo.com/video' };
 const video = { ...source, vcodec: 'vp9', acodec: 'none', height: 360 };
@@ -26,4 +26,22 @@ test('does not accept incompatible or unverifiable source tracks', () => {
         { ...video, height: 1080 },
     ]) assert.equal(selectYoutubeClipFormats([bad, audio], 360), null);
     assert.equal(selectYoutubeClipFormats([video, { ...audio, acodec: 'aac' }], 360), null);
+});
+
+test('selects the best progressive H.264/AAC MP4 within requested height for server clips', () => {
+    const muxed = { ext: 'mp4', protocol: 'https', vcodec: 'avc1.42001E', acodec: 'mp4a.40.2', height: 360, tbr: 500,
+        url: 'https://rr1.googlevideo.com/muxed' };
+    const hd = { ...muxed, height: 720, tbr: 1500 };
+    assert.equal(selectYoutubeClipProgressive([muxed, hd], 360), muxed);
+    assert.equal(selectYoutubeClipProgressive([muxed, hd], 1080), hd);
+    // Separate tracks are not progressive formats.
+    assert.equal(selectYoutubeClipProgressive([video, audio], 1080), null);
+    for (const bad of [
+        { ...muxed, acodec: 'none' },
+        { ...muxed, vcodec: 'vp9' },
+        { ...muxed, protocol: 'm3u8_native' },
+        { ...muxed, url: 'https://cdn.example/muxed' },
+        { ...muxed, height: 1080 },
+    ]) assert.equal(selectYoutubeClipProgressive([bad], 720), null);
+    assert.equal(selectYoutubeClipProgressive(undefined, 720), null);
 });

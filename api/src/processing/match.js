@@ -949,7 +949,7 @@ export default async function({ host, patternMatch, params, authType }) {
         }
         if (host === "youtube" && params.youtubeClip?.mode === "server") {
             if (r.type !== "youtubeServerClip" || r.youtubeClip?.version !== 3
-                || !Array.isArray(r.urls) || r.urls.length !== 2) {
+                || !Array.isArray(r.urls) || (r.urls.length !== 1 && r.urls.length !== 2)) {
                 return createResponse("error", { code: "error.api.youtube.clip.unsupported" });
             }
             // One server tunnel that emits only the selected range. There is no

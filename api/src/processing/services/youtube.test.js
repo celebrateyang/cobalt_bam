@@ -31,6 +31,24 @@ test('clip extraction uses trusted source duration and rejects unsupported modes
     assert.equal(buildYoutubeResult({ info: { ...info, formats: [] }, o, targetQuality: 360 }).error, 'youtube.clip.unsupported');
 });
 
+test('server clip falls back to a progressive MP4 when no WebM tracks exist', () => {
+    const formats = [
+        { format_id: '18', ext: 'mp4', protocol: 'https', filesize: null, filesize_approx: 798781959,
+            url: mediaUrl(18), vcodec: 'avc1.42001E', acodec: 'mp4a.40.2', height: 360 },
+    ];
+    const info = { title: 'Game', duration: 11750, formats };
+    const o = { id: 'video-id', youtubeClip: { start: 3600, end: 3660, mode: 'server' } };
+    const result = buildYoutubeResult({ info, o, targetQuality: 720 });
+    assert.equal(result.type, 'youtubeServerClip');
+    assert.deepEqual(result.urls, [mediaUrl(18)]);
+    assert.equal(result.youtubeClip.height, 360);
+    assert.ok(result.filename.endsWith('.mp4'));
+    // The browser clip path still requires separate WebM tracks.
+    assert.equal(buildYoutubeResult({ info, o: { ...o, youtubeClip: { start: 3600, end: 3660 } }, targetQuality: 720 }).error,
+        'youtube.clip.unsupported');
+    assert.equal(buildYoutubeResult({ info, o, targetQuality: 240 }).error, 'youtube.clip.unsupported');
+});
+
 test("rejects active and upcoming live streams without rejecting completed broadcasts", () => {
     for (const info of [{ is_live: true }, { live_status: "is_live" }, { live_status: "is_upcoming" }]) {
         assert.equal(buildYoutubeResult({ info, o: { id: "video-id" } }).error, "content.video.live");

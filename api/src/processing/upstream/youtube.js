@@ -31,7 +31,7 @@ export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimi
         if (body?.status !== "tunnel" || body.type !== "youtube-clip" || body.service !== "youtube"
             || clip?.version !== 3 || clip.start !== requested.start || clip.end !== requested.end
             || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
-            || !hasUrl(body.url) || typeof body.filename !== "string" || !body.filename.endsWith(".webm")) return false;
+            || !hasUrl(body.url) || typeof body.filename !== "string" || !/\.(?:webm|mp4)$/.test(body.filename)) return false;
         try {
             if (new URL(body.url).pathname !== "/tunnel") return false;
         } catch { return false; }

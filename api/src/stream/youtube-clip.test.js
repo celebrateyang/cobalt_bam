@@ -22,6 +22,18 @@ test("reads the first packet time from framecrc output", () => {
     const out = "#tb 0: 1/1000\n#media_type 0: video\n0,    3597000,    3597000,       16,     8309, 0xf9291be2\n";
     assert.equal(parseFirstPacketSeconds(out), 3597);
     assert.equal(parseFirstPacketSeconds("#tb 0: 1/1000\n"), null);
+    // H.264 with B-frames: dts is one frame before pts, and -ss seeks by pts.
+    const h264 = "#tb 0: 1/15360\n0,   55295488,   55296000,      512,    34745, 0x667e02db\n";
+    assert.equal(parseFirstPacketSeconds(h264), 3600);
+});
+
+test("cuts a progressive MP4 from one input into fragmented MP4", () => {
+    const args = buildClipArgs({ videoInput: "p", cutStart: 3600, end: 3660 });
+    assert.deepEqual(args.slice(0, 7), ["-nostdin", "-ss", "3600.000", "-i", "p", "-t", "60.000"]);
+    assert.equal(args.filter(arg => arg === "-i").length, 1);
+    assert.deepEqual(args.slice(args.indexOf("-map"), args.indexOf("-map") + 4), ["-map", "0:v:0", "-map", "0:a:0"]);
+    assert.equal(args[args.indexOf("-c:v") + 1], "copy");
+    assert.equal(args[args.indexOf("-f") + 1], "mp4");
 });
 
 test("cuts both tracks from the keyframe with stream copy", () => {
@@ -29,6 +41,17 @@ test("cuts both tracks from the keyframe with stream copy", () => {
     assert.deepEqual(args.slice(0, 11), ["-nostdin", "-ss", "3597.000", "-i", "v", "-ss", "3597.000", "-i", "a", "-t", "603.000"]);
     assert.equal(args[args.indexOf("-c:v") + 1], "copy");
     assert.ok(!args.includes("libvpx-vp9"));
+});
+
+test("cuts a single progressive MP4 into fragmented MP4", () => {
+    const args = buildClipArgs({ videoInput: "v", cutStart: 10, end: 70 });
+    assert.deepEqual(args.slice(0, 7), ["-nostdin", "-ss", "10.000", "-i", "v", "-t", "60.000"]);
+    assert.equal(args.filter(arg => arg === "-i").length, 1);
+    assert.deepEqual(args.slice(args.indexOf("-map"), args.indexOf("-map") + 4), ["-map", "0:v:0", "-map", "0:a:0"]);
+    assert.equal(args[args.indexOf("-c:v") + 1], "copy");
+    assert.equal(args[args.indexOf("-c:a") + 1], "aac");
+    assert.equal(args[args.indexOf("-f") + 1], "mp4");
+    assert.match(args[args.indexOf("-movflags") + 1], /frag_keyframe/);
 });
 
 test("loopback source only issues bounded upstream ranges", async () => {
@@ -67,6 +90,9 @@ test("accepts only a verified server clip for a server clip request", () => {
     assert.equal(hasVerifiedYoutubeClip(serverBody({ url: "https://rr1.googlevideo.com/videoplayback" }), requested, 10800), false);
     // Browser-mode (v2) and server-mode responses are never interchangeable.
     assert.equal(hasVerifiedYoutubeClip(serverBody(), { start: 3600, end: 4200 }, 10800), false);
+    // Progressive-MP4 fallback clips are MP4; other extensions are not clips.
+    assert.equal(hasVerifiedYoutubeClip(serverBody({ filename: "clip.mp4" }), requested, 10800), true);
+    assert.equal(hasVerifiedYoutubeClip(serverBody({ filename: "clip.mkv" }), requested, 10800), false);
 });
 
 test("server clip tunnels defer billing to the clip dialog", () => {

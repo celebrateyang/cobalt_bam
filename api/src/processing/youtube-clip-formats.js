@@ -26,3 +26,16 @@ export function selectYoutubeClipFormats(formats, maxHeight, { maxFileSize = 0x7
             || (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0))[0];
     return video && audio ? { video, audio } : null;
 }
+
+// Server clips only: some videos (for example ones only the Android client can
+// extract) expose a single progressive H.264/AAC MP4 and no separate tracks.
+// Native FFmpeg reads it through the loopback adapter, which probes the exact
+// length itself, so yt-dlp's filesize may be missing or approximate.
+export function selectYoutubeClipProgressive(formats, maxHeight) {
+    if (!Array.isArray(formats) || !Number.isFinite(maxHeight) || maxHeight <= 0) return null;
+    return formats.filter(format => format && format.ext === 'mp4' && format.protocol === 'https'
+        && /^avc1/i.test(format.vcodec || '') && /^mp4a/i.test(format.acodec || '')
+        && Number.isFinite(format.height) && format.height > 0 && format.height <= maxHeight
+        && typeof format.url === 'string' && isYoutubeMediaUrl(format.url))
+        .sort((a, b) => b.height - a.height || (b.tbr || 0) - (a.tbr || 0))[0] || null;
+}

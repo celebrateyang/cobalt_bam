@@ -127,7 +127,10 @@ export const parseFirstPacketSeconds = (framecrc) => {
     const tb = /^#tb 0: (\d+)\/(\d+)$/m.exec(framecrc || "");
     const packet = lines.find(line => /^0,\s*-?\d+,/.test(line));
     if (!tb || !packet) return null;
-    const pts = Number(packet.split(",")[1].trim());
+    // framecrc columns are stream, dts, pts. H.264 with B-frames has dts one
+    // frame before pts, and -ss seeks by pts: seeking to the keyframe's dts
+    // lands on the previous keyframe.
+    const pts = Number(packet.split(",")[2].trim());
     const seconds = pts * Number(tb[1]) / Number(tb[2]);
     return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
 };
@@ -163,6 +166,22 @@ export function findKeyframeAtOrBefore(videoUrl, start, streamInfo, spawnProcess
 
 export const buildClipArgs = ({ videoInput, audioInput, cutStart, end }) => {
     const seek = cutStart.toFixed(3);
+    if (!audioInput) {
+        // A progressive H.264/AAC MP4 holds both tracks. Copy the video from
+        // the keyframe and re-encode AAC for the same reason as Opus below.
+        // Fragmented MP4 can be written to a pipe.
+        return [
+            "-nostdin",
+            "-ss", seek, "-i", videoInput,
+            "-t", (end - cutStart).toFixed(3),
+            "-map", "0:v:0", "-map", "0:a:0",
+            "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "128k",
+            "-avoid_negative_ts", "make_zero",
+            "-movflags", "frag_keyframe+empty_moov+default_base_moof",
+            "-f", "mp4", "pipe:3",
+        ];
+    }
     return [
         "-nostdin",
         "-ss", seek, "-i", videoInput,
@@ -202,7 +221,7 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
     });
 
     try {
-        if (clip?.version !== 3 || urls.length !== 2 || !Number.isSafeInteger(clip.start)
+        if (clip?.version !== 3 || (urls.length !== 1 && urls.length !== 2) || !Number.isSafeInteger(clip.start)
             || !Number.isSafeInteger(clip.end) || clip.end <= clip.start) {
             throw new Error("youtube_clip_invalid_stream");
         }
@@ -217,9 +236,9 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
         if (res.destroyed) return;
         const sourceDuration = Number(clip.sourceDuration);
         const estimatedLength = Number.isFinite(sourceDuration) && sourceDuration > 0
-            ? Math.ceil((sizes[0] + sizes[1]) * ((clip.end - cutStart) / sourceDuration) * 1.05)
+            ? Math.ceil(sizes.reduce((sum, size) => sum + size, 0) * ((clip.end - cutStart) / sourceDuration) * 1.05)
             : -1;
-        const args = buildClipArgs({ videoInput: sources[0].url, audioInput: sources[1].url, cutStart, end: clip.end });
+        const args = buildClipArgs({ videoInput: sources[0].url, audioInput: sources[1]?.url, cutStart, end: clip.end });
         res.setHeader("X-Clip-Start", cutStart.toFixed(3));
         await (deps.render || render)(res, { ...streamInfo, urls: sources.map(s => s.url), estimatedLength }, args);
     } catch (error) {

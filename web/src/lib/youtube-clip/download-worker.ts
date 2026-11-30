@@ -46,7 +46,7 @@ self.onmessage = async (event: MessageEvent<ClipDownloadTask>) => {
         const file = await storage.res();
         if (file.size !== received) throw new Error("short_write");
         self.postMessage({ stage: "done", received,
-            file: new File([file], filename, { type: "video/webm" }) });
+            file: new File([file], filename, { type: /\.mp4$/i.test(filename) ? "video/mp4" : "video/webm" }) });
     } catch (error) {
         clearTimeout(stallTimer);
         await storage?.destroy().catch(() => undefined);

@@ -7,6 +7,7 @@ import { getCookie } from "../cookie/manager.js";
 import { sanitizeString } from "../create-filename.js";
 import { exceedsYoutubeDurationLimit } from "../youtube-duration.js";
 import { estimateYoutubeSize } from "../youtube-size.js";
+import { shouldLowerYoutubeQuality, YOUTUBE_AUTO_QUALITY_TARGET } from "../youtube-auto-quality.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
 import { selectYoutubeClipFormats } from "../youtube-clip-formats.js";
@@ -969,7 +970,7 @@ export const buildYoutubeResult = ({
     const audioFallbackCandidates = pickSortedAudioFallbackCandidates({
         candidates,
     });
-    const videoSelection = o.isAudioOnly
+    let videoSelection = o.isAudioOnly
         ? {
             profile: resolveRequestedProfile(o, targetQuality),
             directCandidates: [],
@@ -982,6 +983,39 @@ export const buildYoutubeResult = ({
             o,
             targetQuality,
         });
+
+    // Without an explicit quality choice, a very large browser merge drops to
+    // 720p. The response reports it so the browser can offer the original.
+    let youtubeAutoQuality;
+    const initialPair = !o.isAudioOnly && !o.isAudioMuted && videoSelection.profile.preferMerge
+        ? videoSelection.mergePair
+        : null;
+    if (initialPair) {
+        const initialEstimate = estimateYoutubeSize(
+            [initialPair.videoCandidate, initialPair.audioCandidate], duration,
+        ).estimatedSizeBytes;
+        const initialHeight = initialPair.videoCandidate.height;
+        if (shouldLowerYoutubeQuality({
+            autoQuality: o.autoQuality, estimatedSizeBytes: initialEstimate, height: initialHeight,
+        })) {
+            const lowered = selectUsableVideoProfile({
+                candidates, audioCandidates, o, targetQuality: YOUTUBE_AUTO_QUALITY_TARGET,
+            });
+            const loweredHeight = lowered.profile.preferMerge ? lowered.mergePair?.videoCandidate?.height : undefined;
+            if (Number.isSafeInteger(loweredHeight) && loweredHeight > 0 && loweredHeight < initialHeight) {
+                videoSelection = lowered;
+                youtubeAutoQuality = {
+                    fromHeight: initialHeight,
+                    toHeight: loweredHeight,
+                    fromEstimatedSizeBytes: initialEstimate,
+                };
+                console.log(
+                    `======> [youtube] auto_quality from=${initialHeight} to=${loweredHeight} from_estimated_bytes=${initialEstimate}`,
+                );
+            }
+        }
+    }
+
     const {
         profile,
         directCandidates,
@@ -1073,6 +1107,7 @@ export const buildYoutubeResult = ({
             type: "merge",
             urls: [mergePair.videoCandidate.url, mergePair.audioCandidate.url],
             ...estimateYoutubeSize([mergePair.videoCandidate, mergePair.audioCandidate], duration),
+            youtubeAutoQuality,
             subtitles,
             filenameAttributes: buildFilenameAttributes({
                 id: o.id,

@@ -168,3 +168,101 @@ test('stops after bounded retries when the tunnel explicitly remains empty', asy
     assert.equal(f.calls.length, 11);
     assert.equal(f.messages.at(-1).error, 'queue.fetch.empty_tunnel');
 });
+
+// Drives the stall monitor with a controllable clock. A hanging request is
+// aborted only by the per-request timer, then retried from the saved offset.
+const downloadWithClock = async (responses, { tuning, resume, storageInit } = {}) => {
+    const messages = [], calls = [], chunks = [];
+    let now = 1_000_000;
+    let monitor;
+    const storage = {
+        async write(data) { chunks.push(Buffer.from(data)); return data.length; },
+        async res() { return new Blob(chunks); },
+        async destroy() { chunks.length = 0; },
+        async getSize() { return Buffer.concat(chunks).length; },
+        async close() {},
+        getName() { return 'saved.bin'; },
+    };
+    const FakeDate = class extends Date {};
+    FakeDate.now = () => now;
+    const self = { postMessage(message) { messages.push(message.cobaltFetchWorker); }, close() {} };
+    vm.runInNewContext(workerCode, {
+        exports: {}, self, console, URL, Date: FakeDate, Error, TypeError, DOMException, AbortController,
+        require(name) {
+            assert.equal(name, '$lib/storage');
+            return {
+                init: async () => storage,
+                openExisting: async () => (storageInit?.(storage, chunks), storage),
+                retype: file => file,
+            };
+        },
+        async fetch(url, options) {
+            calls.push({ url, options });
+            assert.ok(calls.length <= 12, 'worker must not loop indefinitely');
+            return responses(calls.length - 1, options.signal);
+        },
+        setTimeout(fn, delay) { if (delay < 60000) queueMicrotask(fn); return 1; },
+        clearTimeout() {},
+        setInterval(fn) { monitor = fn; return 1; },
+        clearInterval() { monitor = undefined; },
+    });
+    const done = self.onmessage({ data: { cobaltFetchWorker: { url: 'https://api.test/tunnel', tuning, resume } } });
+    const advance = async (ms) => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        now += ms;
+        monitor?.();
+        await new Promise(resolve => setTimeout(resolve, 10));
+    };
+    return { messages, calls, chunks, done, advance };
+};
+
+const hangingResponse = (signal) => new Response(new ReadableStream({
+    start(controller) {
+        signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+    },
+}), { status: 206, headers: { 'Content-Range': 'bytes 3-5/6', 'Content-Length': '3' } });
+
+test('retries a stuck YouTube range request from the received offset', async () => {
+    const f = await downloadWithClock((index, signal) => {
+        if (index === 0) {
+            return new Response('abc', { status: 206, headers: { 'Content-Range': 'bytes 0-2/6', 'Content-Length': '3' } });
+        }
+        if (index === 1) return hangingResponse(signal);
+        return new Response('def', { status: 206, headers: { 'Content-Range': 'bytes 3-5/6', 'Content-Length': '3' } });
+    }, { tuning: { failOnUnverifiableResume: true, initialChunkBytes: 3 } });
+    // Below the per-request bound nothing is aborted.
+    await f.advance(20_000);
+    assert.equal(f.calls.length, 2);
+    await f.advance(15_000);
+    await f.done;
+    assert.equal(f.calls.length, 3);
+    assert.equal(f.calls[2].options.headers.Range.startsWith('bytes=3-'), true);
+    assert.equal(f.messages.some(message => message.error), false);
+    assert.equal(Buffer.from(await f.messages.find(message => message.result).result.arrayBuffer()).toString(), 'abcdef');
+});
+
+test('restarts a YouTube resume when the new tunnel reports another size', async () => {
+    const f = await downloadWithClock(index => index === 0
+        ? new Response('xyz', { status: 206, headers: { 'Content-Range': 'bytes 3-5/9', 'Content-Length': '3' } })
+        : new Response('123456789', { status: 206, headers: { 'Content-Range': 'bytes 0-8/9', 'Content-Length': '9' } }), {
+        tuning: { failOnUnverifiableResume: true },
+        resume: { enabled: true, slot: 0, fileName: 'saved.bin', receivedBytes: 3, expectedSize: 6 },
+        storageInit: (_, chunks) => chunks.push(Buffer.from('abc')),
+    });
+    await f.done;
+    assert.equal(f.calls[0].options.headers.Range.startsWith('bytes=3-'), true);
+    assert.equal(f.calls[1].options.headers.Range.startsWith('bytes=0-'), true);
+    assert.equal(Buffer.from(await f.messages.find(message => message.result).result.arrayBuffer()).toString(), '123456789');
+});
+
+test('continues a YouTube resume when the new tunnel reports the same size', async () => {
+    const f = await downloadWithClock(() =>
+        new Response('def', { status: 206, headers: { 'Content-Range': 'bytes 3-5/6', 'Content-Length': '3' } }), {
+        tuning: { failOnUnverifiableResume: true },
+        resume: { enabled: true, slot: 0, fileName: 'saved.bin', receivedBytes: 3, expectedSize: 6 },
+        storageInit: (_, chunks) => chunks.push(Buffer.from('abc')),
+    });
+    await f.done;
+    assert.equal(f.calls.length, 1);
+    assert.equal(Buffer.from(await f.messages.find(message => message.result).result.arrayBuffer()).toString(), 'abcdef');
+});

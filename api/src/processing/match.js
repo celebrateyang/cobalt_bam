@@ -512,6 +512,7 @@ export default async function({ host, patternMatch, params, authType }) {
                     traceReceivedAtMs: params.traceReceivedAtMs,
                     youtubeClip: params.youtubeClip,
                     youtubeFull360: params.youtubeFull360,
+                    autoQuality: params.youtubeAutoQuality === true,
                 }
 
                 if (url.hostname === "music.youtube.com" || isAudioOnly) {

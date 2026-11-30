@@ -48,6 +48,10 @@ export const apiSchema = z.object({
         mode: z.literal("server").optional(),
     }).strict().refine(value => value.end > value.start).optional(),
 
+    // The browser did not choose a quality explicitly. A very large YouTube
+    // merge may then use a lower height so long videos finish reliably.
+    youtubeAutoQuality: z.boolean().default(false),
+
     // Explicit opt-in for a single, long YouTube video in progressive MP4.
     youtubeFull360: z.literal(true).optional(),
 

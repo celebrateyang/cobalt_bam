@@ -173,6 +173,7 @@ export type CobaltSaveRequestBody =
         bilibiliDirectBridge?: boolean;
         youtubeClip?: { start: number; end: number; mode?: 'server' };
         youtubeFull360?: true;
+        youtubeAutoQuality?: boolean;
     };
 
 export type CobaltSessionResponse = CobaltSession | CobaltErrorResponse;
@@ -200,4 +201,11 @@ export type CobaltAPIResponse = (CobaltErrorResponse
                                   mediaImportExpiresAt?: number;
                                   estimatedSizeBytes?: number;
                                   estimatedSizeSource?: "metadata" | "approximate" | "bitrate";
+                                  youtubeAutoQuality?: CobaltYoutubeAutoQuality;
                               };
+
+export type CobaltYoutubeAutoQuality = {
+    fromHeight: number;
+    toHeight: number;
+    fromEstimatedSizeBytes: number;
+};

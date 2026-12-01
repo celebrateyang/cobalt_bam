@@ -60,7 +60,7 @@
 ## Deployment (prod)
 
 ### API (GKE)
-- **Trigger**: push to GitHub `main` auto-deploys via CircleCI (`.circleci/config.yml`)
+- **Trigger**: push to GitHub `main` runs CircleCI (`.circleci/config.yml`), which uses path filtering: the API deploys only when `api/`, `cobalt-chart/`, `.circleci/config.yml` or `.circleci/deploy.yml` changed. Web-only, extension-only and docs/README pushes do not redeploy the API.
 - **Pipeline**: build & push image `gcr.io/ebay-mag/kubein/cobalt:<tag>` then `helm upgrade --install cobalt ./cobalt-chart -n infra ...`
 - **Social sync CronJob**: `infra/cluster-metrics` runs every 12 hours (`0 */12 * * *`) and executes `node src/util/sync-enabled-accounts.js` inside the same image
 

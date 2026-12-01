@@ -42,16 +42,18 @@ for (const lang of ['en', 'fa']) {
     const path = `/${lang}/download/${slug}`;
     const canonical = `https://freesavevideo.online${path}`;
     const html = readOutput(lang, 'download', `${slug}.html`);
-    assert(sitemapLocs.has(canonical), `Aparat ${lang} missing from sitemap`);
+    // Index focus (2026-11-30): English is indexable; the Persian page stays
+    // reachable as noindex,follow and is not advertised as an alternate.
+    const indexable = lang === 'en';
+    assert(sitemapLocs.has(canonical) === indexable, `Aparat ${lang} sitemap presence`);
     assert(new RegExp(`<html[^>]+lang="${lang}"[^>]+dir="${lang === 'fa' ? 'rtl' : 'ltr'}"`).test(html), `Aparat ${lang} document language/direction`);
     assert(!html.includes('__FSV_DOCUMENT_'), `Aparat ${lang} unresolved document placeholder`);
     assert(html.includes(`rel="canonical" href="${canonical}"`), `Aparat ${lang} canonical`);
-    assert(html.includes('name="robots" content="index,follow"'), `Aparat ${lang} must be indexable`);
-    for (const alternate of ['en', 'fa']) {
-        assert(html.includes(`hreflang="${alternate}" href="https://freesavevideo.online/${alternate}/download/${slug}"`), `Aparat ${lang} missing reciprocal ${alternate}`);
+    assert(html.includes(`name="robots" content="${indexable ? 'index,follow' : 'noindex,follow'}"`), `Aparat ${lang} robots`);
+    if (indexable) {
+        assert(html.includes(`hreflang="x-default" href="https://freesavevideo.online/en/download/${slug}"`), `Aparat ${lang} x-default`);
     }
-    assert(html.includes(`hreflang="x-default" href="https://freesavevideo.online/en/download/${slug}"`), `Aparat ${lang} x-default`);
-    assert(!/hreflang="(?:zh|de|th)"/.test(html), `Aparat ${lang} advertises untranslated pages`);
+    assert(!/rel="alternate" hreflang="(?:fa|zh|de|th)"/.test(html), `Aparat ${lang} advertises non-indexable pages`);
     assert(html.includes('id="aparat-url"'), `Aparat ${lang} missing SSR form`);
     assert((html.match(/<h1\b/g) || []).length === 1, `Aparat ${lang} requires one h1`);
     assert(html.includes('2026-10-25'), `Aparat ${lang} missing stable review date`);
@@ -86,12 +88,12 @@ for (const lang of ['en', 'zh', 'de', 'es', 'fr', 'ja', 'ko', 'ru', 'th', 'vi', 
         assert(hub.includes(`href="${path}"`), `${path} missing from localized hub`);
         assert(html.includes(`rel="canonical" href="https://freesavevideo.online${path}"`), `${path} canonical`);
         assert(html.includes(`lang="${lang}"`), `${path} document language`);
-        assert(html.includes('name="robots" content="index,follow"'), `${path} indexability`);
+        assert(html.includes(`name="robots" content="${lang === 'en' ? 'index,follow' : 'noindex,follow'}"`), `${path} robots`);
         assert(!html.includes('\uFFFD'), `${path} invalid Unicode`);
-        for (const alternate of ['en', 'zh', 'de', 'es', 'fr', 'ja', 'ko', 'ru', 'th', 'vi', 'id']) {
-            assert(html.includes(`hreflang="${alternate}" href="https://freesavevideo.online/${alternate}/learn/${slug}"`), `${path} missing alternate ${alternate}`);
+        if (lang === 'en') {
+            assert(html.includes(`hreflang="x-default" href="https://freesavevideo.online/en/learn/${slug}"`), `${path} default alternate`);
+            assert(!/hreflang="(?:zh|de|es|fr|ja|ko|ru|th|vi|id)"/.test(html), `${path} advertises noindex translations`);
         }
-        assert(html.includes(`hreflang="x-default" href="https://freesavevideo.online/en/learn/${slug}"`), `${path} default alternate`);
         const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(([, json]) => JSON.parse(json));
         assert(schemas.some(item => item['@type'] === 'Article' && item.inLanguage === lang && item.mainEntityOfPage === `https://freesavevideo.online${path}`), `${path} article schema`);
     }
@@ -153,6 +155,8 @@ for (const excludedUrl of [
 }
 for (const priorityUrl of [
     'https://freesavevideo.online/en',
+    'https://freesavevideo.online/en/download',
+    'https://freesavevideo.online/de/download',
     'https://freesavevideo.online/es/download',
     'https://freesavevideo.online/ja/download',
     'https://freesavevideo.online/en/download/youtube-download',
@@ -193,12 +197,20 @@ assert(
     'youtube-playlist-downloader is missing its canonical URL',
 );
 assert(
-    youtubePlaylistHtml.includes('hreflang="th" href="https://freesavevideo.online/th/download/youtube-playlist-downloader"'),
-    'youtube-playlist-downloader is missing its localized Thai alternate',
+    !/hreflang="(?:th|ja)"/.test(youtubePlaylistHtml),
+    'youtube-playlist-downloader must not advertise noindex translations',
 );
 assert(
-    youtubePlaylistHtml.includes('hreflang="ja" href="https://freesavevideo.online/ja/download/youtube-playlist-downloader"'),
-    'youtube-playlist-downloader is missing its localized Japanese alternate',
+    readOutput('th', 'download', 'youtube-playlist-downloader.html').includes('name="robots" content="noindex,follow"'),
+    'Translated landing pages must be noindex,follow under the index-focus policy',
+);
+assert(
+    readOutput('es', 'download.html').includes('name="robots" content="index,follow"'),
+    'Allowlisted localized hubs must stay indexable',
+);
+assert(
+    domesticHtml.includes('name="robots" content="index,follow"'),
+    'Pages without an English variant keep their own indexing',
 );
 
 const examplePages = {

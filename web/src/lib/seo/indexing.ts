@@ -1,5 +1,6 @@
 import { publicNoindexPaths, supportedSeoLanguages } from '$lib/seo/site';
 import { isPersianAparatPath } from './scoped-locales';
+import { getDownloadSeoLanguages, getGuideSeoLanguages } from './route-locales';
 
 const supportedLanguageSet = new Set<string>(supportedSeoLanguages);
 
@@ -11,7 +12,37 @@ const normalizePath = (path: string): string => {
 const isPathOrDescendant = (path: string, base: string): boolean =>
     path === base || path.startsWith(`${base}/`);
 
-export const shouldNoindexLocalizedPath = (path: string, _lang: string): boolean => {
+// Index-focus policy (2026-11-30): Search Console indexed only 4 URLs while
+// ~140 crawled or discovered URLs were left out by Google's quality selection.
+// Concentrate indexing on English pages plus the localized pages that already
+// earned impressions. Translations stay reachable for users (noindex,follow).
+export const indexableLocalizedPaths: Readonly<Record<string, readonly string[]>> = {
+    de: ['/download'],
+    es: ['/download'],
+    ja: ['/download'],
+};
+
+const hasEnglishVariant = (path: string): boolean => {
+    const downloadSlug = path.match(/^\/download\/([^/]+)$/)?.[1];
+    if (downloadSlug) return getDownloadSeoLanguages(downloadSlug).includes('en');
+
+    const guideSlug = path.match(/^\/guide\/([^/]+)$/)?.[1];
+    if (guideSlug) return getGuideSeoLanguages(guideSlug).includes('en');
+
+    // Hubs, the homepage, learn pages and tool pages all have English versions.
+    return true;
+};
+
+export const isIndexFocusLocalizedPath = (path: string, lang: string): boolean => {
+    const normalizedPath = normalizePath(path || '/');
+    if (lang === 'en') return true;
+    if (indexableLocalizedPaths[lang]?.includes(normalizedPath)) return true;
+    // Pages that only exist in a non-English language have no English page to
+    // consolidate into, so they keep their own indexing.
+    return !hasEnglishVariant(normalizedPath);
+};
+
+export const shouldNoindexLocalizedPath = (path: string, lang: string): boolean => {
     const normalizedPath = normalizePath(path || '/');
 
     if (publicNoindexPaths.some((base) => isPathOrDescendant(normalizedPath, base))) {
@@ -24,7 +55,7 @@ export const shouldNoindexLocalizedPath = (path: string, _lang: string): boolean
         return true;
     }
 
-    return false;
+    return !isIndexFocusLocalizedPath(normalizedPath, lang);
 };
 
 export const getLegacyRedirectTarget = (pathname: string): string | null => {

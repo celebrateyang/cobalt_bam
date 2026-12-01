@@ -32,12 +32,17 @@ for (const lang of languages) {
     if (!/class="[^"]*\bhome-faq\b[^"]*"/.test(html)) fail(lang, 'visible FAQ is missing from SSR HTML');
     if (!html.includes('FAQPage')) fail(lang, 'FAQPage JSON-LD is missing');
     if (!html.includes('rel="canonical"')) fail(lang, 'canonical link is missing');
-    if (!html.includes('hreflang="x-default"')) fail(lang, 'x-default hreflang is missing');
-
-    for (const alternate of languages) {
-        if (!html.includes(`hreflang="${alternate}"`)) {
-            fail(lang, `hreflang for ${alternate} is missing`);
+    // Index focus (2026-11-30): only the English homepage is indexable, so it
+    // advertises no translated alternates and translations carry noindex,follow.
+    if (lang === 'en') {
+        if (!html.includes('name="robots" content="index,follow"')) fail(lang, 'English homepage must be indexable');
+        if (!html.includes('hreflang="x-default" href="https://freesavevideo.online/en"')) fail(lang, 'x-default hreflang is missing');
+        for (const alternate of languages.filter((item) => item !== 'en')) {
+            if (html.includes(`hreflang="${alternate}"`)) fail(lang, `advertises noindex alternate ${alternate}`);
         }
+    } else {
+        if (!html.includes('name="robots" content="noindex,follow"')) fail(lang, 'translated homepage must be noindex,follow');
+        if (html.includes('hreflang=')) fail(lang, 'noindex homepage must not emit hreflang');
     }
 
     for (const forbidden of ['isAccessibleForFree', 'priceCurrency', '&quot;price&quot;:&quot;0&quot;']) {

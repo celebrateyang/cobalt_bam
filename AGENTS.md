@@ -168,6 +168,12 @@
 - Track GSC sitemap processing, indexed pages and search impressions/clicks over time. Report meaningful changes and actionable issues; avoid detailed attribution work unless requested. Sitemap pruning alone is not evidence of improved indexing or search traffic. Do not assume removed URLs are deindexed.
 - An older TikTok indexing experiment has its own tracking; this sitemap change is a concurrent change and can confound causal conclusions.
 
+### Index-focus policy (2026-11-30)
+- GSC on 2026-11-30: 4 indexed, 176 not indexed (98 discovered-not-crawled, 45 crawled-not-indexed, 21 stale soft 404). URL Inspection showed crawl/index allowed and self canonical, so the cause is Google's quality selection, not a technical block. Search traffic is brand-only; 87 external links, all to `/en`.
+- Policy (user-approved): non-English pages are `noindex,follow` (meta + `X-Robots-Tag`) and dropped from hreflang, except allowlisted hubs `/de/download`, `/es/download`, `/ja/download`. Pages with no English variant keep indexing. Source of truth: `indexableLocalizedPaths` / `shouldNoindexLocalizedPath` in `web/src/lib/seo/indexing.ts`.
+- The sitemap now lists only indexable URLs: the 5 hubs plus the English variants of the featured landing slugs (supersedes the 80-URL selection above).
+- Backlink work is off-site and tracked in `%USERPROFILE%/.codex/task-artifacts/freesavevideo-seo/backlinks-plan-2026-11-30.md`. Expect 4-12 weeks before index changes; do not re-open translations to indexing without new GSC evidence.
+
 - The agent may run `pnpm build`, `pnpm run build`, or `pnpm -C web build` and complete frontend deployment to the existing Cloudflare Pages project when needed for the user's task.
 - For frontend deployment, verify the production build-time configuration, run the build, deploy using the command above, and verify the deployment result.
 - For routine development, prefer targeted checks and tests such as `pnpm -C web check`, API tests, syntax checks, and i18n encoding checks.

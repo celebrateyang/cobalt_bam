@@ -5,6 +5,7 @@ import { supportedSeoLanguages } from '$lib/seo/site';
 import { getDownloadSeoLanguages } from '$lib/seo/route-locales';
 import { isTiktokLanding, tiktokContentUpdatedAt } from '$lib/seo/tiktok-content';
 import { getPlatformDownloadConfig } from '$lib/seo/platform-download-landings';
+import { shouldNoindexLocalizedPath } from '$lib/seo/indexing';
 
 const site = env.HOST ? `https://${env.HOST}` : 'https://freesavevideo.online';
 const languages = [...supportedSeoLanguages];
@@ -12,8 +13,10 @@ const lastModified = {
     site: '2026-09-06',
 };
 
-// Search Console's indexed pages report, last updated 2026-10-23.
-const indexedPaths = ['/en', '/es/download', '/ja/download'];
+// Index-focus sitemap (2026-11-30): only URLs that stay indexable under
+// `shouldNoindexLocalizedPath` - English pages plus the localized hubs that
+// already earned impressions. Translated variants are noindex,follow.
+const hubPaths = ['/en', '/en/download', '/de/download', '/es/download', '/ja/download'];
 // Dedicated pages reviewed in the November 2026 landing-page traffic analysis.
 const featuredLandingSlugs = [
     'suno-downloader',
@@ -50,7 +53,9 @@ const buildAlternateLinks = (
 ): string => {
     const normalized = normalizePath(path);
     const withoutLang = normalized.replace(/^\/[^/]+/, '');
-    const alternateLanguages = availableLanguages;
+    const alternateLanguages = availableLanguages.filter(
+        (lang) => !shouldNoindexLocalizedPath(withoutLang || '/', lang),
+    );
     const defaultLanguage = alternateLanguages.includes('en')
         ? 'en'
         : alternateLanguages[0] ?? 'en';
@@ -80,14 +85,19 @@ const urlEntry = (
 
 function generateSitemap(): string {
     const urls: string[] = [];
-    for (const path of indexedPaths) {
-        urls.push(urlEntry(`${site}${path}`, lastModified.site, 'weekly', '0.8'));
+    for (const path of hubPaths) {
+        const withoutLang = path.replace(/^\/[^/]+/, '') || '/';
+        const alternates = withoutLang === '/' ? '' : buildAlternateLinks(path);
+        urls.push(urlEntry(`${site}${path}`, lastModified.site, 'weekly', '0.8', alternates));
     }
 
     for (const slug of featuredLandingSlugs) {
         const availableLanguages = getDownloadSeoLanguages(slug);
         const platformConfig = getPlatformDownloadConfig(slug);
-        for (const lang of availableLanguages) {
+        const indexableLanguages = availableLanguages.filter(
+            (lang) => !shouldNoindexLocalizedPath(`/download/${slug}`, lang),
+        );
+        for (const lang of indexableLanguages) {
             const path = `/${lang}/download/${slug}`;
             urls.push(
                 urlEntry(

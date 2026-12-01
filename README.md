@@ -1,25 +1,48 @@
 <div align="center">
     <br/>
     <p>
-        <img src="web/static/favicon.png" title="cobalt" alt="cobalt logo" width="100" />
+        <img src="web/static/favicon.png" title="FreeSaveVideo" alt="FreeSaveVideo logo" width="100" />
     </p>
     <p>
-        best way to save what you love
+        <b>FreeSaveVideo</b> — free online video downloader for public videos
         <br/>
-        <a href="https://cobalt.tools">
-            cobalt.tools
+        <a href="https://freesavevideo.online/en">
+            freesavevideo.online
         </a>
     </p>
     <p>
-        <a href="https://discord.gg/pQPt8HBUPu">
-            💬 community discord server
+        <a href="https://freesavevideo.online/en/download">
+            all platforms
         </a>
-        <a href="https://x.com/justusecobalt">
-            🐦 twitter/x
+        ·
+        <a href="https://chromewebstore.google.com/detail/freesavevideo-downloader/pcpbaaiagdihbnbpbcdkeofheepadcid">
+            chrome extension
+        </a>
+        ·
+        <a href="https://freesavevideo.online/en/support">
+            support
         </a>
     </p>
     <br/>
 </div>
+
+## FreeSaveVideo
+
+This repository powers [FreeSaveVideo](https://freesavevideo.online/en), a web app and browser extension for saving publicly accessible videos. It is a fork of [imputnet/cobalt](https://github.com/imputnet/cobalt) and keeps cobalt's AGPL-3.0 license.
+
+Try it online:
+
+- [TikTok video downloader (no watermark)](https://freesavevideo.online/en/download/tiktok-no-watermark)
+- [Instagram video and Reels downloader](https://freesavevideo.online/en/download/instagram-video-download)
+- [Dailymotion video downloader](https://freesavevideo.online/en/download/dailymotion-video-downloader)
+- [Vimeo video downloader](https://freesavevideo.online/en/download/vimeo-video-download)
+- [Reddit video downloader](https://freesavevideo.online/en/download/reddit-video-download)
+- [Bilibili video downloader (Chinese)](https://freesavevideo.online/zh/download/bilibili-video-download)
+- [All supported platforms](https://freesavevideo.online/en/download)
+
+Repository layout: `api/` (Node.js API), `web/` (SvelteKit frontend), `extension/` (browser extension). The upstream cobalt documentation below still applies to the shared core.
+
+## about cobalt (upstream)
 
 cobalt is a media downloader that doesn't piss you off. it's fast, friendly, and doesn't have any bullshit that modern web is filled with: ***no ads, trackers, or paywalls***.
 

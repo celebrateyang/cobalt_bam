@@ -541,7 +541,7 @@
                             </td>
                             <td class="mono">{o.points}</td>
                             <td class="mono">{formatAmount(o.amount_fen, o.currency)}</td>
-                            <td class="mono">{o.provider}</td>
+                            <td class="mono">{o.provider}{#if o.provider_data?.country}<div style="font-size:.75rem;opacity:.7" title="cf-ipcountry">{o.provider_data.country}</div>{/if}</td>
                             <td>
                                 <div class="order-no-cell">
                                      <span

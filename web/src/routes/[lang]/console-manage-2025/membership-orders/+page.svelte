@@ -347,7 +347,7 @@
                                 </div>
                             </td>
                             <td class="mono">{formatAmount(item.amount_fen, item.currency)}</td>
-                            <td class="mono">{item.provider}</td>
+                            <td class="mono">{item.provider}{#if item.provider_data?.country}<div style="font-size:.75rem;opacity:.7" title="cf-ipcountry">{item.provider_data.country}</div>{/if}</td>
                             <td class="mono selectable"><span class="order-number" title={item.out_trade_no}>{item.out_trade_no}</span></td>
                             <td class="mono">{formatDate(item.paid_at)}</td>
                             <td class="mono">{formatDate(item.created_at)}</td>

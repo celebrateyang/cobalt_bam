@@ -1845,6 +1845,14 @@
         clearActiveOrder();
     };
 
+    // BMC only accepts cards and card wallets; crypto is the fallback for users without one.
+    const switchToCrypto = async (kind: "credit" | "membership" = "credit") => {
+        clearActiveOrder();
+        selectPaymentProvider("nowpayments");
+        await tick();
+        (kind === "membership" ? membershipSectionEl : topupSectionEl)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
 </script>
 
 <svelte:window on:focus={refreshBuyMeACoffeeOnReturn} />
@@ -2341,6 +2349,10 @@
 
                         {#if selectedPaymentProvider === "buymeacoffee"}
                             <p class="subtext">{$t("auth.bmc_checkout_notice")}</p>
+                            <p class="subtext bmc-methods-note">
+                                {$t("auth.bmc_payment_methods")}
+                                <button type="button" class="link-button" on:click={() => switchToCrypto("credit")}>{$t("auth.bmc_use_crypto")}</button>
+                            </p>
                         {/if}
 
                         <p class="purchase-policy-notice">
@@ -2496,6 +2508,13 @@
                                     {$t(selectedPaymentProvider === "nowpayments" ? "auth.download_pass_subtitle" : "auth.membership_subtitle")}
                                 </div>
                             </div>
+
+                            {#if selectedPaymentProvider === "buymeacoffee"}
+                                <p class="subtext bmc-methods-note">
+                                    {$t("auth.bmc_payment_methods")}
+                                    <button type="button" class="link-button" on:click={() => switchToCrypto("membership")}>{$t("auth.bmc_use_crypto")}</button>
+                                </p>
+                            {/if}
 
                             {#if membershipDailyLimit > 0 || membershipMonthlyLimit > 0}
                                 <div class="membership-limit-summary">
@@ -2727,6 +2746,7 @@
                                     checkoutUrl={buyMeACoffeeCheckoutUrl} statusError={buyMeACoffeeStatusError}
                                     savedFeedback={activeOrder.provider_data?.bmc_feedback}
                                     recheck={recheckBuyMeACoffeeFeedback} onCheckout={openBuyMeACoffeeCheckout} onClose={clearActiveOrder}
+                                    onUseCrypto={isChinese ? null : () => switchToCrypto(activeOrder?.kind)}
                                 />
                             {/key}
                         </div>
@@ -2795,6 +2815,12 @@
                                         </a>
                                     {/if}
                                     <p class="bmc-delivery-note"><span class="bmc-icon"><OfferIcon name="check" /></span><span>{$t(activeOrder.kind === "membership" ? "auth.bmc_member_checkout_notice" : "auth.bmc_checkout_notice")}</span></p>
+                                    {#if !isChinese}
+                                        <p class="subtext bmc-methods-note">
+                                            {$t("auth.bmc_payment_methods")}
+                                            <button type="button" class="link-button" on:click={() => switchToCrypto(activeOrder?.kind)}>{$t("auth.bmc_use_crypto")}</button>
+                                        </p>
+                                    {/if}
                                 </div>
                             {:else if qrDataUrl}
                                 <img
@@ -2924,6 +2950,18 @@
 </div>
 
 <style>
+    .bmc-methods-note { margin: 0; line-height: 1.5; }
+    .link-button {
+        display: inline;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text);
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
     .account-container {
         max-width: 720px;
         margin: 0 auto;

@@ -66,7 +66,18 @@ const router = express.Router();
 // These identities can only be supplied by in-process code, never HTTP input.
 const internalUsers = new WeakMap();
 const internalCheckoutIds = new WeakMap();
-const paymentMetadata = req => internalCheckoutIds.has(req) ? {agent_checkout_id:internalCheckoutIds.get(req)} : {};
+// Cloudflare's visitor country (ISO alpha-2, or XX/T1) lets admins compare checkout drop-off by region.
+export const paymentCountry = req => {
+    const value = String(req.header?.("cf-ipcountry") || "").trim().toUpperCase();
+    return /^[A-Z][A-Z0-9]$/.test(value) ? value : null;
+};
+const paymentMetadata = req => {
+    const country = paymentCountry(req);
+    return {
+        ...(internalCheckoutIds.has(req) ? { agent_checkout_id: internalCheckoutIds.get(req) } : {}),
+        ...(country ? { country } : {}),
+    };
+};
 const userPaymentHandlers = new Map();
 const paymentAuth = req => internalUsers.has(req) ? { userId: internalUsers.get(req).clerk_user_id } : getAuth(req);
 const paymentUser = async req => {

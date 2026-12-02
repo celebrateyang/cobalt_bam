@@ -15,6 +15,8 @@
     export let recheck: () => Promise<unknown>;
     export let onCheckout: () => void = () => {};
     export let onClose: () => void = () => {};
+    // Offered when the provider's card-only checkout cannot be completed.
+    export let onUseCrypto: (() => void) | null = null;
 
     let screen: "overview" | "paid" | "issues" | "abandon" | "thanks" = "overview";
     let submitting = false;
@@ -84,6 +86,11 @@
         } catch { if (mounted && $clerkUser?.id === userId) failed = true; }
         finally { submitting = false; }
     };
+    // Save the selected issue first so switching providers does not discard the feedback.
+    const useCrypto = async () => {
+        if (!done && selectedReason && !statusError) await submit();
+        onUseCrypto?.();
+    };
 </script>
 
 <section class="return-help" aria-label={$t("auth.bmc_return_title")}>
@@ -125,6 +132,12 @@
                         <button type="button" class:selected={selectedIssue === issue} aria-pressed={selectedIssue === issue} disabled={submitting} on:click={() => selectReason("payment_issue", issue)}>{$t(`auth.bmc_feedback_issue_${issue}`)}</button>
                     {/each}
                 </div>
+                {#if onUseCrypto && (selectedIssue === "method" || selectedIssue === "declined")}
+                    <div class="alternative" role="status">
+                        <p>{$t("auth.bmc_feedback_method_alt")}</p>
+                        <button type="button" class="primary" disabled={submitting} on:click={useCrypto}>{$t("auth.bmc_use_crypto")}</button>
+                    </div>
+                {/if}
                 {#if selectedIssue}<p>{$t("auth.bmc_feedback_issue_help")}</p><a href={supportUrl}>{$t("auth.bmc_feedback_open")}</a>{/if}
             {:else}
                 <h3>{$t("auth.bmc_return_abandon_title")}</h3>
@@ -178,6 +191,7 @@
     a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
     .continue { text-align: center; }
     .status-message { padding: 12px; border-radius: 10px; background: var(--surface-1); display: grid; gap: 10px; }
+    .alternative { padding: 12px; border-radius: 10px; background: var(--surface-1); display: grid; gap: 10px; }
     .paid-status { min-height: 2.8em; }
     details { font-size: .85rem; }
     summary { cursor: pointer; }

@@ -83,6 +83,7 @@ framework['$components/social/ThreadsDownloadPage.svelte'] = { __esModule: true,
 framework['$components/social/RutubeDownloadPage.svelte'] = { __esModule: true, default: await component('src/components/social/RutubeDownloadPage.svelte') };
 framework['$components/youtube/YouTubeDownloadPage.svelte'] = { __esModule: true, default: await component('src/components/youtube/YouTubeDownloadPage.svelte') };
 framework['$components/suno/SunoDownloadPage.svelte'] = { __esModule: true, default: await component('src/components/suno/SunoDownloadPage.svelte') };
+framework['$components/wechat/WechatChannelsDownloadPage.svelte'] = { __esModule: true, default: await component('src/components/wechat/WechatChannelsDownloadPage.svelte') };
 for (const name of ['SourceDownloadForm', 'RedditDownloadPage', 'PinterestDownloadPage']) {
     framework[`$components/social/${name}.svelte`] = { __esModule: true, default: await component(`src/components/social/${name}.svelte`) };
 }
@@ -141,6 +142,39 @@ test('focused platform forms accept source pages and reject lookalikes, feeds an
             for (const other of Object.keys(inputs).filter(other => other !== platform)) assert.equal(parse(other, url), null, `${other}: ${url}`);
         }
         for (const url of invalid[platform]) assert.equal(parse(platform, url), null, url);
+    }
+});
+
+test('WeChat Channels landing renders its own downloader, citeable answer and matching schema in zh and en', async () => {
+    const { shouldNoindexLocalizedPath } = load('src/lib/seo/indexing.ts');
+    assert.deepEqual(routes.getDownloadSeoLanguages('wechat-channels-video-downloader'), ['en', 'zh']);
+    assert.equal(shouldNoindexLocalizedPath('/download/wechat-channels-video-downloader', 'zh'), false);
+    assert.equal(shouldNoindexLocalizedPath('/download/wechat-channels-video-downloader', 'en'), false);
+    for (const lang of ['zh', 'en']) {
+        setTestLocale(lang, 'download/wechat-channels-video-downloader');
+        const detail = await component('src/routes/[lang]/download/[slug]/+page.svelte');
+        const loader = load('src/routes/[lang]/download/[slug]/+page.ts');
+        const data = await loader.load({ params: { lang, slug: 'wechat-channels-video-downloader' } });
+        const rendered = detail.render({ data });
+        const locale = getSeoLandingLocale(data.landing, lang);
+        assert(rendered.html.includes('id="wcp-url"'), lang);
+        assert(rendered.html.includes('weixin.qq.com/sph/'), lang);
+        assert(!rendered.html.includes('hero-omnibox'), lang);
+        assert.equal((rendered.html.match(/<h1[\s>]/g) || []).length, 1, lang);
+        assert(rendered.html.includes(escapeText(locale.quickAnswer)), lang);
+        assert(rendered.html.includes(`datetime="${locale.reviewedAt}"`), lang);
+        const schema = [...rendered.head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+        const faq = schema.find(item => item['@type'] === 'FAQPage');
+        assert.equal(faq.mainEntity.length, locale.faqs.length, lang);
+        for (const item of faq.mainEntity) {
+            assert(rendered.html.includes(escapeText(item.name)), item.name);
+            assert(rendered.html.includes(escapeText(item.acceptedAnswer.text)), item.name);
+        }
+        const howTo = schema.find(item => item['@type'] === 'HowTo');
+        for (const step of howTo.step) assert(rendered.html.includes(escapeText(step.text)), step.text);
+        const app = schema.find(item => item['@type'] === 'WebPage').mainEntity;
+        assert.equal(app.offers, undefined, 'points may apply, so the page must not claim a free offer');
+        for (const feature of app.featureList) assert(rendered.html.includes(escapeText(feature)), feature);
     }
 });
 
@@ -839,6 +873,12 @@ test('every advertised download and guide detail renders localized shared labels
                     assert(html.includes(escapeText(load('src/lib/seo/suno-audio-copy.ts').sunoAudioCopy[params.lang].limitation)), context);
                     assert(!html.includes('Download audio</button>'), context);
                 }
+            } else if (kind === 'download' && params.slug === 'wechat-channels-video-downloader') {
+                const ui = load('src/lib/seo/wechat-channels-landing.ts').getWechatChannelsUi(params.lang);
+                assert(html.includes('id="wcp-url"'), context);
+                assert(html.includes(escapeText(ui.formLabel)), context);
+                assert(html.includes(escapeText(ui.formButton)), context);
+                assert(!html.includes('class="omnibox'), context);
             } else if (kind === 'download' && params.slug === 'aparat-video-downloader') {
                 const ui = load('src/lib/seo/aparat-landing.ts').aparatUi[params.lang];
                 assert(html.includes(escapeText(ui.label)), context);
@@ -1059,9 +1099,11 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     assert(!xml.includes('/zh/download/google-drive-video-downloader'));
     const hubs = ['/en', '/en/download', '/de/download', '/es/download', '/ja/download'];
     for (const path of hubs) assert(xml.includes(`<loc>https://freesavevideo.online${path}</loc>`));
-    const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark'];
+    const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader'];
     const expected = new Set(hubs);
     for (const slug of slugs) expected.add(`/en/download/${slug}`);
+    // WeChat Channels is a Chinese-market platform, so its Chinese page stays indexable.
+    expected.add('/zh/download/wechat-channels-video-downloader');
     const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
     assert.equal(new Set(locations).size, locations.length);
     assert.deepEqual(new Set(locations.map(location => new URL(location).pathname)), expected);

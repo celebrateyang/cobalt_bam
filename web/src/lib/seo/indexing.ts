@@ -20,6 +20,9 @@ export const indexableLocalizedPaths: Readonly<Record<string, readonly string[]>
     de: ['/download'],
     es: ['/download'],
     ja: ['/download'],
+    // WeChat Channels is a Chinese-market platform: the Chinese page is the
+    // primary search landing page, so it keeps its own indexing next to English.
+    zh: ['/download/wechat-channels-video-downloader'],
 };
 
 const hasEnglishVariant = (path: string): boolean => {

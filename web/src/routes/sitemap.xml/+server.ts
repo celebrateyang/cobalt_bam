@@ -25,6 +25,7 @@ const featuredLandingSlugs = [
     'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader',
     'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download',
     'pinterest-video-download', 'tiktok-no-watermark',
+    'wechat-channels-video-downloader',
 ];
 const priorityLandingLastModified = new Set([
     'youtube-download',
@@ -108,6 +109,8 @@ function generateSitemap(): string {
                         ? '2026-10-11'
                         : slug === 'xinpianchang-video-download'
                         ? '2026-09-19'
+                        : slug === 'wechat-channels-video-downloader'
+                        ? '2026-12-02'
                         : ['de', 'th'].includes(lang) && priorityLandingLastModified.has(slug)
                           ? '2026-09-21'
                           : slug === 'youtube-download' && lang === 'id'

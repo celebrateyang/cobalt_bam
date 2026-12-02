@@ -453,14 +453,16 @@ export const capabilityServices: CapabilityService[] = [
         noWatermark: false,
         batchFriendly: true,
         collectionFriendly: true,
-        landingSlug: 'wechat-video-download',
+        landingSlug: 'wechat-channels-video-downloader',
         notes: [
-            'Supports public WeChat Channels share links.',
+            'Supports public WeChat Channels share links (weixin.qq.com/sph/...) and channels.weixin.qq.com preview links; picks the original rendition first, then H.264, then H.265, saved as MP4.',
             'Supports public mp.weixin.qq.com articles, detects multiple embedded videos, and presents selectable batch downloads.',
             'The parsing service returns source media URLs and the browser downloads video streams directly from the source CDN.',
+            'Official Account article videos have their own page: https://freesavevideo.online/zh/download/wechat-video-download.',
         ],
         searchIntents: [
             'WeChat Channels video downloader',
+            '微信视频号下载',
             'download WeChat Official Account article video',
             '视频号视频下载',
             '微信公众号视频下载',

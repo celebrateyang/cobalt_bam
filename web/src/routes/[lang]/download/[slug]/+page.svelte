@@ -23,6 +23,8 @@
     import SunoDownloadPage from '$components/suno/SunoDownloadPage.svelte';
     import ThreadsDownloadPage from '$components/social/ThreadsDownloadPage.svelte';
     import RutubeDownloadPage from '$components/social/RutubeDownloadPage.svelte';
+    import WechatChannelsDownloadPage from '$components/wechat/WechatChannelsDownloadPage.svelte';
+    import { WECHAT_CHANNELS_SLUG } from '$lib/seo/wechat-channels-landing';
 
     export let data: {
         lang: string;
@@ -83,13 +85,14 @@
     $: isEnglishVimeo = data.lang === 'en' && data.slug === 'vimeo-video-download';
     $: isGoogleDrive = data.slug === 'google-drive-video-downloader';
     $: isAparat = data.slug === 'aparat-video-downloader';
+    $: isWechatChannels = data.slug === WECHAT_CHANNELS_SLUG;
     $: focusedPlatform = getPlatformDownloadConfig(data.slug);
     $: focusedRelated = data.relatedPages.map((landing) => ({
         slug: landing.slug,
         name: getPlatformDownloadConfig(landing.slug)?.name ?? getSeoLandingLocale(landing, data.lang).h1,
     }));
     $: usesFocusedPriorityContent =
-        isGoogleDrive || isAparat || data.slug === 'suno-downloader' || Boolean(focusedPlatform) ||
+        isGoogleDrive || isAparat || isWechatChannels || data.slug === 'suno-downloader' || Boolean(focusedPlatform) ||
         isTiktok ||
         Boolean(socialPlatform) ||
         isEnglishVimeo ||
@@ -224,7 +227,7 @@
                       'public video download',
                         ...(focusedPlatform || socialPlatform || isTiktok || isEnglishVimeo || isGoogleDrive || ['dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) ? [] : ['batch download', 'playlist download', 'audio extraction']),
                   ],
-                    ...(focusedPlatform || socialPlatform || isTiktok || isEnglishVimeo || isGoogleDrive || ['dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) ? {} : { offers: {
+                    ...(focusedPlatform || socialPlatform || isTiktok || isEnglishVimeo || isGoogleDrive || isWechatChannels || ['dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) ? {} : { offers: {
                       '@type': 'Offer',
                       price: '0',
                       priceCurrency: 'USD',
@@ -244,7 +247,7 @@
     let loadingOmnibox = false;
 
     onMount(() => { mounted = true; });
-    $: if (mounted && !focusedPlatform && data.slug !== 'youtube-download' && data.slug !== 'suno-downloader' && !isGoogleDrive && !isAparat && !socialPlatform && !OmniboxComponent && !loadingOmnibox) {
+    $: if (mounted && !focusedPlatform && data.slug !== 'youtube-download' && data.slug !== 'suno-downloader' && !isGoogleDrive && !isAparat && !isWechatChannels && !socialPlatform && !OmniboxComponent && !loadingOmnibox) {
         loadingOmnibox = true;
         void import('$components/save/Omnibox.svelte')
             .then((module) => {
@@ -285,7 +288,9 @@
     {/if}
 </svelte:head>
 
-{#if data.slug === 'suno-downloader'}
+{#if isWechatChannels}
+    <WechatChannelsDownloadPage lang={data.lang} content={localeContent} />
+{:else if data.slug === 'suno-downloader'}
     <SunoDownloadPage lang={data.lang} content={localeContent} />
 {:else if data.slug === 'threads-video-downloader' && focusedPlatform}
     <ThreadsDownloadPage config={focusedPlatform} content={localeContent} lang={data.lang} related={focusedRelated} />

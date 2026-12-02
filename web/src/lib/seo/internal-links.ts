@@ -90,7 +90,11 @@ const crossLinkEntries: CrossLinkEntry[] = [
         homeKey: 'weibo',
     },
     {
-        platform: 'WeChat Channels & Official Accounts',
+        platform: 'WeChat Channels',
+        downloadSlug: 'wechat-channels-video-downloader',
+    },
+    {
+        platform: 'WeChat Official Account articles',
         downloadSlug: 'wechat-video-download',
     },
     {
@@ -223,6 +227,7 @@ const strategicDownloadOrder = [
     'sooplive-video-download',
     'toutiao-video-download',
     'weibo-video-download',
+    'wechat-channels-video-downloader',
     'wechat-video-download',
     'xinpianchang-video-download',
     'magnific-download',
@@ -252,6 +257,7 @@ const internationalDownloadSlugs = new Set([
     'dailymotion-video-downloader',
     'magnific-download',
     'xinpianchang-video-download',
+    'wechat-channels-video-downloader',
     'youtube-download',
     'youtube-playlist-downloader',
     'youtube-shorts-download',
@@ -336,6 +342,7 @@ export const isDownloadAvailableInLanguage = (slug: string, lang: string): boole
     if (slug === 'dailymotion-video-downloader') return ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', 'id'].includes(lang);
     if (slug === 'sooplive-video-download') return ['en', 'ko', 'ja', 'th'].includes(lang);
     if (slug === 'xinpianchang-video-download') return lang === 'en' || lang === 'zh';
+    if (slug === 'wechat-channels-video-downloader') return lang === 'en' || lang === 'zh';
     if (slug === 'youtube-playlist-to-mp3') return lang === 'en' || lang === 'zh';
     if (isEnglishOnlyDownloadSlug(slug)) return lang === 'en';
     return isInternationalDownloadSlug(slug) || lang === 'zh';
@@ -343,6 +350,8 @@ export const isDownloadAvailableInLanguage = (slug: string, lang: string): boole
 
 export const topicalRelatedDownloadSlugs: Record<string, string[]> = {
     ...Object.fromEntries(platformDownloadConfigs.map(item => [item.slug, platformDownloadConfigs.filter(other => other.id !== item.id).map(other => other.slug)])),
+    'wechat-channels-video-downloader': ['wechat-video-download', 'douyin-no-watermark', 'xiaohongshu-video-download', 'kuaishou-no-watermark', 'bilibili-video-download', 'tiktok-no-watermark'],
+    'wechat-video-download': ['wechat-channels-video-downloader', 'douyin-no-watermark', 'xiaohongshu-video-download', 'bilibili-video-download'],
     'loom-video-downloader': ['google-drive-video-downloader', 'vimeo-video-download', 'youtube-download'],
     'tumblr-video-downloader': ['reddit-video-download', 'twitter-x-video-download', 'bluesky-video-downloader', 'pinterest-video-download'],
     'aparat-video-downloader': ['dailymotion-video-downloader', 'playlist-downloader', 'vimeo-video-download'],

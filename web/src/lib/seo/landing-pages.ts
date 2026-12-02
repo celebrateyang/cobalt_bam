@@ -8,6 +8,7 @@ import { dailymotionLanding } from '$lib/seo/dailymotion-landing';
 import { sunoLanding } from '$lib/seo/suno-landing';
 import { googleDriveLanding } from '$lib/seo/google-drive-landing';
 import { aparatLanding } from '$lib/seo/aparat-landing';
+import { wechatChannelsLanding } from '$lib/seo/wechat-channels-landing';
 import { getSocialDownloadContent, socialPlatformForSlug } from '$lib/seo/social-download-content';
 import { getTiktokLandingContent, isTiktokLanding } from '$lib/seo/tiktok-content';
 import { platformDownloadLandings } from '$lib/seo/platform-download-landings';
@@ -875,25 +876,24 @@ const landingPages: SeoLandingPage[] = [
     magnificLanding,
     soopliveLanding,
     xinpianchangLanding,
+    wechatChannelsLanding,
 
     {
         slug: 'wechat-video-download',
         locales: {
             zh: zh({
-                metaTitle: `视频号与微信公众号视频下载 - 公众号文章视频批量保存 | ${ZH_BRAND}`,
+                metaTitle: `微信公众号文章视频下载 - 文章内多个视频批量保存 | ${ZH_BRAND}`,
                 metaDescription:
-                    '免费在线下载公开视频号视频和微信公众号文章视频。粘贴视频号分享链接或 mp.weixin.qq.com 文章链接，自动识别文章内多个视频，选择需要的项目后加入下载队列。',
+                    '免费在线下载微信公众号文章里的视频。粘贴 mp.weixin.qq.com 文章链接，自动识别文章内嵌的多个视频，勾选需要的项目后加入下载队列；也兼容视频号分享链接。',
                 metaKeywords: [
-                    '视频号视频下载',
-                    '微信视频号下载',
                     '微信公众号视频下载',
                     '公众号文章视频下载',
                     '微信公众号文章视频批量下载',
                     'mp.weixin.qq.com 视频下载',
-                    'WeChat Channels video downloader',
+                    '微信文章视频保存',
                 ],
-                h1: '视频号与微信公众号视频下载',
-                lede: '粘贴公开的视频号分享链接，可直接解析视频；粘贴微信公众号文章链接，可自动识别文章内嵌的多个视频，先按需勾选，再进入下载队列。',
+                h1: '微信公众号文章视频下载',
+                lede: '粘贴微信公众号文章链接，可自动识别文章内嵌的多个视频，先按需勾选，再进入下载队列。只想保存单条视频号视频？请使用专门的视频号视频下载页。',
                 stepsTitle: '如何下载视频号或微信公众号文章视频',
                 steps: [
                     '复制公开的视频号分享链接，或复制 mp.weixin.qq.com 微信公众号文章链接。',

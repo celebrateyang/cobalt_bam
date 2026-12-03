@@ -2,8 +2,9 @@ import type { SeoLandingPage, SeoLandingLocaleContent } from './landing-pages';
 import { longTailPlatformContent } from './long-tail-platform-content';
 import { threadsSeoLocales } from './threads-locales';
 import { rutubeSeoLocales } from './rutube-locales';
+import { cctvSeoLocales } from './cctv-locales';
 
-export type DownloadPlatform = 'rutube' | 'bluesky' | 'vk' | 'threads' | 'streamable' | 'twitch' | 'loom' | 'tumblr';
+export type DownloadPlatform = 'rutube' | 'bluesky' | 'vk' | 'threads' | 'streamable' | 'twitch' | 'loom' | 'tumblr' | 'cctv';
 export type PlatformDownloadConfig = {
     id: DownloadPlatform;
     name: string;
@@ -24,6 +25,7 @@ export const platformDownloadConfigs: PlatformDownloadConfig[] = [
     { id: 'threads', name: 'Threads', slug: 'threads-video-downloader', languages: ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', 'id'], accent: '#737373', placeholder: 'https://www.threads.com/@username/post/POST_ID', formats: ['threads.com/@USERNAME/post/POST_ID', 'threads.net/@USERNAME/post/POST_ID', 'threads.com/t/POST_ID'], },
     { id: 'streamable', name: 'Streamable', slug: 'streamable-video-downloader', languages: ['en'], accent: '#236fc4', placeholder: 'https://streamable.com/abc123', formats: ['streamable.com/VIDEO_ID', 'streamable.com/e/VIDEO_ID', 'streamable.com/o/VIDEO_ID'], },
     { id: 'twitch', name: 'Twitch Clips', slug: 'twitch-clip-downloader', languages: ['en'], accent: '#8854ca', placeholder: 'https://clips.twitch.tv/CLIP_SLUG', formats: ['clips.twitch.tv/CLIP_SLUG', 'twitch.tv/CHANNEL/clip/CLIP_SLUG'], },
+    { id: 'cctv', name: 'CCTV', slug: 'cctv-video-downloader', languages: ['zh', 'en'], accent: '#b8322a', placeholder: 'https://tv.cctv.com/2026/04/16/VIDE....shtml', formats: ['tv.cctv.com/YYYY/MM/DD/VIDE....shtml', 'news.cctv.com/YYYY/MM/DD/ARTI....shtml', 'www.12371.cn/YYYY/MM/DD/VIDE....shtml'], updatedAt: '2026-12-03' },
 ];
 
 export const getPlatformDownloadConfig = (slug: string) => platformDownloadConfigs.find(item => item.slug === slug);
@@ -284,6 +286,7 @@ const contents: Record<DownloadPlatform, Record<string, SeoLandingLocaleContent>
     ...longTailPlatformContent,
     rutube: rutubeSeoLocales, bluesky: { en: bluesky }, vk: { en: vk, ru: vkRu },
     threads: { ...threadsSeoLocales, en: threads }, streamable: { en: streamable }, twitch: { en: twitch },
+    cctv: cctvSeoLocales,
 };
 
 export const platformDownloadLandings: SeoLandingPage[] = platformDownloadConfigs.map(config => ({

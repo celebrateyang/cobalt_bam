@@ -146,6 +146,7 @@ export const capabilityServices: CapabilityService[] = [
         validation: getDownloadEvidence(config.id),
         notes: [
             `The focused ${config.name} page accepts one specific public source link. Available media and quality depend on the source.`,
+            ...(config.id === 'cctv' ? ['Accepts dated .shtml video and article pages on cctv.com, cctv.cn and 12371.cn; every embedded video becomes a choice. The public unencrypted HLS stream is remuxed to MP4, often 480x270; encrypted HD renditions are not supported.'] : []),
             ...(config.id === 'twitch' ? ['Only individual Clips are supported; live streams, full VODs and channel archives are outside this workflow.'] : []),
             ...(config.id === 'bluesky' ? ['Native video, photo attachments and supported Tenor GIF embeds return distinct media types; arbitrary external videos are not native uploads.'] : []),
             ...(config.id === 'loom' ? ['Public share and embed recording links, including title-prefixed IDs. Available MP4 output; no workspace export or promise of transcripts and interactive page features.'] : []),
@@ -638,7 +639,6 @@ export const capabilityServices: CapabilityService[] = [
 
 export const additionalSupportedServices = [
     'Amazon Live',
-    'CCTV',
     'Loom',
     'Newgrounds',
     'OK.ru',

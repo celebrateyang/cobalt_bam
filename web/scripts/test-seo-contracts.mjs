@@ -253,7 +253,7 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
     const loader = load('src/routes/[lang]/download/[slug]/+page.ts');
     const { capabilityServices } = load('src/lib/seo/capabilities.ts');
     const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
-    assert.equal(platformDownloadConfigs.length, 8);
+    assert.equal(platformDownloadConfigs.length, 9);
     for (const config of platformDownloadConfigs) {
         assert(capabilityServices.some(item => item.landingSlug === config.slug), config.slug);
         assert.deepEqual(routes.getDownloadSeoLanguages(config.slug).sort(), [...config.languages].sort());
@@ -270,7 +270,7 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
             if (content.quickAnswer) {
                 assert(rendered.html.includes(escapeText(content.quickAnswer)));
                 assert(rendered.html.includes(`<time datetime="${content.reviewedAt}">${content.reviewedAt}</time>`));
-                assert(rendered.html.includes('href="/en/about/general" rel="author"'));
+                assert(rendered.html.includes(`href="/${lang}/about/general" rel="author"`));
                 for (const related of data.relatedPages) assert(rendered.html.includes(`href="/${lang}/download/${related.slug}"`));
                 for (const guide of data.relatedLearnPages) assert(rendered.html.includes(`href="/en/learn/${guide.slug}"`));
                 for (const source of content.sources) {
@@ -278,8 +278,11 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
                     assert(rendered.html.includes(escapeText(source.note)));
                 }
                 const service = capabilityServices.find(item => item.landingSlug === config.slug);
-                assert(rendered.html.includes(escapeText(service.validation.summary)));
-                assert(rendered.html.includes(escapeText(service.validation.scope)));
+                // The English evidence text is rendered verbatim; translated pages restate it in their own language.
+                if (lang === 'en') {
+                    assert(rendered.html.includes(escapeText(service.validation.summary)));
+                    assert(rendered.html.includes(escapeText(service.validation.scope)));
+                }
                 assert(rendered.html.includes(`href="${service.validation.sourceUrl}"`));
                 const context = load('src/lib/seo/llms.ts').buildLlmsFullText();
                 assert(context.includes(service.validation.summary));
@@ -297,7 +300,7 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
             assert.deepEqual(schema.find(item => item['@type'] === 'FAQPage').mainEntity.map(item => item.acceptedAnswer.text), content.faqs.map(item => item.a));
             assert.equal(
                 xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${config.slug}</loc>`),
-                lang === 'en' && !['loom', 'tumblr'].includes(config.id),
+                (lang === 'en' && !['loom', 'tumblr'].includes(config.id)) || (lang === 'zh' && config.id === 'cctv'),
                 `${config.slug} must respect the index-focus sitemap selection`,
             );
             const directory = await load('src/routes/[lang]/download/+page.ts').load({ params: { lang } });
@@ -1099,11 +1102,12 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     assert(!xml.includes('/zh/download/google-drive-video-downloader'));
     const hubs = ['/en', '/en/download', '/de/download', '/es/download', '/ja/download'];
     for (const path of hubs) assert(xml.includes(`<loc>https://freesavevideo.online${path}</loc>`));
-    const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader'];
+    const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader', 'cctv-video-downloader'];
     const expected = new Set(hubs);
     for (const slug of slugs) expected.add(`/en/download/${slug}`);
     // WeChat Channels is a Chinese-market platform, so its Chinese page stays indexable.
     expected.add('/zh/download/wechat-channels-video-downloader');
+    expected.add('/zh/download/cctv-video-downloader');
     const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
     assert.equal(new Set(locations).size, locations.length);
     assert.deepEqual(new Set(locations.map(location => new URL(location).pathname)), expected);

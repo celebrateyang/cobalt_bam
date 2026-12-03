@@ -52,6 +52,12 @@ export function parsePlatformDownloadInput(platform: DownloadPlatform, input: st
                     || (['twitch.tv', 'www.twitch.tv', 'm.twitch.tv'].includes(host)
                         && /^\/[a-z0-9_]{1,25}\/clip\/[a-z0-9_-]{1,100}\/?$/i.test(path));
                 break;
+            case 'cctv':
+                // Mirrors the API pattern `:year/:month/:day/:id.shtml` on any
+                // cctv.com / cctv.cn subdomain and on 12371.cn.
+                valid = /^(?:[a-z0-9-]+\.)*(?:cctv\.com|cctv\.cn|12371\.cn)$/i.test(host)
+                    && /^\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9_-]{1,64}\.shtml$/i.test(path);
+                break;
         }
         if (!valid) return null;
         url.protocol = 'https:';
@@ -63,6 +69,13 @@ export function parsePlatformDownloadInput(platform: DownloadPlatform, input: st
 }
 
 export function getPlatformFormCopy(lang: string) {
+    if (lang === 'zh') return {
+        label: '视频页面链接', action: '解析并下载', busy: '解析中…',
+        invalid: '请粘贴一个具体视频页面的完整链接。频道首页、栏目列表和直播页面不受支持。',
+        started: '已开始处理。请在弹出的窗口中选择视频，并在下载队列里等待保存完成。',
+        error: '暂时无法开始下载，请确认原视频可以公开播放后重试。',
+        hint: '请使用视频页面的完整地址。可下载的清晰度取决于来源公开提供的版本。',
+    };
     return lang === 'ru' ? {
         label: 'Ссылка на видео или клип', action: 'Подготовить загрузку', busy: 'Подготовка...',
         invalid: 'Вставьте одну ссылку на отдельное публичное видео этой платформы. Профили, ленты и прямые медиаадреса не принимаются.',

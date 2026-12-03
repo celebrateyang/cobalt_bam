@@ -25,7 +25,7 @@ const featuredLandingSlugs = [
     'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader',
     'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download',
     'pinterest-video-download', 'tiktok-no-watermark',
-    'wechat-channels-video-downloader',
+    'wechat-channels-video-downloader', 'cctv-video-downloader',
 ];
 const priorityLandingLastModified = new Set([
     'youtube-download',

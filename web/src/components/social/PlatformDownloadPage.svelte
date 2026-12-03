@@ -19,7 +19,30 @@
     let hasError = false;
     $: copy = getPlatformFormCopy(lang);
     $: inputId = `${config.id}-source-url`;
-    $: isRu = lang === 'ru';
+    const chrome = {
+        en: {
+            breadcrumb: 'Breadcrumb', home: 'Home', download: 'Download', glance: 'At a glance',
+            noscript: 'Enable JavaScript to prepare a download on this page.',
+            shapeNote: 'Copy the complete link from the source Share menu. The patterns above show which part identifies your video or post.',
+            result: 'The result', others: 'Other platforms', quickAnswer: 'Quick answer', reviewed: 'Reviewed', by: 'by',
+            sources: 'Sources and checks', guides: 'Related guides',
+        },
+        ru: {
+            breadcrumb: 'Навигация', home: 'Главная', download: 'Загрузки', glance: 'Возможности',
+            noscript: 'Включите JavaScript для подготовки загрузки на этой странице.',
+            shapeNote: 'Примеры показывают формат адреса. Вставьте ссылку на нужный вам ролик.',
+            result: 'Результат', others: 'Другие платформы', quickAnswer: 'Quick answer', reviewed: 'Reviewed', by: 'by',
+            sources: 'Sources and checks', guides: 'Related guides',
+        },
+        zh: {
+            breadcrumb: '面包屑导航', home: '首页', download: '下载', glance: '功能概览',
+            noscript: '请启用 JavaScript 后在本页解析下载。',
+            shapeNote: '请复制视频页面的完整地址。上面的格式示例说明了地址中哪一部分对应具体视频。',
+            result: '下载结果', others: '其他平台', quickAnswer: '一句话回答', reviewed: '最后核对', by: '·',
+            sources: '来源与核对', guides: '相关指南',
+        },
+    } as const;
+    $: ui = chrome[lang as keyof typeof chrome] ?? chrome.en;
 
     async function submit() {
         if (busy) return;
@@ -63,9 +86,9 @@
 </script>
 
 <main class="platform-page" style={`--platform-accent:${config.accent}`} tabindex="-1" data-first-focus data-focus-ring-hidden>
-    <nav class="breadcrumb" aria-label={isRu ? 'Навигация' : 'Breadcrumb'}>
-        <a href={`/${lang}`}>{isRu ? 'Главная' : 'Home'}</a><span>/</span>
-        <a href={`/${lang}/download`}>{isRu ? 'Загрузки' : 'Download'}</a><span>/</span>
+    <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+        <a href={`/${lang}`}>{ui.home}</a><span>/</span>
+        <a href={`/${lang}/download`}>{ui.download}</a><span>/</span>
         <span>{config.name}</span>
     </nav>
     <header class="hero">
@@ -73,7 +96,7 @@
             <p class="eyebrow"><span aria-hidden="true"></span> FreeSaveVideo / {config.name}</p>
             <h1>{content.h1}</h1>
             <p class="lede">{content.lede}</p>
-            <ul class="tags" aria-label={isRu ? 'Возможности' : 'At a glance'}>
+            <ul class="tags" aria-label={ui.glance}>
                 {#each content.heroTags ?? [] as tag}<li>{tag}</li>{/each}
             </ul>
         </div>
@@ -87,16 +110,16 @@
                 <button type="submit" disabled={!ready || busy}>{busy ? copy.busy : copy.action}<span aria-hidden="true">↓</span></button>
                 <p id={`${inputId}-hint`} class="hint">{copy.hint}</p>
                 <p id={`${inputId}-status`} class="status" class:error={hasError} role="status" aria-live="polite">{message}</p>
-                <noscript><p>{isRu ? 'Включите JavaScript для подготовки загрузки на этой странице.' : 'Enable JavaScript to prepare a download on this page.'}</p></noscript>
+                <noscript><p>{ui.noscript}</p></noscript>
             </form>
         </section>
     </header>
 
     {#if content.quickAnswer}
         <section class="quick-answer" aria-labelledby="quick-answer-title">
-            <h2 id="quick-answer-title">Quick answer</h2>
+            <h2 id="quick-answer-title">{ui.quickAnswer}</h2>
             <p>{content.quickAnswer}</p>
-            {#if content.reviewedAt}<p class="review-date">Reviewed <time datetime={content.reviewedAt}>{content.reviewedAt}</time> by <a href={`/${lang}/about/general`} rel="author">FreeSaveVideo</a></p>{/if}
+            {#if content.reviewedAt}<p class="review-date">{ui.reviewed} <time datetime={content.reviewedAt}>{content.reviewedAt}</time> {ui.by} <a href={`/${lang}/about/general`} rel="author">FreeSaveVideo</a></p>{/if}
         </section>
     {/if}
 
@@ -107,7 +130,7 @@
                 <article><h3>{link.title}</h3><p>{link.description}</p>{#if config.formats[index]}<code>{config.formats[index]}</code>{/if}</article>
             {/each}
         </div>
-        <p class="shape-note">{isRu ? 'Примеры показывают формат адреса. Вставьте ссылку на нужный вам ролик.' : 'Copy the complete link from the source Share menu. The patterns above show which part identifies your video or post.'}</p>
+        <p class="shape-note">{ui.shapeNote}</p>
     </section>
 
     <section class="walkthrough" aria-labelledby="steps-heading">
@@ -117,7 +140,7 @@
 
     <div class="editorial-grid">
         <section class="result-note" aria-labelledby="result-heading">
-            <p class="eyebrow">{isRu ? 'Результат' : 'The result'}</p>
+            <p class="eyebrow">{ui.result}</p>
             <h2 id="result-heading">{content.featuresTitle}</h2>
             <ul>{#each content.features as feature}<li>{feature}</li>{/each}</ul>
         </section>
@@ -134,19 +157,19 @@
     </section>
     {#if content.sources?.length}
         <section class="sources" aria-labelledby="sources-title">
-            <h2 id="sources-title">Sources and checks</h2>
+            <h2 id="sources-title">{ui.sources}</h2>
             <ul>{#each content.sources as source}<li><a href={source.href} rel="noreferrer noopener">{source.title}</a><p>{source.note}</p></li>{/each}</ul>
         </section>
     {/if}
     {#if guides.length}
         <section class="related-guides" aria-labelledby="related-guides-title">
-            <h2 id="related-guides-title">Related guides</h2>
+            <h2 id="related-guides-title">{ui.guides}</h2>
             <ul>{#each guides as guide}<li><a href={`/en/learn/${guide.slug}`}>{guide.title}</a><p>{guide.description}</p></li>{/each}</ul>
         </section>
     {/if}
     <footer>
         {#if related.length}
-            <nav aria-label={isRu ? 'Другие платформы' : 'Other platforms'}>{#each related as link}<a href={`/${lang}/download/${link.slug}`}>{link.name} <span aria-hidden="true">↗</span></a>{/each}</nav>
+            <nav aria-label={ui.others}>{#each related as link}<a href={`/${lang}/download/${link.slug}`}>{link.name} <span aria-hidden="true">↗</span></a>{/each}</nav>
         {/if}
         <p>{content.disclaimer}</p>
     </footer>

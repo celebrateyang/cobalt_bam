@@ -671,7 +671,7 @@ export default async function({ host, patternMatch, params, authType }) {
                 break;
 
             case "suno":
-                r = await suno({ ...patternMatch, isAudioOnly });
+                r = await suno({ ...patternMatch, isAudioOnly, isAudioMuted });
                 break;
 
             case "magnific":

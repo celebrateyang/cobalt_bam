@@ -15,6 +15,7 @@ test('resolves public Suno links and returns a direct MP4 even with forced local
     const calls = [];
     globalThis.fetch = async url => {
         calls.push(String(url));
+        if (String(url) === media) return new Response(new Uint8Array(1), { status: 206, headers: { 'content-type': 'video/mp4' } });
         return calls.length === 1
             ? new Response(null, { status: 307, headers: { location: `/song/${id}?sh=abc` } })
             : new Response(page());
@@ -75,9 +76,13 @@ test('audio-only songs use the matching public player resource without creating 
         }
         return new Response(body);
     };
-    assert.equal((await suno({ id })).error, 'fetch.empty');
-    assert.equal(calls, 1, 'video requests must not retrieve audio rights');
+    assert.equal((await suno({ id, isAudioMuted: true })).error, 'fetch.empty');
+    assert.equal(calls, 1, 'muted requests must not retrieve audio rights');
+    const promoted = await suno({ id });
+    assert.equal(promoted.isAudioOnly, true, 'video requests without an MP4 become audio downloads');
+    assert.equal(promoted.urls, resource);
     const result = await suno({ id, isAudioOnly: true });
+    assert.equal(result.isAudioOnly, undefined);
     assert.equal(result.urls, resource);
     assert.equal(result.sunoEncryption.key, key.toString('base64'));
     assert.equal(result.sunoEncryption.counter, counter.toString('base64'));
@@ -107,4 +112,31 @@ test('rejects unrelated or unsupported audio resources before requesting playbac
         assert.equal((await suno({ id, isAudioOnly: true })).error, 'fetch.empty');
         assert.equal(calls, 1);
     }
+});
+
+test('falls back to the player stream when the advertised MP4 was never rendered', async t => {
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const glt = 'test-guest-token';
+    const wrap = input => {
+        const nonce = randomBytes(12);
+        const cipher = createCipheriv('aes-256-gcm', createHash('sha256').update(glt).digest(), nonce);
+        cipher.setAAD(Buffer.from(id));
+        return Buffer.concat([nonce, cipher.update(input), cipher.final(), cipher.getAuthTag()]).toString('base64');
+    };
+    const resource = `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m4a`;
+    const body = `<meta property="og:title" content="A song"/><script>${JSON.stringify({ id, entity_type: 'song_schema', video_url: media, media_urls: [{ url: resource, content_type: 'm4a-opus', delivery: 'progressive', encoding: '1.0.0' }] }).replaceAll('"', '\\"')}</script>`;
+    globalThis.fetch = async url => {
+        if (String(url) === media) return new Response('<Error/>', { status: 403, headers: { 'content-type': 'text/xml' } });
+        if (String(url).includes('/mango/rights')) return Response.json({ key: wrap(randomBytes(16)), iv: wrap(randomBytes(16)), glt });
+        return new Response(body);
+    };
+    const result = await suno({ id });
+    assert.equal(result.urls, resource);
+    assert.equal(result.isAudioOnly, true);
+    assert.ok(result.sunoEncryption);
+    const response = matchAction({ r: result, host: 'suno', isAudioOnly: true, audioFormat: 'mp3', audioBitrate: '128' });
+    assert.equal(response.body.status, 'local-processing');
+    assert.deepEqual(response.body.source.urls, [resource]);
+    assert.deepEqual(response.body.tunnel, []);
 });

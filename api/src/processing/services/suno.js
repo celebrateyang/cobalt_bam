@@ -5,7 +5,19 @@ import { createDecipheriv, createHash } from "node:crypto";
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 // Only request Suno itself, including when resolving short-link redirects.
-export default async function suno({ id, shortLink, isAudioOnly = false }) {
+// Suno pages can advertise a video_url whose MP4 was never rendered (the CDN
+// answers 403). Probe one byte before handing it to the browser.
+async function isMediaAvailable(url) {
+    try {
+        const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(8000), headers: { "User-Agent": genericUserAgent, Range: "bytes=0-0" } });
+        await res.body?.cancel().catch(() => {});
+        return (res.status === 200 || res.status === 206) && !/xml|json|html/i.test(res.headers.get("content-type") || "");
+    } catch {
+        return false;
+    }
+}
+
+export default async function suno({ id, shortLink, isAudioOnly = false, isAudioMuted = false }) {
     let url = new URL(id ? `https://suno.com/song/${id}` : `https://suno.com/s/${shortLink}`);
     let response;
     try {
@@ -33,11 +45,15 @@ export default async function suno({ id, shortLink, isAudioOnly = false }) {
         if (song[1]) {
             const media = new URL(song[1]);
             if (media.protocol !== "https:" || media.hostname !== "cdn1.suno.ai" || media.port || media.username || media.password || media.pathname.toLowerCase() !== `/${songId.toLowerCase()}.mp4`) return { error: "fetch.empty" };
-            return { service: "suno", urls: media.toString(), filename: `${name}.mp4`, audioFilename: name };
+            if (await isMediaAvailable(media)) {
+                return { service: "suno", urls: media.toString(), filename: `${name}.mp4`, audioFilename: name };
+            }
         }
-        // Some public songs expose only the player stream. Do not pretend it is
-        // an MP4 video, and do not infer a resource from the song ID.
-        if (!isAudioOnly) return { error: "fetch.empty" };
+        // Some public songs expose only the player stream (no MP4, or an MP4
+        // that was never rendered). Never pretend it is a video: for video
+        // requests, promote to an audio download of the song instead. Do not
+        // infer a resource from the song ID.
+        if (isAudioMuted) return { error: "fetch.empty" };
         const tail = normalized.slice(song.index + song[0].length, song.index + song[0].length + 8192);
         const mediaArray = tail.match(/"media_urls":(\[[^\]]{0,4096}\])/i)?.[1];
         const entries = mediaArray ? JSON.parse(mediaArray) : [];
@@ -67,7 +83,8 @@ export default async function suno({ id, shortLink, isAudioOnly = false }) {
         const key = unwrap(data.key), counter = unwrap(data.iv);
         if (key.length !== 16 || counter.length !== 16) return { error: "fetch.fail" };
         return { service: "suno", urls: media.toString(), filename: `${name}.mp4`, audioFilename: name,
-            sunoEncryption: { key: key.toString("base64"), counter: counter.toString("base64") } };
+            sunoEncryption: { key: key.toString("base64"), counter: counter.toString("base64") },
+            ...(isAudioOnly ? {} : { isAudioOnly: true }) };
     } catch {
         return { error: "fetch.fail" };
     }

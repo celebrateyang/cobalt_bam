@@ -493,7 +493,19 @@ const fetchWebAwemeDetail = async (videoId) => {
 // profile (aid=0) and are generally safer for browser handoff than PC-web URLs.
 // The endpoint currently requires only a numeric device_id and does not require
 // a browser cookie or X-Bogus signature.
-const fetchAppAwemeDetail = async (videoId) => {
+// Douyin reports item-level visibility in filter_detail.filter_reason (for
+// example "author_secret" with the notice "作品暂时无法查看"). Only reasons
+// that are clearly the author's privacy setting or a deletion short-circuit
+// extraction; unknown reasons keep the existing fallback chain.
+export const getDouyinFilterError = (filterReason) => {
+    const reason = String(filterReason || "").toLowerCase();
+    if (!reason) return null;
+    if (/secret|self_see|friend|private/.test(reason)) return "content.video.private";
+    if (/delete/.test(reason)) return "content.video.unavailable";
+    return null;
+};
+
+const fetchAppAwemeDetail = async (videoId, { onFilter } = {}) => {
     if (!videoId) return null;
 
     try {
@@ -513,6 +525,10 @@ const fetchAppAwemeDetail = async (videoId) => {
         if (!res.ok) return null;
         const json = await res.json().catch(() => null);
         const item = json?.status_code === 0 ? json?.aweme_detail : null;
+        if (!item && json?.status_code === 0 && json?.filter_detail?.filter_reason
+            && String(json.filter_detail.aweme_id || videoId) === String(videoId)) {
+            onFilter?.(json.filter_detail.filter_reason);
+        }
         return (item?.video?.play_addr || getDouyinImages(item).length) ? item : null;
     } catch {
         return null;
@@ -1547,7 +1563,15 @@ export default async function(obj) {
     // Prefer the same cookie-independent App detail path used by modern
     // multi-quality parsers. This also avoids making api2/home cookies a hard
     // requirement for ordinary public Douyin videos.
-    const appDetailItem = await fetchAppAwemeDetail(videoId);
+    let appFilterReason = null;
+    const appDetailItem = await fetchAppAwemeDetail(videoId, {
+        onFilter: (reason) => { appFilterReason = reason; },
+    });
+    const appFilterError = appDetailItem ? null : getDouyinFilterError(appFilterReason);
+    if (appFilterError) {
+        console.warn("[douyin] video restricted by Douyin", { videoId, filterReason: appFilterReason });
+        return { error: appFilterError };
+    }
     const appDirectResult = await tryBuildAppDirectResult({
         item: appDetailItem,
         videoId,

@@ -187,3 +187,27 @@ for (const mode of ["picker", "music"]) {
         assert.equal(result.urls, undefined);
     });
 }
+
+test("an author-restricted video returns content.video.private without fallbacks", async (t) => {
+    const requests = [];
+    t.mock.method(globalThis, "fetch", async (input) => {
+        const url = String(input);
+        requests.push(url);
+        assert.match(url, /api\.amemv\.com/);
+        return Response.json({ status_code: 0, filter_detail: {
+            aweme_id: videoId, filter_reason: "author_secret", notice: "restricted",
+        } });
+    });
+    const result = await douyin({ id: videoId });
+    assert.deepEqual(result, { error: "content.video.private" });
+    assert.equal(requests.length, 1);
+});
+
+test("Douyin filter reasons map only known privacy and deletion states", async () => {
+    const { getDouyinFilterError } = await import("./douyin.js");
+    assert.equal(getDouyinFilterError("author_secret"), "content.video.private");
+    assert.equal(getDouyinFilterError("status_self_see"), "content.video.private");
+    assert.equal(getDouyinFilterError("status_deleted"), "content.video.unavailable");
+    assert.equal(getDouyinFilterError("some_new_reason"), null);
+    assert.equal(getDouyinFilterError(null), null);
+});

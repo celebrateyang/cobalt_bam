@@ -128,3 +128,22 @@ test("circuit-open nodes are skipped and an empty eligible pool returns null", a
     assert.equal(await requestInstagramUpstream({ payload }), null);
     assert.deepEqual(called, []);
 });
+
+test("a single photo served via the upstream tunnel is forwarded, pinned to the answering node", async (t) => {
+    const nodes = setup(t);
+    globalThis.fetch = async (url) => new URL(url).origin === nodes[1]
+        ? Response.json({ status: "tunnel", type: "proxy", filename: "instagram_Example.jpg",
+            url: "https://api2.freesavevideo.online/tunnel?id=abc&exp=1&sig=s&sec=k&iv=i" })
+        : Response.json({ status: "error" });
+    const result = await instagram({ postId: "ExamplePhoto", quality: "720" });
+    assert.equal(result.isPhoto, true);
+    assert.equal(result.filename, "instagram_Example.jpg");
+    assert.equal(result.urls, `${nodes[1]}/tunnel?id=abc&exp=1&sig=s&sec=k&iv=i`);
+});
+
+test("upstream tunnels that are not single images are still rejected", () => {
+    const url = "https://api5.freesavevideo.online/tunnel?id=abc";
+    assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url, filename: "a.jpg" }), true);
+    assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url, filename: "a.mp4" }), false);
+    assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url: "https://cdn.example/a.jpg", filename: "a.jpg" }), false);
+});

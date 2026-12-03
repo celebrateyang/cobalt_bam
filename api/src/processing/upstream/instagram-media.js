@@ -15,6 +15,24 @@ export const getInstagramUpstreamPicker = (body) => {
     return body.picker.map(({ type, url, thumb }) => ({ type, url, ...(isMediaURL(thumb) ? { thumb } : {}) }));
 };
 
+const IMAGE_FILENAME = /\.(jpe?g|png|webp|heic|avif)$/i;
+
+// Upstreams serve single photos through their own /tunnel (photo action is
+// always proxied). Accept only that shape so videos never get relayed here.
+export const isInstagramUpstreamPhotoTunnel = (body) => {
+    if (body?.status !== "tunnel" || !isMediaURL(body.url)) return false;
+    if (typeof body.filename !== "string" || !IMAGE_FILENAME.test(body.filename)) return false;
+    return new URL(body.url).pathname === "/tunnel";
+};
+
+// Tunnel ids live on the node that answered; its reported API_URL may differ.
+export const pinInstagramTunnelToOrigin = (url, origin) => {
+    const parsed = new URL(url);
+    return new URL(parsed.pathname + parsed.search, origin).toString();
+};
+
 export const isInstagramUpstreamMedia = (body) => Boolean(
-    (body?.status === "redirect" && isMediaURL(body.url)) || getInstagramUpstreamPicker(body),
+    (body?.status === "redirect" && isMediaURL(body.url))
+    || getInstagramUpstreamPicker(body)
+    || isInstagramUpstreamPhotoTunnel(body),
 );

@@ -4,7 +4,12 @@ import { env, genericUserAgent } from "../../config.js";
 import { createStream } from "../../stream/manage.js";
 import { getCookie, updateCookie } from "../cookie/manager.js";
 import { requestInstagramUpstream } from "../upstream/instagram.js";
-import { getInstagramUpstreamPicker, isInstagramUpstreamMedia } from "../upstream/instagram-media.js";
+import {
+    getInstagramUpstreamPicker,
+    isInstagramUpstreamMedia,
+    isInstagramUpstreamPhotoTunnel,
+    pinInstagramTunnelToOrigin,
+} from "../upstream/instagram-media.js";
 import { hasUpstreams } from "../upstream/pool.js";
 
 const INSTAGRAM_DEBUG = /^(1|true|yes)$/i.test(process.env.DEBUG_INSTAGRAM || "");
@@ -179,6 +184,13 @@ export default function instagram(obj) {
             if (!payload || typeof payload !== "object") return null;
             const picker = getInstagramUpstreamPicker(payload);
             if (picker) return { picker, duration: toSecondsMaybeMs(payload.duration) };
+            if (isInstagramUpstreamPhotoTunnel(payload) && upstream.upstreamOrigin) {
+                return {
+                    url: pinInstagramTunnelToOrigin(payload.url, upstream.upstreamOrigin),
+                    filename: payload.filename,
+                    isPhoto: true,
+                };
+            }
             if (payload.status !== "redirect") return null;
             if (!payload.url) return null;
 
@@ -797,6 +809,7 @@ export default function instagram(obj) {
             const upstream = await requestUpstreamCobalt(`https://www.instagram.com/p/${id}/`);
             if (upstream?.picker) return upstream;
             if (!upstream?.url) return;
+            if (upstream.isPhoto) return { urls: upstream.url, filename: upstream.filename, isPhoto: true };
             return {
                 urls: upstream.url,
                 filename: upstream.filename || `instagram_${id}.mp4`,

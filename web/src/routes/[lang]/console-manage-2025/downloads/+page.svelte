@@ -31,6 +31,11 @@
         points_required: number | null;
         points_before: number | null;
         points_after: number | null;
+        hold?: {
+            status: "held" | "finalized" | "released" | "expired";
+            points: number;
+            protected: boolean;
+        };
         submitted_at: number | string;
         completed_at: number | string | null;
         elapsed_ms: number | null;
@@ -560,7 +565,15 @@
                             </td>
                             <td class="mono">{formatDuration(item.elapsed_ms)}</td>
                             <td>
-                                <div class="mono">{item.points_outcome === "held" ? "held (reserved)" : item.points_outcome || "-"}</div>
+                                {#if item.hold}
+                                    <div class="mono">
+                                        {item.hold.status === "held" ? "held (pending)" : item.hold.status}
+                                        {item.hold.points}{item.hold.protected ? " (protected)" : ""}
+                                    </div>
+                                    <div class="sub mono">admission: {item.points_outcome || "-"}</div>
+                                {:else}
+                                    <div class="mono">{item.points_outcome === "held" ? "held (reserved)" : item.points_outcome || "-"}</div>
+                                {/if}
                                 <div class="sub">
                                     {item.points_required ?? "-"} / {item.points_before ?? "-"} -> {item.points_after ?? "-"}
                                 </div>

@@ -19,8 +19,14 @@ and browser outcome separately:
 - `browser: expired` (`hold_expired`): no outcome arrived and the hold reached
   its TTL without a finalize or release, which usually means the page was closed
   or suspended mid-download. Expiry is only applied lazily, so this state is
-  derived when the admin list is read (`withHoldExpiryOutcome` in
+  derived when the admin list is read (`withHoldSettlement` in
   `api/src/db/download-attempts.js`) and is not stored.
+
+The admin POINTS column shows how the linked hold was settled (`finalized`,
+`released`, `expired` or still `held`), the points actually charged, and
+`protected` for new-user protection. `points_outcome` itself only records the
+state at admission (`held` for every browser-queued download), and is shown
+underneath. Attempts without a linked hold show only `points_outcome`.
 
 API logs: `[download-outcome]` records every browser outcome report, and
 `[hold-finalize]` / `[hold-release]` record hold settlement. An attempt with a

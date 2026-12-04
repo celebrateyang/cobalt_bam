@@ -263,17 +263,32 @@ export const cleanupOldDownloadAttempts = async ({ retentionDays = 2 } = {}) => 
 
 // A hold that expires is never released through the release route (expiry is
 // applied lazily on the user's next request, if ever), so it leaves no browser
-// outcome. Derive one at read time instead of writing it.
-export const withHoldExpiryOutcome = (row, now = Date.now()) => {
-    const { hold_status: status, hold_expires_at, hold_finalized_at, hold_released_at, ...attempt } = row;
-    if (!status || attempt.metadata?.browserOutcome || hold_finalized_at != null) return attempt;
+// outcome. Derive one at read time instead of writing it. Also expose how the
+// hold was settled, since points_outcome only records the state at admission.
+export const withHoldSettlement = (row, now = Date.now()) => {
+    const {
+        hold_status: status, hold_expires_at, hold_finalized_at, hold_released_at,
+        hold_points, hold_charge_policy, ...attempt
+    } = row;
+    if (!status) return attempt;
     const expiresAt = Number(hold_expires_at);
-    if (!Number.isFinite(expiresAt)) return attempt;
-    const expired = (status === "held" && expiresAt <= now)
-        || (status === "released" && hold_released_at != null && Number(hold_released_at) >= expiresAt);
-    if (!expired) return attempt;
-    return {
+    const expired = hold_finalized_at == null && Number.isFinite(expiresAt) && (
+        (status === "held" && expiresAt <= now)
+        || (status === "released" && hold_released_at != null && Number(hold_released_at) >= expiresAt)
+    );
+    const settledStatus = expired ? "expired" : status;
+    const points = Number(hold_points) || 0;
+    const result = {
         ...attempt,
+        hold: {
+            status: settledStatus,
+            points: settledStatus === "finalized" || settledStatus === "held" ? points : 0,
+            protected: hold_charge_policy === "new_user_protection",
+        },
+    };
+    if (!expired || attempt.metadata?.browserOutcome) return result;
+    return {
+        ...result,
         metadata: {
             ...(attempt.metadata || {}),
             browserOutcome: { state: "expired", source: "hold_expiry", reason: "hold_expired", reportedAt: expiresAt },
@@ -417,7 +432,9 @@ export const listDownloadAttempts = async ({
             h.status AS hold_status,
             h.expires_at AS hold_expires_at,
             h.finalized_at AS hold_finalized_at,
-            h.released_at AS hold_released_at
+            h.released_at AS hold_released_at,
+            h.points AS hold_points,
+            h.charge_policy AS hold_charge_policy
         FROM download_attempts d
         LEFT JOIN users u ON u.id = d.user_id
         LEFT JOIN user_points_holds h
@@ -432,7 +449,7 @@ export const listDownloadAttempts = async ({
 
     const now = Date.now();
     return {
-        attempts: listResult.rows.map((row) => withHoldExpiryOutcome(row, now)),
+        attempts: listResult.rows.map((row) => withHoldSettlement(row, now)),
         pagination: {
             page: safePage,
             limit: safeLimit,

@@ -5,7 +5,8 @@
     "private": true,
     "scripts": {
         "dev": "vite dev",
-        "build": "pnpm i18n:check-completeness && pnpm i18n:check-encoding && vite build",
+        "build": "pnpm i18n:check-completeness && pnpm i18n:check-encoding && vite build && pnpm verify:libav",
+        "verify:libav": "node ./scripts/verify-libav-assets.mjs",
         "preview": "vite preview",
         "indexnow:submit": "node ./scripts/submit-indexnow.mjs",
         "i18n:check-encoding": "node ./scripts/check-i18n-encoding.mjs",

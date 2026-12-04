@@ -67,6 +67,7 @@
 ### Web (Cloudflare Pages)
 - Build: `pnpm -C web build`
 - Deploy: `npx wrangler@4 pages deploy ".svelte-kit/cloudflare" --project-name "freesavevideo-online" --branch "main"`
+- After deploy: `node web/scripts/verify-libav-assets.mjs --url https://freesavevideo.online` (also run on the `*.pages.dev` preview URL). `pnpm build` already checks the build output. On 2026-12-04 a single flipped bit in a deployed LibAV `.wasm` made every browser-processed download fail with `queue.generic_error` (WebAssembly `RuntimeError` at `initializing`) until the next deploy; if the check fails, rebuild and redeploy.
 - Build-time env vars live on the Cloudflare Pages project (see `web/README.md`): `WEB_DEFAULT_API`, `WEB_CLERK_PUBLISHABLE_KEY`, `WEB_TURNSTILE_KEY`, etc.
 
 ## API surface (high level)

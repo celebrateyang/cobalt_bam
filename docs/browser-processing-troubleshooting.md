@@ -67,6 +67,27 @@ current window without saving; `--dry-run` prints it from a pod).
   succeeded / (succeeded + failed). Attempts recorded before 2026-12-04 have no
   hold link, so some appear as `unconfirmed` failures.
 
+## Corrupted LibAV assets (2026-12-04)
+
+Between about 05:25 and 07:35 UTC on 2026-12-04, every browser-processed
+download failed with `queue.generic_error`, `workerStage: initializing`,
+`errorName: RuntimeError`, on both attempts within about 1 second (Windows
+Chrome and iOS Safari). Pages deployment `a38c46f1` served
+`libav-5.5.6.1.1-remux-cli.wasm.wasm` with one byte changed (`0x23` -> `0x03`
+at offset 1049225); the glue JS was intact. The previous deployment
+(`f438f3c3`) had a similar single-bit change (`var` -> `vaR`) in the remux
+`.wasm.mjs`. The installed packages were intact and the next deployment
+replaced the file, which ended the failures. The corruption happened while
+building or uploading on the local machine; 40 repeated copies (794 MB) did not
+reproduce it, so the source of the bit flips (memory, disk or upload) is
+unconfirmed.
+
+`pnpm build` now ends with `pnpm verify:libav`, which compares every
+`_libav` file in the build output with `node_modules/@imput/*/dist` (SHA-256).
+After deploying, run `node web/scripts/verify-libav-assets.mjs --url <origin>`
+to compare the served files as well. A sudden burst of `RuntimeError` at
+`initializing` across browsers points to this check first.
+
 ## Encoder initialization
 
 The FFmpeg runner gives each phase a separate deadline:

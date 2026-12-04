@@ -54,6 +54,7 @@ import {
     recordHoldReleaseOutcome,
 } from "../db/download-attempts.js";
 import { buildHoldReleaseOutcome, normalizeBrowserDownloadOutcome } from "../core/browser-download-outcome.js";
+import { generateDownloadProblemReport, listDownloadProblemReports } from "../db/download-problem-reports.js";
 import {
     canPreviewStorageAsset,
     getAdminStorageAsset,
@@ -504,6 +505,28 @@ router.get("/admin/membership-orders", requireAdminAuth, async (req, res) => {
     } catch (error) {
         console.error("GET /user/admin/membership-orders error:", error);
         return jsonError(res, 500, "SERVER_ERROR", "Failed to load membership orders");
+    }
+});
+
+// Admin-only: daily download problem reports (new users registered 25h..1h before each run)
+router.get("/admin/download-problem-reports", requireAdminAuth, async (req, res) => {
+    try {
+        const reports = await listDownloadProblemReports({ limit: req.query?.limit });
+        res.json({ status: "success", data: { reports } });
+    } catch (error) {
+        console.error("GET /user/admin/download-problem-reports error:", error);
+        return jsonError(res, 500, "SERVER_ERROR", "Failed to load download problem reports");
+    }
+});
+
+// Admin-only: preview a report for the current window without saving it
+router.get("/admin/download-problem-reports/preview", requireAdminAuth, async (req, res) => {
+    try {
+        const report = await generateDownloadProblemReport({ save: false });
+        res.json({ status: "success", data: { report } });
+    } catch (error) {
+        console.error("GET /user/admin/download-problem-reports/preview error:", error);
+        return jsonError(res, 500, "SERVER_ERROR", "Failed to build download problem report");
     }
 });
 

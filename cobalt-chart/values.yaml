@@ -231,6 +231,17 @@ xFollowProofs:
   enabled: true
   cleanupSchedule: "15 3 * * *"
 
+downloadProblemReport:
+  enabled: true
+  # Daily at 09:00 Beijing time (01:00 UTC). Reports users registered 25h..1h
+  # before the run; must stay within the 2-day download_attempts retention.
+  schedule: "0 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  suspend: false
+
 downloadAttemptCleanup:
   enabled: true
   # Keep the operational download audit table close to its 2-day retention window.

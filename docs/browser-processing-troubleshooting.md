@@ -42,6 +42,31 @@ After that, protection continues until the user's first successful download
 unfinished protected hold at a time (re-checked under the user row lock in
 `createPointsHold` / `consumeUserPoints`).
 
+## Daily download problem report
+
+CronJob `download-problem-report` (`0 1 * * *`, 09:00 Beijing) runs
+`node src/util/download-problem-report.js` and stores one row in
+`download_problem_reports` (kept 90 days). Admin page:
+`/<lang>/console-manage-2025/download-problems` ("Preview now" builds the
+current window without saving; `--dry-run` prints it from a pod).
+
+- Cohort: users registered between 25 h and 1 h before the run. The 1-hour lag
+  lets their points holds (1-hour TTL) settle into finalized/released/expired.
+- Each attempt is classified (`classifyAttempt` in
+  `api/src/core/download-problem-report.js`) from the browser outcome, the
+  linked hold and the API error code. Invalid links, length limits,
+  cancellations and in-progress downloads are not counted as failures.
+- Categories: `download_failed` (no successful download at all and at least one
+  browser failure, expiry, unconfirmed attempt or unexpected API error — a
+  single failure is enough), `repeated_failure` (some success, but one link
+  failed 2+ times without success), `paywall` (blocked by
+  `error.api.points.insufficient`; these users wanted the result).
+- "Points still 20" is not used: protected downloads are charged 0 points, so
+  most new users who succeeded still have 20 points.
+- YouTube success rate covers all users' attempts submitted in the window:
+  succeeded / (succeeded + failed). Attempts recorded before 2026-12-04 have no
+  hold link, so some appear as `unconfirmed` failures.
+
 ## Encoder initialization
 
 The FFmpeg runner gives each phase a separate deadline:

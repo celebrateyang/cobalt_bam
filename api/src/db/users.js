@@ -6,6 +6,7 @@ import { initPromotionSubmissionsDatabase } from "./promotion-submissions.js";
 import { ensureMembershipOrdersSchema } from "./membership-orders.js";
 import { ensureRandomChatSafetySchema } from "./random-chat-safety.js";
 import { initDownloadAttemptsDatabase } from "./download-attempts.js";
+import { initDownloadProblemReportsDatabase } from "./download-problem-reports.js";
 import { initPlatformRequestsDatabase } from "./platform-requests.js";
 import { initCuriousCatDatabase } from "./curious-cat.js";
 import { nanoid } from "nanoid";
@@ -300,6 +301,7 @@ export const initUserDatabase = async () => {
     await initReferralDatabase();
     await initPromotionSubmissionsDatabase();
     await initDownloadAttemptsDatabase();
+    await initDownloadProblemReportsDatabase();
     await initCuriousCatDatabase();
     await initPlatformRequestsDatabase();
 

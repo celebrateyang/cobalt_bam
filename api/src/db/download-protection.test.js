@@ -39,7 +39,7 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
     };
     for (const name of ['initFeedbackDatabase', 'initReferralDatabase', 'initPromotionSubmissionsDatabase',
         'ensureMembershipOrdersSchema', 'ensureRandomChatSafetySchema', 'initDownloadAttemptsDatabase',
-        'initPlatformRequestsDatabase', 'initCuriousCatDatabase']) sandbox[name] = async () => {};
+        'initDownloadProblemReportsDatabase', 'initPlatformRequestsDatabase', 'initCuriousCatDatabase']) sandbox[name] = async () => {};
     const context = vm.createContext(sandbox);
     vm.runInContext(executable, context);
     const api = vm.runInContext(`({ initUserDatabase, upsertUserFromClerk, getUserByClerkId, consumeUserPoints,

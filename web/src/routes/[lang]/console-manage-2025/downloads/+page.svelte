@@ -87,6 +87,7 @@
             return;
         }
 
+        search = $page.url.searchParams.get("search") ?? search;
         await loadAttempts();
     });
 

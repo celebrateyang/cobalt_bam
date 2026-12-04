@@ -189,6 +189,13 @@ import IconFlag from "@tabler/icons-svelte/IconFlag.svelte";
                     >
                         <IconDownload />
                     </PageNavTab>
+                    <PageNavTab
+                        tabPath="/{lang}/console-manage-2025/download-problems"
+                        tabTitle="下载问题"
+                        iconColor="blue"
+                    >
+                        <IconBug />
+                    </PageNavTab>
                 </PageNavSection>
 
                 <PageNavSection sectionTitle="支持">

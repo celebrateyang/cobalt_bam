@@ -199,6 +199,27 @@ export const recordBrowserDownloadOutcome = async ({ requestId, clerkUserId, out
     return result.rowCount > 0;
 };
 
+// A released hold explains an attempt that never produced a browser outcome
+// (for example a cancelled confirmation dialog). Only the newest attempt that
+// owns the hold is annotated, and an outcome reported by the queue wins.
+export const recordHoldReleaseOutcome = async ({ userId, holdId, outcome }) => {
+    if (!isPostgresEnabled() || !userId || !holdId) return false;
+    const result = await query(`
+        UPDATE download_attempts
+        SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('browserOutcome', $3::jsonb),
+            updated_at = $4
+        WHERE id = (
+            SELECT id FROM download_attempts
+            WHERE user_id = $1 AND metadata->>'pointsHoldId' = $2
+            ORDER BY submitted_at DESC
+            LIMIT 1
+        )
+          AND NOT (COALESCE(metadata, '{}'::jsonb) ? 'browserOutcome')
+        RETURNING id;
+    `, [userId, holdId, JSON.stringify(outcome), Date.now()]);
+    return result.rowCount > 0;
+};
+
 export const getDownloadAttemptById = async (id) => {
     if (!isPostgresEnabled()) return null;
 

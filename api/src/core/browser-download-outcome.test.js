@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeBrowserDownloadOutcome } from "./browser-download-outcome.js";
+import { buildHoldReleaseOutcome, normalizeBrowserDownloadOutcome } from "./browser-download-outcome.js";
 
 const requestId = "864b97cb-748a-4e63-8f38-fb8c8dca873a";
+test("hold release reasons map to cancelled, superseded or released", () => {
+    const cancelled = buildHoldReleaseOutcome("mobile_large_download_cancelled", "Chrome", null);
+    assert.equal(cancelled.state, "cancelled");
+    assert.equal(cancelled.source, "hold_release");
+    assert.equal(cancelled.reason, "mobile_large_download_cancelled");
+    assert.equal(buildHoldReleaseOutcome("queue_removed").state, "cancelled");
+    assert.equal(buildHoldReleaseOutcome("youtube_auto_quality_original").state, "superseded");
+    const failed = buildHoldReleaseOutcome("queue_error", "Chrome", "queue.fetch.crashed");
+    assert.equal(failed.state, "released");
+    assert.equal(failed.errorCode, "queue.fetch.crashed");
+    assert.equal(buildHoldReleaseOutcome("bad reason <x>").reason, null);
+    assert.equal(buildHoldReleaseOutcome(undefined).state, "released");
+});
+
 test("rejects malformed identity and unsupported browser states", () => {
     for (const body of [null, {}, { requestId: "bad id", state: "failed" }, { requestId, state: "saved" }]) {
         assert.equal(normalizeBrowserDownloadOutcome(body, "Safari"), null);

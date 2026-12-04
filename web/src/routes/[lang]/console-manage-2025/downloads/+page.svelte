@@ -37,7 +37,9 @@
         metadata?: {
             isBrowserQueued?: boolean;
             browserOutcome?: {
-                state: "processed" | "failed";
+                state: "processed" | "failed" | "cancelled" | "released" | "superseded";
+                source?: "hold_release";
+                reason?: string | null;
                 errorCode?: string | null;
                 userAgent?: string | null;
                 diagnostic?: { workerStage?: string | null; elapsedMs?: number | null; initializationMs?: number | null; attempt?: number | null; threaded?: boolean | null; errorName?: string | null };
@@ -525,10 +527,14 @@
                                     {item.http_status ?? "-"} / {item.body_status || "-"}
                                 </div>
                                 {#if item.metadata?.browserOutcome}
-                                    <div class={`status-badge status-${item.metadata.browserOutcome.state === "failed" ? "failed" : "success"}`}
-                                        title={item.metadata.browserOutcome.userAgent || ""}>
-                                        browser: {item.metadata.browserOutcome.state}
+                                    {@const outcome = item.metadata.browserOutcome}
+                                    <div class={`status-badge status-${outcome.state === "failed" ? "failed" : outcome.state === "processed" ? "success" : "pending"}`}
+                                        title={outcome.userAgent || ""}>
+                                        browser: {outcome.state}
                                     </div>
+                                    {#if outcome.source === "hold_release" && outcome.reason}
+                                        <div class="sub mono">{outcome.reason}</div>
+                                    {/if}
                                 {:else if item.body_status === "local-processing" || item.metadata?.isBrowserQueued}
                                     <div class="sub">browser: unconfirmed</div>
                                 {/if}

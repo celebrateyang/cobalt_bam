@@ -259,6 +259,31 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         assert.equal((await query('SELECT points FROM users WHERE id = $1', [user.id])).rows[0].points, 0);
     });
 
+    await t.test('extended protection allows one unfinished download and ends after the first success', async () => {
+        const user = await signup('extended');
+        await query('UPDATE users SET points = 20 WHERE id = $1', [user.id]);
+        const hold = (queueId) => api.createPointsHold({ userId: user.id, points: 118, protectedDownload: true,
+            protectionExclusive: true, queueId, sourceUrl: `https://example.com/${queueId}`,
+            expiresAt: Date.now() + 60000 });
+        const first = await hold('ext-1');
+        assert.equal(first.chargePolicy, 'new_user_protection');
+        assert.equal(first.pointsHeld, 0);
+        // A second concurrent protected download falls back to normal pricing.
+        const second = await hold('ext-2');
+        assert.equal(second.code, 'INSUFFICIENT_POINTS');
+        // Retrying the same queue item keeps its protection.
+        assert.equal((await hold('ext-1')).chargePolicy, 'new_user_protection');
+        // A cancelled download frees the slot.
+        await api.releasePointsHold({ userId: user.id, holdId: first.holdId });
+        const retry = await hold('ext-3');
+        assert.equal(retry.chargePolicy, 'new_user_protection');
+        assert.equal((await api.finalizePointsHold({ userId: user.id, holdId: retry.holdId,
+            markDownloadSuccess: true })).charged, 0);
+        assert.equal((await hold('ext-4')).code, 'INSUFFICIENT_POINTS');
+        assert.equal(await api.consumeUserPoints(user.id, 118, { protectedDownload: true, protectionExclusive: true }), null);
+        assert.equal((await query('SELECT points FROM users WHERE id = $1', [user.id])).rows[0].points, 20);
+    });
+
     await t.test('request retries retain original admission policy and protect hold ownership', async () => {
         const user = await signup('claims');
         const args = { userId: user.id, queueId: 'claim-queue', sourceUrl: 'https://example.com/video' };

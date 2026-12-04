@@ -12,6 +12,7 @@ import { markCollectionDownloadedItems } from "$lib/api/collection-memory";
 import { isAparatMediaURL } from "$lib/api/aparat-media";
 import { saveFileToAutoSaveDirectory } from "$lib/storage/auto-save";
 import { offerReferralGift } from "$lib/state/referral-gift";
+import { ensureDownloadWakeLock } from "$lib/task-manager/download-wake-lock";
 
 import type { CobaltQueue, CobaltQueueItem, CobaltQueueItemRunning, UUID } from "$lib/types/queue";
 import type { CobaltFetchFailureDiagnostic } from "$lib/types/workers";
@@ -295,6 +296,7 @@ export function addItem(item: CobaltQueueItem) {
         return queueData;
     });
 
+    ensureDownloadWakeLock(queue);
     schedule();
 }
 

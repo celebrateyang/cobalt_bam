@@ -9,6 +9,27 @@ and browser outcome separately:
 - `browser: processed`: the queue produced the output file. This does not prove
   that the user saved it to disk.
 - `browser: failed`: the queue reported a terminal failure.
+- `browser: cancelled` / `superseded` / `released`: no queue outcome arrived, but
+  the points hold was released. The reason is shown below the badge, for example
+  `mobile_large_download_cancelled` (the user declined the mobile large-download
+  dialog) or `youtube_auto_quality_original` (re-requested in another quality).
+  A queue outcome always takes precedence over a release annotation. The hold is
+  linked through `metadata.pointsHoldId`; attempts recorded before this change
+  have no link and stay unconfirmed.
+
+API logs: `[download-outcome]` records every browser outcome report, and
+`[hold-finalize]` / `[hold-release]` record hold settlement. An attempt with a
+`held` points outcome and none of these lines usually means the page was closed,
+suspended or discarded before the queue finished (common for long downloads on
+mobile browsers). While a task is active on a mobile device the queue requests a
+screen wake lock (`web/src/lib/task-manager/download-wake-lock.ts`); this reduces,
+but cannot prevent, tab suspension.
+
+New-user download protection: the first 2 minutes after activation are free.
+After that, protection continues until the user's first successful download
+(`download_success_count > 0`), for at most 7 days, and covers only one
+unfinished protected hold at a time (re-checked under the user row lock in
+`createPointsHold` / `consumeUserPoints`).
 
 ## Encoder initialization
 

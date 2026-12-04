@@ -1,6 +1,36 @@
 const text = (value, max) => typeof value === "string" ? value.slice(0, max) : null;
 const integer = (value, max) => Number.isInteger(value) && value >= 0 && value <= max ? value : null;
 
+// Reasons sent by the web client when the user declines a confirmation step.
+const CANCELLED_RELEASE_REASONS = new Set([
+    "mobile_large_download_cancelled",
+    "youtube_storage_cancelled",
+    "queue_removed",
+    "queue_cleared",
+]);
+// The same queue item is requested again with another format.
+const SUPERSEDED_RELEASE_REASONS = new Set(["youtube_auto_quality_original"]);
+
+const releaseState = (reason) => {
+    if (!reason) return "released";
+    if (CANCELLED_RELEASE_REASONS.has(reason) || reason.endsWith("_cancelled")) return "cancelled";
+    if (SUPERSEDED_RELEASE_REASONS.has(reason)) return "superseded";
+    return "released";
+};
+
+export const buildHoldReleaseOutcome = (reason, userAgent, errorCode) => {
+    const safeReason = typeof reason === "string" && /^[a-z0-9_.:-]{1,80}$/i.test(reason)
+        ? reason : null;
+    return {
+        state: releaseState(safeReason),
+        source: "hold_release",
+        reason: safeReason,
+        errorCode: text(errorCode, 120),
+        reportedAt: Date.now(),
+        userAgent: text(userAgent, 300),
+    };
+};
+
 export const normalizeBrowserDownloadOutcome = (body, userAgent) => {
     if (!body || !["processed", "failed"].includes(body.state)
         || typeof body.requestId !== "string"

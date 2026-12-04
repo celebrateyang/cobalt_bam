@@ -11,6 +11,7 @@
     "mobile_large.body": "Perkiraan ukuran: {{ size }}. Sumber daya browser seluler, kondisi jaringan, dan batasan latar belakang dapat mengganggu unduhan. Sebaiknya unduh di komputer, lalu kirim ke ponsel dengan alat transfer file kami.",
     "mobile_large.desktop": "Gunakan komputer",
     "mobile_large.continue": "Lanjutkan di perangkat ini",
+    "mobile_large.keep_open": "Jika melanjutkan di sini, biarkan halaman ini tetap terbuka dan layar menyala sampai unduhan selesai. Berpindah aplikasi atau mengunci ponsel dapat menghentikannya.",
     "mobile_large.cancel": "Batal",
     "mobile_large.steps": "1. Salin tautan video dan buka situs ini di komputer.\n2. Unduh video di komputer.\n3. Buka Transfer File di kedua perangkat, hubungkan keduanya, lalu kirim file yang telah diunduh.",
     "mobile_large.video_link": "Tautan video",

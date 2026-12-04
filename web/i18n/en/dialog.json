@@ -11,6 +11,7 @@
     "mobile_large.body": "Estimated size: {{ size }}. Mobile browser resources, network conditions and background limits may interrupt this download. We recommend downloading on a computer, then sending the file to your phone with our file transfer tool.",
     "mobile_large.desktop": "Use a computer",
     "mobile_large.continue": "Continue on this device",
+    "mobile_large.keep_open": "If you continue here, keep this page open and the screen on until the download finishes. Switching apps or locking the phone can stop it.",
     "mobile_large.cancel": "Cancel",
     "mobile_large.steps": "1. Copy the video link and open this site on your computer.\n2. Download the video on the computer.\n3. Open File Transfer on both devices and connect them to send the downloaded file.",
     "mobile_large.video_link": "Video link",

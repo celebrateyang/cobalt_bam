@@ -47,6 +47,7 @@
             <button class="recommended" type="button" on:click={() => guide = true}>{$t("dialog.mobile_large.desktop")}</button>
         {/if}
         <button type="button" on:click={() => decide(true)}>{$t("dialog.mobile_large.continue")}</button>
+        <p class="keep-open">{$t("dialog.mobile_large.keep_open")}</p>
         <button type="button" on:click={() => decide(false)}>{$t("dialog.mobile_large.cancel")}</button>
     </div>
 </DialogContainer>
@@ -59,4 +60,5 @@
     input { width: 100%; box-sizing: border-box; }
     button { cursor: pointer; white-space: normal; }
     .recommended, a { color: var(--accent); }
+    .keep-open { font-size: 0.85rem; opacity: 0.75; }
 </style>

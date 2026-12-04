@@ -11,6 +11,7 @@
     "mobile_large.body": "Dung lượng ước tính: {{ size }}. Tài nguyên trình duyệt di động, tình trạng mạng và giới hạn chạy nền có thể làm gián đoạn tải xuống. Bạn nên tải trên máy tính rồi dùng công cụ truyền tệp của chúng tôi để gửi sang điện thoại.",
     "mobile_large.desktop": "Dùng máy tính",
     "mobile_large.continue": "Tiếp tục trên thiết bị này",
+    "mobile_large.keep_open": "Nếu tiếp tục tại đây, hãy giữ trang này mở và bật màn hình cho đến khi tải xong. Chuyển ứng dụng hoặc khóa điện thoại có thể làm gián đoạn quá trình tải.",
     "mobile_large.cancel": "Hủy",
     "mobile_large.steps": "1. Sao chép liên kết video và mở trang này trên máy tính.\n2. Tải video trên máy tính.\n3. Mở Truyền tệp trên cả hai thiết bị, kết nối chúng và gửi tệp đã tải.",
     "mobile_large.video_link": "Liên kết video",

@@ -11,6 +11,7 @@
     "mobile_large.body": "Geschätzte Größe: {{ size }}. Begrenzte Browserressourcen, Netzwerkbedingungen und Hintergrundbeschränkungen können den Download unterbrechen. Wir empfehlen den Download am Computer und anschließend die Übertragung auf das Handy mit unserer Dateiübertragung.",
     "mobile_large.desktop": "Am Computer herunterladen",
     "mobile_large.continue": "Auf diesem Gerät fortfahren",
+    "mobile_large.keep_open": "Wenn du hier fortfährst, lass diese Seite geöffnet und den Bildschirm an, bis der Download fertig ist. Ein App-Wechsel oder das Sperren des Telefons kann ihn abbrechen.",
     "mobile_large.cancel": "Abbrechen",
     "mobile_large.steps": "1. Videolink kopieren und diese Website am Computer öffnen.\n2. Video am Computer herunterladen.\n3. Dateiübertragung auf beiden Geräten öffnen, die Geräte verbinden und die heruntergeladene Datei senden.",
     "mobile_large.video_link": "Videolink",

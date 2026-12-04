@@ -1425,6 +1425,34 @@ export const failDownloadRequest = async ({
     return { ok: result.rowCount > 0 };
 };
 
+// Extended new-user protection (after the initial window) covers one
+// unfinished download at a time and ends with the first successful download.
+// Must run inside the transaction that holds the user row lock.
+const resolveExclusiveProtection = async (client, {
+    userId, queueId, successCount, now, protectedDownload, protectionExclusive,
+}) => {
+    if (!protectedDownload || !protectionExclusive) return protectedDownload;
+    let allowed = Number(successCount ?? 0) === 0;
+    if (allowed) {
+        const other = await client.query(`
+            SELECT 1 FROM user_points_holds
+            WHERE user_id = $1 AND status = 'held' AND expires_at > $2
+              AND charge_policy = 'new_user_protection'
+              AND queue_id IS DISTINCT FROM $3
+            LIMIT 1;
+        `, [userId, now, queueId]);
+        allowed = other.rowCount === 0;
+    }
+    if (!allowed && queueId) {
+        // A retry of this queue item must not inherit protection from its claim.
+        await client.query(`
+            UPDATE user_download_requests SET charge_policy = 'standard'
+            WHERE user_id = $1 AND queue_id = $2;
+        `, [userId, queueId]);
+    }
+    return allowed;
+};
+
 export const createPointsHold = async ({
     userId,
     points,
@@ -1432,7 +1460,8 @@ export const createPointsHold = async ({
     reason = null,
     sourceUrl = null,
     queueId = null,
-    protectedDownload = false,
+    protectedDownload: requestedProtection = false,
+    protectionExclusive = false,
     idempotencyOwnerToken = null,
     responseStatus = null,
     responseBody = null,
@@ -1468,6 +1497,14 @@ export const createPointsHold = async ({
             await client.query("ROLLBACK");
             return { ok: false, code: "IDEMPOTENCY_LOST" };
         }
+        const protectedDownload = await resolveExclusiveProtection(client, {
+            userId,
+            queueId,
+            successCount: userRes.rows[0]?.download_success_count,
+            now,
+            protectedDownload: requestedProtection,
+            protectionExclusive,
+        });
 
         const completeQueuedRequest = async (hold) => {
             if (!idempotencyOwnerToken) return true;
@@ -1539,6 +1576,7 @@ export const createPointsHold = async ({
                     pointsHeld: existingHold.points,
                     pointsRequired: existingHold.required_points ?? existingHold.points,
                     expiresAt: existingHold.expires_at,
+                    chargePolicy: existingHold.charge_policy ?? "standard",
                 };
             }
 
@@ -1604,6 +1642,7 @@ export const createPointsHold = async ({
                 pointsHeld: hold.points,
                 pointsRequired: hold.required_points ?? hold.points,
                 expiresAt: hold.expires_at,
+                chargePolicy: hold.charge_policy ?? charge.chargePolicy,
             };
         }
 
@@ -1663,6 +1702,7 @@ export const createPointsHold = async ({
             pointsHeld: holdPoints,
             pointsRequired: requiredPoints,
             expiresAt,
+            chargePolicy: charge.chargePolicy,
         };
     } catch (error) {
         try {
@@ -1899,7 +1939,8 @@ export const consumeUserPoints = async (
     id,
     points,
     {
-        protectedDownload = false,
+        protectedDownload: requestedProtection = false,
+        protectionExclusive = false,
         markDownloadSuccess = false,
         queueId = null,
         idempotencyOwnerToken = null,
@@ -1931,6 +1972,14 @@ export const consumeUserPoints = async (
         }
 
         const userPoints = Number(userRes.rows?.[0]?.points ?? 0);
+        const protectedDownload = await resolveExclusiveProtection(client, {
+            userId: id,
+            queueId,
+            successCount: userRes.rows?.[0]?.download_success_count,
+            now,
+            protectedDownload: requestedProtection,
+            protectionExclusive,
+        });
         const heldPoints = protectedDownload ? 0 : await getActiveHoldPoints(client, id, now);
         const available = userPoints - heldPoints;
         const { allowed, chargedPoints, chargePolicy } = calculateDownloadCharge({

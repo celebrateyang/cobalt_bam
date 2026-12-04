@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
-import { isDownloadProtected } from './download-protection.js';
+import { DOWNLOAD_PROTECTION_MODE, getDownloadProtectionMode } from './download-protection.js';
 
 // Exercise the actual download entry through early validation failures, without
 // starting Express or contacting extractors, Clerk, or the production database.
@@ -27,7 +27,7 @@ const fixture = ({ auth = true } = {}) => {
             current.download_protection_started_at ??= Date.now();
             return current;
         },
-        isDownloadProtected,
+        getDownloadProtectionMode, DOWNLOAD_PROTECTION_MODE,
         normalizeRequest: async () => { events.push('validate'); return { success: false }; },
         fail: (res, code) => { events.push(code); return code; },
         createResponse: () => ({ status: 401 }),

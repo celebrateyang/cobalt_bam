@@ -11,6 +11,7 @@
     "mobile_large.body": "Tamaño estimado: {{ size }}. Los recursos del navegador móvil, la red y los límites en segundo plano pueden interrumpir la descarga. Recomendamos descargar en un ordenador y enviar el archivo al móvil con nuestra herramienta de transferencia.",
     "mobile_large.desktop": "Usar un ordenador",
     "mobile_large.continue": "Continuar en este dispositivo",
+    "mobile_large.keep_open": "Si continúas aquí, mantén esta página abierta y la pantalla encendida hasta que termine la descarga. Cambiar de app o bloquear el teléfono puede detenerla.",
     "mobile_large.cancel": "Cancelar",
     "mobile_large.steps": "1. Copia el enlace del vídeo y abre este sitio en el ordenador.\n2. Descarga el vídeo en el ordenador.\n3. Abre Transferencia de archivos en ambos dispositivos, conéctalos y envía el archivo descargado.",
     "mobile_large.video_link": "Enlace del vídeo",

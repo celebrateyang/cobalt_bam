@@ -51,8 +51,9 @@ import {
     getDownloadAttemptById,
     listDownloadAttempts,
     recordBrowserDownloadOutcome,
+    recordHoldReleaseOutcome,
 } from "../db/download-attempts.js";
-import { normalizeBrowserDownloadOutcome } from "../core/browser-download-outcome.js";
+import { buildHoldReleaseOutcome, normalizeBrowserDownloadOutcome } from "../core/browser-download-outcome.js";
 import {
     canPreviewStorageAsset,
     getAdminStorageAsset,
@@ -1450,6 +1451,8 @@ if (!isClerkApiConfigured) {
                 const report = normalizeBrowserDownloadOutcome(req.body, req.headers["user-agent"]);
                 if (!report) return jsonError(res, 400, "INVALID_INPUT", "Invalid browser download outcome");
                 const saved = await recordBrowserDownloadOutcome({ ...report, clerkUserId: auth.userId });
+                const d = report.outcome.diagnostic;
+                console.log(`[download-outcome] request_id=${report.requestId} userId=${auth.userId} state=${report.outcome.state} error_code=${report.outcome.errorCode ?? "none"} stage=${d.workerStage ?? "none"} elapsed_ms=${d.elapsedMs ?? "none"} candidate_host=${d.candidateHost ?? "none"} http=${d.httpStatus ?? "none"} saved=${saved}`);
                 if (!saved) return jsonError(res, 404, "NOT_FOUND", "Queued download attempt not found");
                 return res.json({ status: "success" });
             } catch (error) {
@@ -2441,6 +2444,21 @@ if (!isClerkApiConfigured) {
                 });
 
                 console.log(`[hold-release] Result: request_id=${logContext.requestId ?? "none"} userId=${user.id} holdId=${holdId} ok=${result.ok} status=${result.status ?? 'none'} code=${result.code ?? 'none'}`);
+
+                if (result.ok) {
+                    // Best effort: a missing audit row must not fail the refund.
+                    recordHoldReleaseOutcome({
+                        userId: user.id,
+                        holdId,
+                        outcome: buildHoldReleaseOutcome(
+                            req.body?.reason,
+                            req.headers["user-agent"],
+                            req.body?.errorCode,
+                        ),
+                    }).catch((error) => {
+                        console.warn(`[hold-release] audit update failed holdId=${holdId}:`, error?.message ?? error);
+                    });
+                }
 
                 if (!result.ok) {
                     if (result.code === "HOLD_NOT_FOUND") {

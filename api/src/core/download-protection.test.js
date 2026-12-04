@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    DOWNLOAD_PROTECTION_DURATION_MS, isDownloadProtected,
+    DOWNLOAD_PROTECTION_DURATION_MS, DOWNLOAD_PROTECTION_MAX_MS, DOWNLOAD_PROTECTION_MODE,
+    getDownloadProtectionMode, isDownloadProtected,
     createDownloadProtectionStarter, calculateDownloadCharge,
 } from './download-protection.js';
 
@@ -13,10 +14,28 @@ test('protection includes the first action and excludes the exact expiry boundar
     assert.equal(isDownloadProtected(user, 999), false);
     assert.equal(isDownloadProtected(user, 1000), true);
     assert.equal(isDownloadProtected(user, 1000 + DOWNLOAD_PROTECTION_DURATION_MS - 1), true);
-    assert.equal(isDownloadProtected(user, 1000 + DOWNLOAD_PROTECTION_DURATION_MS), false);
+    const used = { ...user, download_success_count: 1 };
+    assert.equal(isDownloadProtected(used, 1000 + DOWNLOAD_PROTECTION_DURATION_MS - 1), true);
+    assert.equal(isDownloadProtected(used, 1000 + DOWNLOAD_PROTECTION_DURATION_MS), false);
     assert.equal(isDownloadProtected(newUser, 1000), false);
     assert.equal(isDownloadProtected({ ...user, is_disabled: true }, 1000), false);
     assert.equal(isDownloadProtected({ ...user, download_protection_eligible: false }, 1000), false);
+});
+
+test('after the window, protection lasts until the first successful download, at most 7 days', () => {
+    assert.equal(DOWNLOAD_PROTECTION_MAX_MS, 7 * 24 * 60 * 60 * 1000);
+    const user = { ...newUser, download_protection_started_at: 1000, download_success_count: 0 };
+    const afterWindow = 1000 + DOWNLOAD_PROTECTION_DURATION_MS;
+    assert.equal(getDownloadProtectionMode(user, 1000), DOWNLOAD_PROTECTION_MODE.window);
+    assert.equal(getDownloadProtectionMode(user, afterWindow), DOWNLOAD_PROTECTION_MODE.untilFirstSuccess);
+    // The incident: a cancelled and an unfinished download 19 minutes earlier.
+    assert.equal(getDownloadProtectionMode(user, 1000 + 19 * 60 * 1000), DOWNLOAD_PROTECTION_MODE.untilFirstSuccess);
+    assert.equal(getDownloadProtectionMode({ ...user, download_success_count: null }, afterWindow),
+        DOWNLOAD_PROTECTION_MODE.untilFirstSuccess);
+    assert.equal(getDownloadProtectionMode({ ...user, download_success_count: 1 }, afterWindow), null);
+    assert.equal(getDownloadProtectionMode(user, 1000 + DOWNLOAD_PROTECTION_MAX_MS - 1), DOWNLOAD_PROTECTION_MODE.untilFirstSuccess);
+    assert.equal(getDownloadProtectionMode(user, 1000 + DOWNLOAD_PROTECTION_MAX_MS), null);
+    assert.equal(getDownloadProtectionMode({ ...user, is_disabled: true }, afterWindow), null);
 });
 
 test('concurrent first actions keep one start time even when extraction subsequently fails', async () => {

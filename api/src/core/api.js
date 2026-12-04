@@ -57,12 +57,12 @@ import {
     completeMemberDownloadUsage,
     failDownloadRequest,
     startDownloadProtection,
-    isDownloadProtected,
     getUserByClerkId,
     reserveMemberDownloadUsage,
     prepareYoutubeClipMembership,
     upsertUserFromClerk,
 } from "../db/users.js";
+import { DOWNLOAD_PROTECTION_MODE, getDownloadProtectionMode } from "./download-protection.js";
 import {
     completeDownloadAttempt,
     createDownloadAttempt,
@@ -1126,13 +1126,18 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         })();
 
         let protectedDownload = false;
+        let protectionExclusive = false;
         if (pointsUser && !isWechatArticleCollectionPreview) {
             try {
                 if (req.personalAgent) pointsUser = await getUserByClerkId(clerkUserId);
                 pointsUser = await startDownloadProtection(pointsUser);
                 if (!pointsUser || pointsUser.is_disabled) return fail(res, "error.api.user.disabled");
                 // Take admission after activation so the first request is included.
-                protectedDownload = isDownloadProtected(pointsUser, Date.now());
+                const protectionMode = getDownloadProtectionMode(pointsUser, Date.now());
+                protectedDownload = protectionMode !== null;
+                // Outside the initial window only one unfinished protected
+                // download may exist; the DB re-checks under the user lock.
+                protectionExclusive = protectionMode === DOWNLOAD_PROTECTION_MODE.untilFirstSuccess;
             } catch (error) {
                 console.error("Failed to activate download protection:", error);
                 return fail(res, "error.api.points.unavailable");
@@ -1602,6 +1607,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                             sourceUrl: billingSourceUrl,
                             queueId: normalizedRequest.queueId ?? null,
                             protectedDownload,
+                            protectionExclusive,
                             idempotencyOwnerToken:
                                 downloadRequestClaim?.ownerToken ?? null,
                             responseStatus: result.status,
@@ -1645,6 +1651,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                         }
 
                         pointsOutcome = "held";
+                        if (hold.chargePolicy) protectedDownload = hold.chargePolicy === "new_user_protection";
                         pointsRequired = hold.pointsRequired ?? pointsRequired;
                         pointsHoldId = hold.holdId;
                         pointsHoldExpiresAt = hold.expiresAt;
@@ -1669,6 +1676,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                             pointsRequired,
                             {
                                 protectedDownload,
+                                protectionExclusive,
                                 markDownloadSuccess: true,
                                 queueId: normalizedRequest.queueId ?? null,
                                 idempotencyOwnerToken:
@@ -1696,6 +1704,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                         }
 
                         const chargeMeta = updated.chargeMeta ?? {};
+                        if (chargeMeta.chargePolicy) protectedDownload = chargeMeta.chargePolicy === "new_user_protection";
                         pointsOutcome = chargeMeta.chargePolicy === "new_user_protection"
                             ? "new_user_protection" : "consumed";
                         pointsBefore = chargeMeta.pointsBefore ?? pointsBefore;
@@ -1755,6 +1764,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                         isBrowserQueued: isBrowserQueuedRequest,
                         chargePolicy: protectedDownload ? "new_user_protection" : "standard",
                         queueId: normalizedRequest?.queueId ?? null,
+                        pointsHoldId,
                     },
                 },
             );

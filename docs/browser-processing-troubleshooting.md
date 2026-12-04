@@ -16,6 +16,11 @@ and browser outcome separately:
   A queue outcome always takes precedence over a release annotation. The hold is
   linked through `metadata.pointsHoldId`; attempts recorded before this change
   have no link and stay unconfirmed.
+- `browser: expired` (`hold_expired`): no outcome arrived and the hold reached
+  its TTL without a finalize or release, which usually means the page was closed
+  or suspended mid-download. Expiry is only applied lazily, so this state is
+  derived when the admin list is read (`withHoldExpiryOutcome` in
+  `api/src/db/download-attempts.js`) and is not stored.
 
 API logs: `[download-outcome]` records every browser outcome report, and
 `[hold-finalize]` / `[hold-release]` record hold settlement. An attempt with a

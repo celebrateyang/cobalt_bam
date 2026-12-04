@@ -261,6 +261,26 @@ export const cleanupOldDownloadAttempts = async ({ retentionDays = 2 } = {}) => 
     };
 };
 
+// A hold that expires is never released through the release route (expiry is
+// applied lazily on the user's next request, if ever), so it leaves no browser
+// outcome. Derive one at read time instead of writing it.
+export const withHoldExpiryOutcome = (row, now = Date.now()) => {
+    const { hold_status: status, hold_expires_at, hold_finalized_at, hold_released_at, ...attempt } = row;
+    if (!status || attempt.metadata?.browserOutcome || hold_finalized_at != null) return attempt;
+    const expiresAt = Number(hold_expires_at);
+    if (!Number.isFinite(expiresAt)) return attempt;
+    const expired = (status === "held" && expiresAt <= now)
+        || (status === "released" && hold_released_at != null && Number(hold_released_at) >= expiresAt);
+    if (!expired) return attempt;
+    return {
+        ...attempt,
+        metadata: {
+            ...(attempt.metadata || {}),
+            browserOutcome: { state: "expired", source: "hold_expiry", reason: "hold_expired", reportedAt: expiresAt },
+        },
+    };
+};
+
 export const listDownloadAttempts = async ({
     page = 1,
     limit = 20,
@@ -393,9 +413,15 @@ export const listDownloadAttempts = async ({
                 'primary_email', u.primary_email,
                 'full_name', u.full_name,
                 'avatar_url', u.avatar_url
-            ) AS user
+            ) AS user,
+            h.status AS hold_status,
+            h.expires_at AS hold_expires_at,
+            h.finalized_at AS hold_finalized_at,
+            h.released_at AS hold_released_at
         FROM download_attempts d
         LEFT JOIN users u ON u.id = d.user_id
+        LEFT JOIN user_points_holds h
+            ON h.hold_id = d.metadata->>'pointsHoldId' AND h.user_id = d.user_id
         ${whereSql}
         ORDER BY ${sortColumn} ${orderDir} NULLS LAST, d.id DESC
         LIMIT $${paramIndex}
@@ -404,8 +430,9 @@ export const listDownloadAttempts = async ({
         [...params, safeLimit, offset],
     );
 
+    const now = Date.now();
     return {
-        attempts: listResult.rows,
+        attempts: listResult.rows.map((row) => withHoldExpiryOutcome(row, now)),
         pagination: {
             page: safePage,
             limit: safeLimit,

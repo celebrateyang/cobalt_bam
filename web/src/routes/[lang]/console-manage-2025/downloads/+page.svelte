@@ -37,8 +37,8 @@
         metadata?: {
             isBrowserQueued?: boolean;
             browserOutcome?: {
-                state: "processed" | "failed" | "cancelled" | "released" | "superseded";
-                source?: "hold_release";
+                state: "processed" | "failed" | "cancelled" | "released" | "superseded" | "expired";
+                source?: "hold_release" | "hold_expiry";
                 reason?: string | null;
                 errorCode?: string | null;
                 userAgent?: string | null;
@@ -532,7 +532,7 @@
                                         title={outcome.userAgent || ""}>
                                         browser: {outcome.state}
                                     </div>
-                                    {#if outcome.source === "hold_release" && outcome.reason}
+                                    {#if (outcome.source === "hold_release" || outcome.source === "hold_expiry") && outcome.reason}
                                         <div class="sub mono">{outcome.reason}</div>
                                     {/if}
                                 {:else if item.body_status === "local-processing" || item.metadata?.isBrowserQueued}

@@ -4,6 +4,7 @@
     import { page } from "$app/stores";
     import { auth } from "$lib/api/social";
     import { currentApiURL } from "$lib/api/api-url";
+    import { copyText } from "$lib/admin/copy-text";
     import BuyMeACoffeeFeedbackSummary from "$lib/payments/BuyMeACoffeeFeedbackSummary.svelte";
 
     type OrderUser = {
@@ -32,6 +33,19 @@
     };
 
     let orders: CreditOrder[] = [];
+
+    let copiedUserIdOrderId: number | null = null;
+    let copiedUserIdTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    async function handleCopyUserId(orderId: number, userId: number | string | null | undefined) {
+        if (!(await copyText(String(userId ?? "")))) return;
+        copiedUserIdOrderId = orderId;
+        if (copiedUserIdTimeout) clearTimeout(copiedUserIdTimeout);
+        copiedUserIdTimeout = setTimeout(() => {
+            copiedUserIdOrderId = null;
+            copiedUserIdTimeout = null;
+        }, 1500);
+    }
 
     const paymentProgress = (order: CreditOrder) => {
         const data = order.provider_data || {};
@@ -511,7 +525,7 @@
                                             {o.user?.primary_email || "-"}
                                         </div>
                                         <div class="sub">
-                                            #{o.user_id} · {o.user?.full_name || "-"}
+                                            <button type="button" class="user-id-copy mono" class:copied={copiedUserIdOrderId === o.id} title="复制用户 ID" on:click={() => handleCopyUserId(o.id, o.user_id)}>{copiedUserIdOrderId === o.id ? "已复制" : `#${o.user_id}`}</button> · {o.user?.full_name || "-"}
                                         </div>
                                     </div>
                                 </div>
@@ -977,4 +991,18 @@
             justify-content: flex-start;
         }
     }
+
+    .user-id-copy {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0 0.15rem;
+        border-radius: 4px;
+        cursor: copy;
+        user-select: text;
+        -webkit-user-select: text;
+    }
+    .user-id-copy:hover { background: rgba(130, 181, 45, 0.16); }
+    .user-id-copy.copied { color: #12824b; }
 </style>

@@ -4,6 +4,7 @@
     import { page } from "$app/stores";
     import { auth } from "$lib/api/social";
     import { currentApiURL } from "$lib/api/api-url";
+    import { copyText } from "$lib/admin/copy-text";
     import BuyMeACoffeeFeedbackSummary from "$lib/payments/BuyMeACoffeeFeedbackSummary.svelte";
 
     type OrderUser = {
@@ -92,36 +93,18 @@
               ? "年会员"
               : order.plan_key;
 
-    const copyText = async (text: string) => {
-        const normalized = String(text ?? "").trim();
-        if (!normalized) return false;
+    let copiedUserIdOrderId: number | null = null;
+    let copiedUserIdTimeout: ReturnType<typeof setTimeout> | null = null;
 
-        try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(normalized);
-                return true;
-            }
-        } catch {
-            // fall back
-        }
-
-        try {
-            const textarea = document.createElement("textarea");
-            textarea.value = normalized;
-            textarea.setAttribute("readonly", "");
-            textarea.style.position = "fixed";
-            textarea.style.top = "-1000px";
-            textarea.style.left = "-1000px";
-            document.body.appendChild(textarea);
-            textarea.select();
-            textarea.setSelectionRange(0, textarea.value.length);
-            const ok = document.execCommand("copy");
-            document.body.removeChild(textarea);
-            return ok;
-        } catch {
-            return false;
-        }
-    };
+    async function handleCopyUserId(orderId: number, userId: number | string | null | undefined) {
+        if (!(await copyText(String(userId ?? "")))) return;
+        copiedUserIdOrderId = orderId;
+        if (copiedUserIdTimeout) clearTimeout(copiedUserIdTimeout);
+        copiedUserIdTimeout = setTimeout(() => {
+            copiedUserIdOrderId = null;
+            copiedUserIdTimeout = null;
+        }, 1500);
+    }
 
     async function handleCopyEmail(orderId: number, email: string | null | undefined) {
         const ok = await copyText(email ?? "");
@@ -334,7 +317,7 @@
                                 {:else}
                                     <div class="user-email mono">-</div>
                                 {/if}
-                                <div class="sub user-details" title={`#${item.user_id} · ${item.user?.full_name || "-"}`}>#{item.user_id} · {item.user?.full_name || "-"}</div>
+                                <div class="sub user-details" title={item.user?.full_name || ""}><button type="button" class="user-id-copy mono" class:copied={copiedUserIdOrderId === item.id} title="复制用户 ID" on:click={() => handleCopyUserId(item.id, item.user_id)}>{copiedUserIdOrderId === item.id ? "已复制" : `#${item.user_id}`}</button> · {item.user?.full_name || "-"}</div>
                             </td>
                             <td>{planLabel(item)}</td>
                             <td class="mono">{item.duration_days} 天</td>
@@ -415,4 +398,18 @@
     .loading, .empty { padding: calc(var(--padding) * 3); text-align: center; color: var(--subtext); }
     .error-message { padding: var(--padding); margin-bottom: var(--padding); border-radius: var(--border-radius); background: var(--red); color: var(--white); }
     @media (max-width: 800px) { .admin-container { padding: var(--padding); } input { min-width: 100%; } }
+
+    .user-id-copy {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0 0.15rem;
+        border-radius: 4px;
+        cursor: copy;
+        user-select: text;
+        -webkit-user-select: text;
+    }
+    .user-id-copy:hover { background: rgba(130, 181, 45, 0.16); }
+    .user-id-copy.copied { color: #12824b; }
 </style>

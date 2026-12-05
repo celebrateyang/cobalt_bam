@@ -4,6 +4,7 @@ import { derived, get, writable } from "svelte/store";
 import env from "$lib/env";
 import { INTERNAL_locale } from "$lib/i18n/translations";
 import { currentApiURL } from "$lib/api/api-url";
+import { identifyClarityUser } from "$lib/analytics/clarity-identity";
 import {
     chooseSignUpMode,
     emailFirstSignUpAppearance,
@@ -301,6 +302,7 @@ const syncUserToAPI = async (
                 const payload = await response.json().catch(() => null);
                 const createdAt = payload?.data?.user?.created_at;
                 trackMetaCompleteRegistration(userId, createdAt);
+                identifyClarityUser(payload);
             } else if (response?.status === 403) {
                 const payload = await response.json().catch(() => null);
                 const code = payload?.error?.code;

@@ -847,6 +847,41 @@
         recommendedValueProductKey,
     );
 
+    // credit_products_viewed must mean the packs were on screen, not just that
+    // the account page loaded them, so it waits for the grid to be visible.
+    let pendingCreditProductsView: {
+        provider: string;
+        products: Parameters<typeof trackCreditProductListViewed>[1];
+    } | null = null;
+    let creditProductsGridVisible = false;
+
+    const watchCreditProductsGrid = (node: HTMLElement) => {
+        if (typeof IntersectionObserver === "undefined") {
+            creditProductsGridVisible = true;
+            return {};
+        }
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                creditProductsGridVisible = true;
+            }
+        }, { threshold: 0.2 });
+        observer.observe(node);
+        return {
+            destroy() {
+                observer.disconnect();
+                creditProductsGridVisible = false;
+            },
+        };
+    };
+
+    $: if (creditProductsGridVisible && pendingCreditProductsView) {
+        const { provider, products } = pendingCreditProductsView;
+        pendingCreditProductsView = null;
+        if (provider === selectedPaymentProvider) {
+            trackCreditProductListViewed(provider, products);
+        }
+    }
+
     const fetchCreditProducts = async () => {
         const provider = selectedPaymentProvider;
         if (!provider) return;
@@ -884,7 +919,7 @@
                       ? NOWPAYMENTS_RECOMMENDED_PRODUCT_KEY
                       : BUYMEACOFFEE_RECOMMENDED_PRODUCT_KEY,
             );
-            trackCreditProductListViewed(provider, trackedProducts);
+            pendingCreditProductsView = { provider, products: trackedProducts };
         } catch (error) {
             if (
                 requestVersion === creditProductsRequestVersion &&
@@ -2347,22 +2382,6 @@
                             </div>
                         </div>
 
-                        {#if selectedPaymentProvider === "buymeacoffee"}
-                            <p class="subtext">{$t("auth.bmc_checkout_notice")}</p>
-                            <p class="subtext bmc-methods-note">
-                                {$t("auth.bmc_payment_methods")}
-                                <button type="button" class="link-button" on:click={() => switchToCrypto("credit")}>{$t("auth.bmc_use_crypto")}</button>
-                            </p>
-                        {/if}
-
-                        <p class="purchase-policy-notice">
-                            {#if isChinese}
-                                购买即表示你同意<a href={`/${$page.params.lang}/about/terms`}>服务条款</a>和<a href={`/${$page.params.lang}/about/refund`}>退款政策</a>。积分购买及已生效会员不退款；订阅可随时取消，并从下一计费周期停止续费。
-                            {:else}
-                                By purchasing, you agree to the <a href={`/${$page.params.lang}/about/terms`}>Terms of Service</a> and <a href={`/${$page.params.lang}/about/refund`}>Refund Policy</a>. Credit purchases and activated memberships are non-refundable. Subscriptions may be canceled for future billing.
-                            {/if}
-                        </p>
-
                         {#if !isChinese}
                             <div class="provider-switch" role="tablist">
                                 <button
@@ -2389,28 +2408,12 @@
                             </div>
                         {/if}
 
-                        {#if selectedPaymentProvider === "buymeacoffee"}
-                            <div class="bmc-seller-card">
-                                <img
-                                    src="/account/bambooyang-buymeacoffee.png"
-                                    alt="Bamboo Yang"
-                                    width="80"
-                                    height="80"
-                                />
-                                <div class="bmc-seller-copy">
-                                    <strong>Bamboo Yang</strong>
-                                    <span class="subtext">FreeSaveVideo · Buy Me a Coffee</span>
-                                    <p class="subtext">{$t("auth.bmc_payment_destination")}</p>
-                                </div>
-                            </div>
-                        {/if}
-
                         {#if creditProductsLoading}
                             <div class="subtext">{$t("auth.loading")}</div>
                         {:else if creditProductsErrorKey}
                             <div class="subtext error">{$t(creditProductsErrorKey)}</div>
                         {:else}
-                            <div class="products-grid">
+                            <div class="products-grid" use:watchCreditProductsGrid>
                                 {#each displayedCreditProducts.filter((product) => selectedPaymentProvider !== "buymeacoffee" || showMoreCreditPackages || product.points < 35000) as product (product.key)}
                                     {@const isTest = product.key.startsWith("points_test_")}
                                     {@const isBest = !isTest && product.key === bestValueProductKey}
@@ -2431,10 +2434,6 @@
                                                 <div class="subtext product-subtitle">
                                                     {formatUnitPrice(product)}
                                                 </div>
-                                                {#if selectedPaymentProvider === "buymeacoffee"}
-                                                    <p class="subtext">{$t("auth.bmc_terms")}</p>
-                                                    <p class="subtext">{$t("auth.bmc_usage_example")}</p>
-                                                {/if}
                                             </div>
                                             <div class="product-right">
                                                 {#if isTest}
@@ -2497,6 +2496,38 @@
                         {#if selectedPaymentProvider === "buymeacoffee" && creditProducts.some((product) => product.points >= 35000)}
                             <button class="button elevated" aria-expanded={showMoreCreditPackages} on:click={() => showMoreCreditPackages = !showMoreCreditPackages}>{$t(showMoreCreditPackages ? "auth.fewer_packages" : "auth.more_packages")}</button>
                         {/if}
+
+                        <div class="topup-notes">
+                            {#if selectedPaymentProvider === "buymeacoffee"}
+                                <div class="bmc-seller-card">
+                                    <img
+                                        src="/account/bambooyang-buymeacoffee.png"
+                                        alt="Bamboo Yang"
+                                        width="80"
+                                        height="80"
+                                    />
+                                    <div class="bmc-seller-copy">
+                                        <strong>Bamboo Yang</strong>
+                                        <span class="subtext">FreeSaveVideo · Buy Me a Coffee</span>
+                                        <p class="subtext">{$t("auth.bmc_payment_destination")}</p>
+                                    </div>
+                                </div>
+                                <p class="subtext">{$t("auth.bmc_checkout_notice")}</p>
+                                <p class="subtext bmc-methods-note">
+                                    {$t("auth.bmc_payment_methods")}
+                                    <button type="button" class="link-button" on:click={() => switchToCrypto("credit")}>{$t("auth.bmc_use_crypto")}</button>
+                                </p>
+                                <p class="subtext">{$t("auth.bmc_terms")}</p>
+                                <p class="subtext">{$t("auth.bmc_usage_example")}</p>
+                            {/if}
+                            <p class="purchase-policy-notice">
+                                {#if isChinese}
+                                    购买即表示你同意<a href={`/${$page.params.lang}/about/terms`}>服务条款</a>和<a href={`/${$page.params.lang}/about/refund`}>退款政策</a>。积分购买及已生效会员不退款；订阅可随时取消，并从下一计费周期停止续费。
+                                {:else}
+                                    By purchasing, you agree to the <a href={`/${$page.params.lang}/about/terms`}>Terms of Service</a> and <a href={`/${$page.params.lang}/about/refund`}>Refund Policy</a>. Credit purchases and activated memberships are non-refundable. Subscriptions may be canceled for future billing.
+                                {/if}
+                            </p>
+                        </div>
                     </section>
 
                     <section class="card membership-card" bind:this={membershipSectionEl}>
@@ -4044,6 +4075,13 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
+    }
+
+    .topup-notes {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
     }
 
     .bmc-seller-card {

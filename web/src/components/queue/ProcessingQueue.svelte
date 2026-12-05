@@ -175,12 +175,30 @@
         $queueVisible = false;
     });
 
+    // On phones the open popover covers most of the page, so a tap outside it
+    // (or Escape) must close it. Dialogs opened from the queue keep it open.
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+        if (!$queueVisible) return;
+        const target = event.target;
+        if (!(target instanceof Element) || !target.isConnected) return;
+        if (target.closest("#processing-queue, dialog")) return;
+        $queueVisible = false;
+    };
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || !$queueVisible) return;
+        if (document.querySelector("dialog[open]")) return;
+        $queueVisible = false;
+    };
+
     beforeNavigate((event) => {
         if (event.type === "leave" && (totalProgress > 0 && totalProgress < 1)) {
             event.cancel();
         }
     });
 </script>
+
+<svelte:window on:pointerdown={closeOnOutsidePointer} on:keydown={closeOnEscape} />
 
 <div
     id="processing-queue"

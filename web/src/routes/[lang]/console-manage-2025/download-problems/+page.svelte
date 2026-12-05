@@ -5,6 +5,7 @@
 
     import { currentApiURL } from "$lib/api/api-url";
     import { auth } from "$lib/api/social";
+    import { copyText } from "$lib/admin/copy-text";
 
     type Category = "download_failed" | "repeated_failure" | "paywall";
 
@@ -74,6 +75,15 @@
     let selectedKey = "";
     let category: "" | Category = "";
     let youtubeOnly = false;
+    let copiedKey = "";
+    let copiedTimer: ReturnType<typeof setTimeout> | null = null;
+
+    async function copy(key: string, text: string) {
+        if (!(await copyText(text))) return;
+        copiedKey = key;
+        if (copiedTimer) clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => (copiedKey = ""), 1500);
+    }
 
     $: lang = $page.params.lang;
     $: visibleUsers = (selected?.users ?? []).filter((user) =>
@@ -271,9 +281,16 @@
                                 {#if user.youtube}<div class="sub mono">youtube</div>{/if}
                             </td>
                             <td>
-                                {#each user.groups.slice(0, 3) as group}
+                                {#each user.groups.slice(0, 3) as group, groupIndex}
+                                    {@const copyKey = `${user.userId}:${groupIndex}`}
                                     <div class="group">
-                                        <div class="mono url" title={group.url}>{group.service || "-"} / {group.url}</div>
+                                        <div class="url-row">
+                                            <span class="mono service">{group.service || "-"} /</span>
+                                            <a class="mono url" href={group.url} target="_blank" rel="noreferrer noopener nofollow" title={group.url}>{group.url}</a>
+                                            <button type="button" class="copy-btn" class:copied={copiedKey === copyKey} title="Copy URL" on:click={() => copy(copyKey, group.url)}>
+                                                {copiedKey === copyKey ? "copied" : "copy"}
+                                            </button>
+                                        </div>
                                         <div class="sub mono">{group.attempts} attempts: {classSummary(group.classes)}</div>
                                         {#if group.errorCodes.length || group.workerStages.length}
                                             <div class="sub mono">{[...group.errorCodes, ...group.workerStages].join(" / ")}</div>
@@ -314,7 +331,12 @@
     th { font-size: 0.8rem; text-transform: uppercase; }
     .sub { margin-top: 4px; font-size: 0.8rem; color: var(--gray); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .url { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td, td * { user-select: text; -webkit-user-select: text; }
+    .url-row { display: flex; align-items: center; gap: 6px; max-width: 640px; }
+    .service { flex: none; color: var(--gray); }
+    .url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-btn { flex: none; padding: 1px 8px; font-size: 0.75rem; border-radius: 6px; cursor: copy; }
+    .copy-btn.copied { color: #12824b; border-color: #12824b; }
     .group + .group { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--input-border); }
     .badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
     .badge-download_failed { background: rgba(190, 45, 45, 0.14); color: #be2d2d; }

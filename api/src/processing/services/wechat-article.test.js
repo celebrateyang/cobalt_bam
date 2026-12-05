@@ -75,6 +75,29 @@ test("resolves a standalone MP video from cgiData without an article iframe", as
     assert.equal(result.filename, "Standalone video.mp4");
 });
 
+test("falls back to video_page_info on a video-type article without embeds", () => {
+    const html = `<script>
+        var msg_title = 'Video article'.html(false);
+        window.cgiDataNew = {
+            video_page_info: {
+                video_id: 't3224c1e8t6',
+                is_mp_video: '0' * 1,
+                mp_video_trans_info: [
+                ],
+                cover_url: 'http://puui.qpic.cn/vpic/0/t3224c1e8t6.png/0',
+            },
+            video_page_infos: [
+            ],
+        };
+    </script><div id="js_mpvedio" class="mpvideo_wrp"></div>`;
+    const article = parseWechatArticle(html);
+    assert.deepEqual(article.items, [{
+        id: "t3224c1e8t6",
+        kind: "tencent_video",
+        cover: "https://puui.qpic.cn/vpic/0/t3224c1e8t6.png/0",
+    }]);
+});
+
 test("decodes WeChat JavaScript and nested HTML escapes", () => {
     assert.equal(decodeWechatValue("a\\x26amp;amp;b"), "a&b");
     assert.equal(decodeWechatValue("\\u8d85\\u6e05"), "\u8d85\u6e05");

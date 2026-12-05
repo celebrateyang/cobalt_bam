@@ -269,6 +269,27 @@ export const parseWechatArticle = (html) => {
     }
 
     const order = parseContentOrder(html);
+
+    // Video-type articles (item_show_type 5) render their player from a
+    // single video_page_info object and have no iframe in the content.
+    if (!order.length) {
+        const pageInfoMatch = /\bvideo_page_info\s*:\s*\{/.exec(html);
+        const objectText = pageInfoMatch
+            ? extractBalanced(html, pageInfoMatch.index + pageInfoMatch[0].length - 1, "{", "}")
+            : "";
+        const id = objectText ? quotedField(objectText, "video_id") : null;
+        if (id?.startsWith("wxv_")) {
+            const video = parseNativeVideo(objectText);
+            if (video) order.push(video);
+        } else if (id) {
+            order.push({ id, kind: "tencent_video" });
+            tencentCovers.set(id, secureUrl(
+                quotedField(objectText, "cover_url_16_9")
+                || quotedField(objectText, "cover_url")
+            ));
+        }
+    }
+
     return {
         ...parseArticleMetadata(html),
         items: order.map((item) => {

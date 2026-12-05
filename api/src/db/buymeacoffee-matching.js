@@ -6,7 +6,24 @@ export const setBuyMeACoffeeReviewReason = (transactionId, reason) => query(
 
 // Persist the assignment before fulfillment. Retries resume the same order,
 // even if the provider later supplies another code or changes the email.
-export const bindBuyMeACoffeeOrder = async ({ parsed, user, manual = false, note = "", clientFactory = getClient }) => {
+// Payer email matched no account: accept the single unpaid order for the same
+// product whose owner opened Buy Me a Coffee checkout shortly before payment.
+// Any other count (none, or several people checking out) is left for review.
+const findPendingOrderFallback = async (client, parsed, windowMs) => {
+    const table = parsed.product.kind === "membership" ? "membership_orders" : "credit_orders";
+    const rows = (await client.query(`SELECT o.out_trade_no FROM ${table} o JOIN users u ON u.id=o.user_id
+        WHERE o.provider='buymeacoffee' AND o.product_key=$1 AND o.amount_fen=$2 AND o.currency=$3
+          AND o.status='CREATED' AND o.provider_transaction_id IS NULL AND COALESCE(u.is_disabled,FALSE)=FALSE
+          AND o.created_at BETWEEN $4 AND $5
+          AND (o.provider_data->>'bmc_step_checkout_opened') ~ '^[0-9]+$'
+          AND (o.provider_data->>'bmc_step_checkout_opened')::bigint <= $5
+        ORDER BY o.id LIMIT 2`,
+    [parsed.product.key, parsed.product.amountFen, parsed.product.currency, parsed.paidAt - windowMs, parsed.paidAt])).rows;
+    return rows.length === 1 ? rows[0].out_trade_no : (rows.length ? "AMBIGUOUS" : null);
+};
+
+export const bindBuyMeACoffeeOrder = async ({ parsed, user, manual = false, note = "", fallbackWindowMs = 0,
+    matchSource = "", clientFactory = getClient }) => {
     const client = await clientFactory();
     try {
         await client.query("BEGIN");
@@ -41,6 +58,16 @@ export const bindBuyMeACoffeeOrder = async ({ parsed, user, manual = false, note
         const membership = parsed.product.kind === "membership";
         const table = membership ? "membership_orders" : "credit_orders";
         let order;
+        let source = matchSource || (user ? "email_or_admin" : "legacy_code");
+        if (!user && !receipt.bound_order_code && !parsed.outTradeNo && fallbackWindowMs > 0) {
+            const code = await findPendingOrderFallback(client, parsed, fallbackWindowMs);
+            if (!code || code === "AMBIGUOUS") {
+                await client.query("ROLLBACK");
+                return { ok: false, code: code ? "EMAIL_MISMATCH_MULTIPLE_ORDERS" : "EMAIL_MISMATCH_NO_PENDING_ORDER" };
+            }
+            parsed = { ...parsed, outTradeNo: code };
+            source = "pending_order_fallback";
+        }
         if (receipt.bound_order_code || parsed.outTradeNo) {
             order = (await client.query(`SELECT * FROM ${table} WHERE out_trade_no=$1 FOR UPDATE`, [receipt.bound_order_code || parsed.outTradeNo])).rows[0];
             if (!order) { await client.query("ROLLBACK"); return { ok: false, code: "ORDER_NOT_FOUND" }; }
@@ -71,7 +98,7 @@ export const bindBuyMeACoffeeOrder = async ({ parsed, user, manual = false, note
         await client.query(`UPDATE ${table} SET provider_transaction_id=$2,
             provider_data=COALESCE(provider_data,'{}'::jsonb) || $3::jsonb WHERE id=$1`,
         [order.id, parsed.transactionId, JSON.stringify({ supporter_email: parsed.supporterEmail,
-            buymeacoffee_product_id: parsed.product.productId, fulfillment_match: user ? "email_or_admin" : "legacy_code" })]);
+            buymeacoffee_product_id: parsed.product.productId, fulfillment_match: source })]);
         await client.query(`UPDATE buymeacoffee_receipts SET bound_order_code=$2, review_reason=NULL,
             resolution_note=COALESCE(NULLIF($3,''),resolution_note)
             WHERE transaction_id=$1`, [parsed.transactionId, order.out_trade_no, note]);

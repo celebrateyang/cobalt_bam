@@ -20,6 +20,39 @@ manual fulfillments are skipped before account lookup, even if a later callback
 contains another email or code. Refunds remain visible for manual review; this
 change does not introduce automatic reversal of spent credits.
 
+## Payer email differs from the account email (2026-12-05)
+
+Trigger: on 2026-12-04 transaction `pi_3UiySSR4GZQ7vxAN0cBdTxIq` paid order 441
+(user 12263) 55 seconds after checkout was opened, using another email; it needed
+manual fulfillment. Two fallbacks now apply, in this order:
+
+1. Automatic pending-order fallback (webhook). Only when the payer email matches
+   no Clerk account (`EMAIL_ACCOUNT_NOT_FOUND` / `PAYMENT_EMAIL_MISSING`), never for
+   `EMAIL_NOT_VERIFIED`, ambiguous or disabled accounts. Inside the receipt lock,
+   it looks across all users for `CREATED` Buy Me a Coffee orders of the same
+   product, amount and currency, with no transaction, owner enabled, created within
+   `BUYMEACOFFEE_ORDER_FALLBACK_MINUTES` (default 10, max 60, `0` disables) before
+   the provider payment time, and with `bmc_step_checkout_opened` recorded no later
+   than payment. Exactly one match is fulfilled (`fulfillment_match:
+   pending_order_fallback`); otherwise the receipt waits with
+   `EMAIL_MISMATCH_MULTIPLE_ORDERS` or `EMAIL_MISMATCH_NO_PENDING_ORDER`.
+   Production history at rollout: all 25 paid orders were paid 0.5-6.0 minutes
+   after order creation (7 of 24 took over 3 minutes, so a 3-minute window would
+   have missed them); 21 of 25 had the checkout-opened step; 2 of 25 had another
+   user's same-product order within the prior hour.
+2. Self-claim. `POST /payments/{credits|memberships}/orders/:id/claim-payment`
+   with `{ "email": "..." }`, by the signed-in order owner while the order is
+   `CREATED`. It counts the attempt first (5 per order), then requires exactly one
+   receipt with that supporter email, the same product id, not refunded, not
+   manually fulfilled, not bound or paid, received no earlier than 7 days before
+   the order, and with review reason `EMAIL_ACCOUNT_NOT_FOUND`,
+   `PAYMENT_EMAIL_MISSING` or one of the two mismatch codes above. The grant
+   uses the normal fulfillment path (`fulfillment_match: self_claim`) and only
+   reports success when the order became `PAID`. The account page shows the form
+   on the "I paid" screen when the order is still pending.
+
+Both are validated with PGlite in `api/src/db/buymeacoffee-email-mismatch.test.js`.
+
 ## Manual reconciliation
 
 `POST /user/admin/buymeacoffee-receipts/:transactionId/resolve` requires the

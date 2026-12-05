@@ -86,6 +86,36 @@
         } catch { if (mounted && $clerkUser?.id === userId) failed = true; }
         finally { submitting = false; }
     };
+    let claimEmail = "";
+    let claiming = false;
+    let claimResult: "" | "success" | "not_found" | "multiple" | "too_many" | "error" = "";
+    // The payer may have typed another email at Buy Me a Coffee checkout.
+    const claimPayment = async () => {
+        if (claiming || !claimEmail.trim()) return;
+        claiming = true;
+        claimResult = "";
+        try {
+            const token = await getClerkToken();
+            if (!mounted || !token || $clerkUser?.id !== userId) return;
+            const response = await fetch(`${currentApiURL()}/payments/${kind === "membership" ? "memberships" : "credits"}/orders/${orderId}/claim-payment`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ email: claimEmail.trim() }),
+                signal: AbortSignal.timeout(20000),
+            });
+            const result = await response.json().catch(() => null);
+            if (!mounted || $clerkUser?.id !== userId) return;
+            const code = result?.error?.code;
+            if (response.ok && result?.status === "success") {
+                claimResult = "success";
+                await recheck();
+            } else if (code === "MULTIPLE_PAYMENTS") claimResult = "multiple";
+            else if (code === "TOO_MANY_ATTEMPTS") claimResult = "too_many";
+            else if (code === "PAYMENT_NOT_FOUND" || code === "INVALID_EMAIL") claimResult = "not_found";
+            else claimResult = "error";
+        } catch { if (mounted) claimResult = "error"; }
+        finally { if (mounted) claiming = false; }
+    };
     // Save the selected issue first so switching providers does not discard the feedback.
     const useCrypto = async () => {
         if (!done && selectedReason && !statusError) await submit();
@@ -122,6 +152,15 @@
                 <div class="paid-status" aria-live="polite">
                     {#if checking}<p>{$t("auth.loading")}</p>
                     {:else if checkedPending}<p>{$t("auth.bmc_feedback_paid_help")}</p>
+                        <form class="claim" on:submit|preventDefault={claimPayment}>
+                            <strong>{$t("auth.bmc_claim_title")}</strong>
+                            <p>{$t("auth.bmc_claim_hint")}</p>
+                            <label><span>{$t("auth.bmc_claim_label")}</span>
+                                <input type="email" autocomplete="email" maxlength="254" required bind:value={claimEmail} disabled={claiming || claimResult === "success"} /></label>
+                            <button type="submit" class="primary" disabled={claiming || !claimEmail.trim() || claimResult === "success" || claimResult === "too_many"}>{$t(claiming ? "auth.loading" : "auth.bmc_claim_submit")}</button>
+                            {#if claimResult === "success"}<p role="status">{$t("auth.bmc_claim_success")}</p>
+                            {:else if claimResult}<p role="alert">{$t(`auth.bmc_claim_${claimResult}`)}</p>{/if}
+                        </form>
                     {:else if !statusError}<button type="button" on:click={checkPaid}>{$t("auth.check_status")}</button>{/if}
                 </div>
                 <a href={supportUrl}>{$t(kind === "membership" ? "auth.bmc_member_help" : "auth.bmc_help")}</a>
@@ -192,7 +231,10 @@
     .continue { text-align: center; }
     .status-message { padding: 12px; border-radius: 10px; background: var(--surface-1); display: grid; gap: 10px; }
     .alternative { padding: 12px; border-radius: 10px; background: var(--surface-1); display: grid; gap: 10px; }
-    .paid-status { min-height: 2.8em; }
+    .paid-status { min-height: 2.8em; display: grid; gap: 12px; }
+    .claim { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: var(--surface-1); }
+    .claim label { display: grid; gap: 4px; }
+    .claim input { box-sizing: border-box; width: 100%; padding: 10px; font: inherit; color: var(--text); background: var(--button); border: 1px solid var(--surface-2); border-radius: 8px; }
     details { font-size: .85rem; }
     summary { cursor: pointer; }
     details p, textarea { margin-top: 10px; }

@@ -113,6 +113,35 @@ test("parallel fallback finishes when all nodes time out", async (t) => {
     assert.ok(getUpstreamNodes().every((node) => node.inFlight === 0));
 });
 
+test("a post that times out on every node reports a timeout and leaves circuits closed", async (t) => {
+    setup(t);
+    const previous = env.upstreamCircuitFailures;
+    t.after(() => { env.upstreamCircuitFailures = previous; });
+    env.upstreamCircuitFailures = 1;
+    globalThis.fetch = async (url, { signal }) => new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+    const outcome = {};
+    assert.equal(await requestInstagramUpstream({ payload, timeoutMs: 10, outcome }), null);
+    assert.equal(outcome.timedOut, true);
+    for (const node of getUpstreamNodes()) {
+        assert.equal(node.consecutiveFailures, 0);
+        assert.equal(node.circuitOpenUntil, 0);
+    }
+});
+
+test("a business error on some nodes is not reported as a timeout", async (t) => {
+    const nodes = setup(t);
+    globalThis.fetch = async (url, { signal }) => new URL(url).origin === nodes[0]
+        ? Response.json({ status: "error", error: { code: "error.api.fetch.empty" } }, { status: 400 })
+        : new Promise((resolve, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        });
+    const outcome = {};
+    assert.equal(await requestInstagramUpstream({ payload, timeoutMs: 10, outcome }), null);
+    assert.equal(outcome.timedOut, false);
+});
+
 test("circuit-open nodes are skipped and an empty eligible pool returns null", async (t) => {
     const nodes = setup(t);
     getUpstreamNodes().find((node) => node.origin === nodes[0]).circuitOpenUntil = Date.now() + 60000;

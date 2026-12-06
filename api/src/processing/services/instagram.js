@@ -107,6 +107,31 @@ const postQuery = {
     friendlyName: 'PolarisPostRootQuery',
 };
 
+// A logged-out session cookie makes Instagram redirect document requests in a
+// loop. Following it costs ~6 s per request until undici gives up, which pushed
+// cookie fallbacks past the main API's upstream timeout. Detect the redirect
+// without following it and skip that cookie for a while.
+const COOKIE_BENCH_MS = 15 * 60 * 1000;
+const benchedCookies = new Map();
+
+export const isCookieBenched = (cookie, now = Date.now()) => {
+    if (!cookie) return false;
+    const key = String(cookie);
+    const until = benchedCookies.get(key);
+    if (!until) return false;
+    if (until > now) return true;
+    benchedCookies.delete(key);
+    return false;
+};
+
+export const benchCookie = (cookie, now = Date.now()) => {
+    if (cookie) benchedCookies.set(String(cookie), now + COOKIE_BENCH_MS);
+};
+
+export const resetBenchedCookies = () => benchedCookies.clear();
+
+const isRedirectStatus = (status) => status >= 300 && status < 400;
+
 const cachedDtsg = {
     value: '',
     expiry: 0
@@ -155,6 +180,7 @@ export default function instagram(obj) {
         console.error(`[instagram:${trace}] upstream`, ...args);
     };
 
+    let upstreamTimedOut = false;
     const requestUpstreamCobalt = async (postUrl) => {
         const timeoutMs =
             typeof env.upstreamTimeoutMs === "number" &&
@@ -165,12 +191,15 @@ export default function instagram(obj) {
 
         try {
             const start = Date.now();
+            const outcome = {};
             const upstream = await requestInstagramUpstream({
                 payload: { url: String(postUrl) },
                 service: "instagram",
                 timeoutMs,
                 acceptResponse: ({ body }) => isInstagramUpstreamMedia(body),
+                outcome,
             });
+            if (!upstream && outcome.timedOut) upstreamTimedOut = true;
             const payload = upstream?.body;
             logUpstream(
                 "<- response",
@@ -236,6 +265,24 @@ export default function instagram(obj) {
         }
     };
 
+    // Cookie document requests do not follow redirects: a signed-in session
+    // gets 200, so any redirect means the session is no longer valid.
+    const fetchCookieDocument = async (label, url, options, cookie) => {
+        const res = await fetchLogged(label, url, { ...options, redirect: "manual" });
+        if (!isRedirectStatus(res.status)) return res;
+
+        await res.body?.cancel().catch(() => {});
+        benchCookie(cookie);
+        console.warn(
+            `[instagram:${trace}] cookie session redirected`,
+            `status=${res.status}`,
+            `location=${urlForLog(res.headers.get("location") || "")}`,
+            `cookie_idx=${cookie?.meta?.idx ?? "n/a"}`,
+            `benched_ms=${COOKIE_BENCH_MS}`
+        );
+        throw new Error(`instagram cookie session redirected (${res.status})`);
+    };
+
     async function findDtsgId(cookie) {
         try {
             if (cachedDtsg.expiry > Date.now()) return cachedDtsg.value;
@@ -292,13 +339,17 @@ export default function instagram(obj) {
         }
 
         const label = cookie ? "post page media_id cookie" : "post page media_id anon";
-        const res = await fetchLogged(label, `https://www.instagram.com/p/${id}/`, {
+        const options = {
             headers: {
                 ...embedHeaders,
                 ...(cookie ? { cookie } : {}),
             },
             dispatcher,
-        }).catch(() => null);
+        };
+        const url = `https://www.instagram.com/p/${id}/`;
+        const res = await (cookie
+            ? fetchCookieDocument(label, url, options, cookie)
+            : fetchLogged(label, url, options)).catch(() => null);
 
         const html = await res?.text().catch(() => null);
         const mediaId = html?.match(/"media_id"\s*:\s*"(\d+)"/)?.[1];
@@ -339,7 +390,7 @@ export default function instagram(obj) {
 
         // Fallback: parse media_id from the post page HTML (oembed often returns 403/404).
         let mediaId = await getPostPageMediaId(id);
-        if (!mediaId && cookie) mediaId = await getPostPageMediaId(id, cookie);
+        if (!mediaId && cookie && !isCookieBenched(cookie)) mediaId = await getPostPageMediaId(id, cookie);
 
         if (mediaId) mediaIdCache.set(id, mediaId);
         return mediaId;
@@ -373,13 +424,17 @@ export default function instagram(obj) {
 
     async function requestHTML(id, cookie) {
         const label = cookie ? "embed html cookie" : "embed html anon";
-        const res = await fetchLogged(label, `https://www.instagram.com/p/${id}/embed/captioned/`, {
+        const url = `https://www.instagram.com/p/${id}/embed/captioned/`;
+        const options = {
             headers: {
                 ...embedHeaders,
                 cookie
             },
             dispatcher
-        }).catch(() => null);
+        };
+        const res = await (cookie
+            ? fetchCookieDocument(label, url, options, cookie)
+            : fetchLogged(label, url, options)).catch(() => null);
 
         const data = await res?.text().catch(() => null);
 
@@ -418,13 +473,17 @@ export default function instagram(obj) {
 
     async function getGQLParams(id, cookie) {
         const label = cookie ? "post page cookie" : "post page anon";
-        const req = await fetchLogged(label, `https://www.instagram.com/p/${id}/`, {
+        const url = `https://www.instagram.com/p/${id}/`;
+        const options = {
             headers: {
                 ...embedHeaders,
                 cookie
             },
             dispatcher
-        });
+        };
+        const req = cookie
+            ? await fetchCookieDocument(label, url, options, cookie)
+            : await fetchLogged(label, url, options);
 
         const html = await req.text();
         log("post page html", `len=${html?.length || 0}`);
@@ -824,14 +883,17 @@ export default function instagram(obj) {
             `dispatcher=${dispatcher ? "yes" : "no"}`
         );
         try {
-            const cookie = getCookie('instagram');
+            const storedCookie = getCookie('instagram');
+            // Re-checked before each fallback: a redirect mid-request benches it.
+            const sessionCookie = () => (isCookieBenched(storedCookie) ? null : storedCookie);
+            const cookie = sessionCookie();
 
             const bearer = getCookie('instagram_bearer');
             const token = bearer?.values()?.token;
 
             log(
                 "auth",
-                `cookie=${cookie ? "yes" : "no"}`,
+                `cookie=${cookie ? "yes" : storedCookie ? "benched" : "no"}`,
                 `cookie_idx=${cookie?.meta?.idx ?? "n/a"}`,
                 `bearer=${token ? "yes" : "no"}`,
                 `bearer_idx=${bearer?.meta?.idx ?? "n/a"}`,
@@ -849,8 +911,8 @@ export default function instagram(obj) {
                 const upstream = await tryUpstream();
                 if (upstream) return upstream;
             }
-            if (!hasData(data) && cookie) {
-                const gqlCookie = await requestGQL(id, cookie).catch(() => null);
+            if (!hasData(data) && sessionCookie()) {
+                const gqlCookie = await requestGQL(id, sessionCookie()).catch(() => null);
                 if (isUnavailableFromGql(gqlCookie?.gql_data)) gqlUnavailable = true;
                 data = gqlCookie ?? data;
             }
@@ -860,7 +922,7 @@ export default function instagram(obj) {
                 // get media_id for mobile api, three methods
                 let media_id = await getMediaId(id);
                 if (!media_id && token) media_id = await getMediaId(id, { token });
-                if (!media_id && cookie) media_id = await getMediaId(id, { cookie });
+                if (!media_id && sessionCookie()) media_id = await getMediaId(id, { cookie: sessionCookie() });
                 log("media_id", media_id ? "found" : "missing");
 
                 // mobile api (bearer)
@@ -868,12 +930,12 @@ export default function instagram(obj) {
 
                 // mobile api (no cookie, cookie)
                 if (media_id && !hasData(data)) data = await requestMobileApi(media_id);
-                if (media_id && cookie && !hasData(data)) data = await requestMobileApi(media_id, { cookie });
+                if (media_id && sessionCookie() && !hasData(data)) data = await requestMobileApi(media_id, { cookie: sessionCookie() });
             }
 
             // html embed last (no cookie, cookie)
             if (!hasData(data)) data = await requestHTML(id);
-            if (!hasData(data) && cookie) data = await requestHTML(id, cookie);
+            if (!hasData(data) && sessionCookie()) data = await requestHTML(id, sessionCookie());
         } catch {}
 
         if (!hasData(data)) {
@@ -894,6 +956,11 @@ export default function instagram(obj) {
             const ctx = await getErrorContext(id);
             if (gqlUnavailable && ctx?.error === "fetch.empty") {
                 return { error: "content.post.unavailable" };
+            }
+            // Every upstream timed out: the post may well exist, so ask the
+            // user to retry rather than claim there is nothing to download.
+            if (upstreamTimedOut && ctx?.error === "fetch.empty") {
+                return { error: "upstream.timeout" };
             }
             return ctx;
         }

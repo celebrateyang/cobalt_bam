@@ -123,6 +123,8 @@ const setupMain = async (cookiePath) => {
 
         if (!intervalId) {
             intervalId = setInterval(() => writeChanges(cookiePath), WRITE_INTERVAL);
+            // The HTTP server keeps the process alive; this timer should not.
+            intervalId.unref?.();
         }
 
         cluster.broadcast({ cookies });

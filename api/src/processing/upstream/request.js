@@ -326,6 +326,10 @@ export const requestUpstream = async ({
     acceptResponse,
     requireStatus = true,
     returnFailureResponse = false,
+    // When false, a headers/body timeout does not count toward the node's
+    // circuit breaker. Used where a slow answer reflects the request itself
+    // (one slow post) rather than an unhealthy node.
+    timeoutCountsAsFailure = true,
     signal,
 } = {}) => {
     const traceId = String(payload?.traceId || randomUUID()).slice(0, 128);
@@ -539,7 +543,9 @@ export const requestUpstream = async ({
                 const failure = classifyFetchError(error, phase);
                 const retryable = failure.retryable || isInstagram;
                 const reason = failure.reason;
-                markUpstreamFailure(node, reason);
+                const isTimeout = failure.code === "upstream.timeout" || failure.code === "upstream.incomplete";
+                const countFailure = timeoutCountsAsFailure || !isTimeout;
+                if (countFailure) markUpstreamFailure(node, reason);
                 if (returnFailureResponse || !lastErrorResult) {
                     lastErrorResult = createFailureResponse({
                         code: failure.code,
@@ -549,7 +555,7 @@ export const requestUpstream = async ({
                     });
                 }
                 console.warn(
-                    `[UPSTREAM FAILOVER] trace_id=${traceId} event=${failure.code} phase=${phase} service=${service} upstream=${node.origin} region=${node.region} reason=${reason} total_ms=${elapsedMs} retryable=${retryable}`,
+                    `[UPSTREAM FAILOVER] trace_id=${traceId} event=${failure.code} phase=${phase} service=${service} upstream=${node.origin} region=${node.region} reason=${reason} total_ms=${elapsedMs} retryable=${retryable} circuit=${countFailure ? "counted" : "skipped"}`,
                 );
                 if (!retryable) {
                     return lastErrorResult?.upstreamFailure ? lastErrorResult : null;

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { env } from "../../config.js";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { refreshUpstreamPool } from "../upstream/pool.js";
+import { loadFromFile } from "../cookie/manager.js";
 
 const setup = async (t, upstream = false) => {
     const keys = ["apiURL", "upstreamURLs", "upstreamGlobalURLs", "upstreamCnURLs"];
@@ -89,4 +93,59 @@ test("all upstream failures retain local fallback without querying the pool twic
     assert.ok((await instagram({ postId: "example" })).error);
     assert.equal(upstreamCalls, 1);
     assert.ok(localFallbackCalls > 0);
+});
+
+test("a redirecting session cookie is detected without following it and then skipped", async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "ig-cookie-"));
+    const cookiePath = join(dir, "cookies.json");
+    await writeFile(cookiePath, JSON.stringify({
+        instagram: ["sessionid=expired-session-value-0000000000; csrftoken=abcdefghijklmnopqrstuvwxyz012345"],
+    }));
+    await loadFromFile(cookiePath);
+    t.after(async () => {
+        await writeFile(cookiePath, "{}");
+        await loadFromFile(cookiePath);
+    });
+
+    await setup(t, true);
+    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = [];
+    refreshUpstreamPool();
+    const module = await import(`./instagram.js?test=bench-${Date.now()}`);
+    module.resetBenchedCookies();
+
+    const cookieDocuments = [];
+    globalThis.fetch = async (url, options = {}) => {
+        const parsed = new URL(url);
+        const withCookie = /sessionid=/.test(String(options.headers?.cookie || ""));
+        if (withCookie && !parsed.pathname.startsWith("/graphql") && !parsed.pathname.startsWith("/api/")) {
+            cookieDocuments.push({ path: parsed.pathname, redirect: options.redirect });
+            return new Response(null, { status: 302, headers: { location: "https://www.instagram.com/accounts/login/" } });
+        }
+        if (parsed.pathname === "/graphql/query") return Response.json({ data: null }, { status: 401 });
+        if (parsed.pathname.startsWith("/api/")) return Response.json({}, { status: 401 });
+        return new Response("<html></html>");
+    };
+
+    const result = await module.default({ postId: "example" });
+    assert.ok(result.error);
+    // Only the first cookie document request is made, and it is not followed.
+    assert.deepEqual(cookieDocuments, [{ path: "/p/example/", redirect: "manual" }]);
+});
+
+test("main API reports a retryable timeout when every upstream times out", async (t) => {
+    const instagram = await setup(t);
+    const previousTimeout = env.upstreamTimeoutMs;
+    t.after(() => { env.upstreamTimeoutMs = previousTimeout; });
+    env.upstreamTimeoutMs = 20;
+    globalThis.fetch = async (url, { signal } = {}) => {
+        const parsed = new URL(url);
+        if (parsed.hostname === "api7.example.com") {
+            return new Promise((resolve, reject) => {
+                signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+            });
+        }
+        if (parsed.pathname === "/graphql/query") return Response.json({ data: null });
+        return new Response("");
+    };
+    assert.deepEqual(await instagram({ postId: "example" }), { error: "upstream.timeout" });
 });

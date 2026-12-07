@@ -130,6 +130,16 @@ const h264Video = {
     vcodec: "avc1.640028", acodec: "none", url: mediaUrl("137"),
 };
 
+
+test("reports a broadcast that is still being processed as live instead of a fetch failure", () => {
+    const audio = dubbedAudio("140", "en", 10);
+    const live = { ...h264Video, url: `${mediaUrl('137')}&source=yt_live_broadcast&live=1` };
+    const processing = buildYoutubeResult({ info: { live_status: "post_live", formats: [live, audio] }, o: { id: "video-id" }, targetQuality: 1080 });
+    assert.equal(processing.error, "content.video.live");
+    const replay = buildYoutubeResult({ info: { live_status: "post_live", duration: 60, formats: [h264Video, audio] }, o: { id: "video-id" }, targetQuality: 1080 });
+    assert.equal(replay.error, undefined);
+});
+
 test("excludes unknown-length live media URLs while allowing ordinary replay formats", () => {
     const live = { ...h264Video, url: `${mediaUrl('137')}&source=yt_live_broadcast&live=1` };
     const audio = dubbedAudio("140", "en", 10);

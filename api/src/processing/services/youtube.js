@@ -914,6 +914,11 @@ export const buildYoutubeResult = ({
     if (info.is_live === true || info.live_status === "is_live" || info.live_status === "is_upcoming") {
         return { error: "content.video.live" };
     }
+    // Right after a broadcast ends YouTube still processes the replay and serves only
+    // live media URLs, which are excluded below. Report that as live, not as a fetch failure.
+    const noMatchingFormat = () => info.live_status === "post_live"
+        ? { error: "content.video.live" }
+        : { error: "youtube.no_matching_format" };
     const duration = parseNumber(info.duration);
     if (o.youtubeFull360) {
         if (!Number.isFinite(duration) || duration <= env.durationLimit || o.isAudioOnly || o.isAudioMuted
@@ -1051,7 +1056,7 @@ export const buildYoutubeResult = ({
     if (o.isAudioOnly) {
         const selected = audioCandidates[0] || audioFallbackCandidates[0];
         if (!selected) {
-            return { error: "youtube.no_matching_format" };
+            return noMatchingFormat();
         }
 
         const audioExt = selected.ext || "m4a";
@@ -1081,7 +1086,7 @@ export const buildYoutubeResult = ({
     if (o.isAudioMuted) {
         const selected = mergeVideoCandidates[0] || directCandidates[0];
         if (!selected) {
-            return { error: "youtube.no_matching_format" };
+            return noMatchingFormat();
         }
 
         return {
@@ -1175,7 +1180,7 @@ export const buildYoutubeResult = ({
         }
 
         console.log("======> [youtube] no acceptable direct or merge candidate selected");
-        return { error: "youtube.no_matching_format" };
+        return noMatchingFormat();
     }
 
     return {

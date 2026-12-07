@@ -13,6 +13,7 @@ import { isAparatMediaURL } from "$lib/api/aparat-media";
 import { saveFileToAutoSaveDirectory } from "$lib/storage/auto-save";
 import { offerReferralGift } from "$lib/state/referral-gift";
 import { ensureDownloadWakeLock } from "$lib/task-manager/download-wake-lock";
+import { claimExpiredTunnelRetry } from "$lib/task-manager/auto-retry";
 
 import type { CobaltQueue, CobaltQueueItem, CobaltQueueItemRunning, UUID } from "$lib/types/queue";
 import type { CobaltFetchFailureDiagnostic } from "$lib/types/workers";
@@ -375,6 +376,16 @@ export function itemError(
             pendingPointsReleases.delete(id);
         }
     });
+    if (claimExpiredTunnelRetry(id, failed, error, failureDiagnostic)) {
+        console.log(`[queue] itemError: tunnel expired, requesting fresh tunnels id=${id}`);
+        // Imported lazily: the retry path reaches saving-handler, which imports this module.
+        void import("$lib/task-manager/retry-queue-item")
+            .then(({ retryQueueItem }) => {
+                const current = get(queue)[id];
+                if (current?.state === "error") return retryQueueItem(id, current);
+            })
+            .catch((retryError) => console.error("[queue] automatic tunnel retry failed:", retryError));
+    }
 }
 
 export function itemDone(id: UUID, file: File) {

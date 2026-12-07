@@ -1,26 +1,19 @@
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
     import { page } from "$app/stores";
-    import { formatFileSize, uuid } from "$lib/util";
+    import { formatFileSize } from "$lib/util";
     import { saveQueueFile } from "$lib/task-manager/save-file";
     import SubtitleDownload from "$components/save/SubtitleDownload.svelte";
     import SupportLink from "$components/save/SupportLink.svelte";
     import { getProgress } from "$lib/task-manager/queue";
-    import { savingHandler } from "$lib/api/saving-handler";
 
-    import {
-        removeItem,
-        waitForPointsRelease,
-        waitForQueueItemTerminal,
-    } from "$lib/state/task-manager/queue";
-    import {
-        retrySchedulerBusy,
-        scheduleQueueRetry,
-    } from "$lib/task-manager/retry-scheduler";
+    import { removeItem } from "$lib/state/task-manager/queue";
+    import { retrySchedulerBusy } from "$lib/task-manager/retry-scheduler";
+    import { retryQueueItem } from "$lib/task-manager/retry-queue-item";
     import { queueVisible } from "$lib/state/queue-visibility";
     import { currentTasks } from "$lib/state/task-manager/current-tasks";
     import { hasFetchResumeStateForTask } from "$lib/state/task-manager/fetch-resume";
-    import { buildQueueRetryRequest, buildOriginalAudioRetryRequest, canRetryOriginalAudio } from "$lib/task-manager/retry-request";
+    import { canRetryOriginalAudio } from "$lib/task-manager/retry-request";
 
     import type { CobaltQueueItem, UUID } from "$lib/types/queue";
     import type { CobaltCurrentTasks } from "$lib/types/task-manager";
@@ -82,32 +75,12 @@
     $: browserHandoffUrl = getWechatBrowserHandoffUrl(info);
 
     const retry = async (info: CobaltQueueItem, originalAudio = false) => {
-        const originalRequest = info.originalRequest;
-        if (info.canRetry && originalRequest) {
-            retrying = true;
-            try {
-                await scheduleQueueRetry(id, async () => {
-                    // Avoid racing a previous attempt's asynchronous hold release.
-                    const pointsReleased = await waitForPointsRelease(id);
-                    if (!pointsReleased) return null;
-                    const response = await savingHandler({
-                        request: originalAudio ? buildOriginalAudioRetryRequest(originalRequest, uuid()) : buildQueueRetryRequest(
-                            originalRequest,
-                            id,
-                            info.points?.status,
-                        ),
-                        oldTaskId: id,
-                        skipPoints: !originalAudio,
-                        queueMeta: { filenamePrefix: info.filenamePrefix },
-                    });
-                    if (response?.status !== "error") {
-                        await waitForQueueItemTerminal(id);
-                    }
-                    return response;
-                });
-            } finally {
-                retrying = false;
-            }
+        if (!info.canRetry || !info.originalRequest) return;
+        retrying = true;
+        try {
+            await retryQueueItem(id, info, originalAudio);
+        } finally {
+            retrying = false;
         }
     };
 

@@ -4,6 +4,11 @@ import { resolveByteRange } from "./byte-range.js";
 import { Readable } from "node:stream";
 import { closeRequest, getHeaders, pipe } from "./shared.js";
 import { tunnelDebugLog, tunnelDebugWarn } from "./debug-log.js";
+import {
+    getYoutubeMediaInfo,
+    invalidateYoutubeMediaInfo,
+    setYoutubeMediaInfo,
+} from "./youtube-media-info-cache.js";
 import { handleHlsPlaylist, isHlsResponse, probeInternalHLSTunnel } from "./internal-hls.js";
 import {
     classifyBilibiliStreamRoute,
@@ -318,10 +323,20 @@ async function handleChunkedStream(streamInfo, res) {
         let responseStatus = 0;
         let responseContentType = null;
         let size = 0n;
-        tunnelDebugLog(`[handleYoutubeStream] Starting HEAD request with ${attempts} attempts`);
-        tunnelDebugLog(`======> [handleYoutubeStream] Using authenticated headers for HEAD request`);
+        const mediaInfoKey = streamInfo.service === "youtube" ? streamInfo.url : null;
+        const cachedInfo = mediaInfoKey ? getYoutubeMediaInfo(mediaInfoKey) : null;
+        if (cachedInfo) {
+            streamInfo.url = cachedInfo.finalUrl;
+            responseStatus = 200;
+            responseContentType = cachedInfo.contentType;
+            size = cachedInfo.size;
+            tunnelDebugLog(`[handleYoutubeStream] Reusing cached media info: size=${size}`);
+        } else {
+            tunnelDebugLog(`[handleYoutubeStream] Starting HEAD request with ${attempts} attempts`);
+            tunnelDebugLog(`======> [handleYoutubeStream] Using authenticated headers for HEAD request`);
+        }
 
-        while (attempts--) {
+        while (!cachedInfo && attempts--) {
             const headers = getHeaders('youtube');
             tunnelDebugLog(`======> [handleYoutubeStream] HEAD request headers prepared with auth: ${!!headers.Cookie}`);
 
@@ -455,6 +470,9 @@ async function handleChunkedStream(streamInfo, res) {
             // console.log(`[handleYoutubeStream] Invalid response - status: ${responseStatus}, size: ${size}, calling cleanup`);
             return cleanup(status);
         }
+        if (mediaInfoKey && !cachedInfo) {
+            setYoutubeMediaInfo(mediaInfoKey, { finalUrl: streamInfo.url, size, contentType: responseContentType });
+        }
 
         // console.log(`[handleYoutubeStream] Creating generator for size: ${size}`);
         const requestedRange = streamInfo.headers instanceof Map
@@ -494,6 +512,10 @@ async function handleChunkedStream(streamInfo, res) {
 
         // console.log(`[handleYoutubeStream] Starting pipe operation`);
         pipe(stream, res, (error) => {
+            // A failed or refreshed stream must probe again on the next request.
+            if (mediaInfoKey && (error || streamInfo.url !== getYoutubeMediaInfo(mediaInfoKey)?.finalUrl)) {
+                invalidateYoutubeMediaInfo(mediaInfoKey);
+            }
             if (error) {
                 return cleanup(error, 502);
             }
@@ -502,6 +524,7 @@ async function handleChunkedStream(streamInfo, res) {
         });
     } catch (error) {
         // console.log(`[handleYoutubeStream] Error occurred: ${error}`);
+        if (mediaInfoKey) invalidateYoutubeMediaInfo(mediaInfoKey);
         cleanup(error, 502);
     }
 }

@@ -7,6 +7,7 @@ import express from 'express';
 import { setupTunnelHandler } from '../core/itunnel.js';
 import { createInternalStream } from './manage.js';
 import proxy from './proxy.js';
+import { resetYoutubeMediaInfoCache } from './youtube-media-info-cache.js';
 
 // Real public proxy -> localhost itunnel -> deterministic media source.
 // Verifies headers and bytes together, including a fresh tunnel after retry.
@@ -14,23 +15,25 @@ test('YouTube tunnel resumes without repeating the prefix and preserves HTTP ran
     const media = Buffer.alloc(8_000_217);
     for (let i = 0; i < media.length; i++) media[i] = (i * 17 + Math.floor(i / 251)) % 256;
     const sourceRanges = [];
-    let sourceMode = 'normal';
+    let mode = 'normal';
+    // A signed media URL never changes its file; reset the probe cache when the fixture does.
+    const setSourceMode = (next) => { mode = next; resetYoutubeMediaInfoCache(); };
     const source = createServer((req, res) => {
         res.setHeader('Content-Type', 'video/mp4');
         if (req.method === 'HEAD') {
-            if (sourceMode === 'unknown-total' || sourceMode === 'probe-total') return res.end();
+            if (mode === 'unknown-total' || mode === 'probe-total') return res.end();
             res.setHeader('Content-Length', media.length);
             return res.end();
         }
         sourceRanges.push(req.headers.range);
-        if ((sourceMode === 'unknown-total' || sourceMode === 'probe-total') && req.headers.range === 'bytes=0-0') {
+        if ((mode === 'unknown-total' || mode === 'probe-total') && req.headers.range === 'bytes=0-0') {
             res.writeHead(206, {
                 'Content-Length': 1,
-                ...(sourceMode === 'probe-total' ? { 'Content-Range': `bytes 0-0/${media.length}` } : {}),
+                ...(mode === 'probe-total' ? { 'Content-Range': `bytes 0-0/${media.length}` } : {}),
             });
             return res.end(media.subarray(0, 1));
         }
-        if (sourceMode === 'ignore-range') {
+        if (mode === 'ignore-range') {
             res.setHeader('Content-Length', media.length);
             return res.end(media);
         }
@@ -38,7 +41,7 @@ test('YouTube tunnel resumes without repeating the prefix and preserves HTTP ran
         assert.ok(match);
         const start = Number(match[1]), end = Number(match[2]);
         res.writeHead(206, {
-            'Content-Range': sourceMode === 'wrong-offset'
+            'Content-Range': mode === 'wrong-offset'
                 ? `bytes 0-${end - start}/${media.length}`
                 : `bytes ${start}-${end}/${media.length}`,
             'Content-Length': end - start + 1,
@@ -110,19 +113,19 @@ test('YouTube tunnel resumes without repeating the prefix and preserves HTTP ran
     assert.equal(retry.response.status, 206);
     assert.deepEqual(Buffer.concat([prefix, retry.bytes]), media);
 
-    sourceMode = 'unknown-total';
+    setSourceMode('unknown-total');
     const unknown = await get('bytes=100-199');
     assert.equal(unknown.response.status, 502);
     assert.equal(unknown.bytes.length, 0);
     assert.notEqual(unknown.response.headers.get('content-range'), 'bytes */1');
 
-    sourceMode = 'probe-total';
+    setSourceMode('probe-total');
     const probed = await get('bytes=100-199');
     assert.equal(probed.response.status, 206);
     assert.deepEqual(probed.bytes, media.subarray(100, 200));
 
-    for (const mode of ['ignore-range', 'wrong-offset']) {
-        sourceMode = mode;
+    for (const next of ['ignore-range', 'wrong-offset']) {
+        setSourceMode(next);
         const rejected = await get('bytes=100-199');
         assert.equal(rejected.response.status, 502);
         assert.equal(rejected.response.headers.get('content-range'), null);

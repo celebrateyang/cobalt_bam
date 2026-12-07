@@ -362,7 +362,7 @@ export function itemError(
         if (worker?.worker === "fetch" && isAparatMediaURL(worker.workerArgs.url)) {
             const urls = [worker.workerArgs.url, ...(worker.workerArgs.urlCandidates || [])];
             createDialog({
-                id: `aparat-handoff-${id}`, type: "preview-download", filename: failed.filename,
+                id: `aparat-handoff-${id}`, type: "preview-download", service: "aparat", filename: failed.filename,
                 urls, extensionUrls: urls, skipDirectFetch: true, autoSave: false,
             });
         }

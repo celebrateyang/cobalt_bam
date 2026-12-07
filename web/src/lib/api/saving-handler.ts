@@ -219,6 +219,7 @@ const openPreviewDownloadDialog = (
     createDialog({
         id: `preview-download-${Date.now()}`,
         type: "preview-download",
+        service: response.service,
         title: "File preview and download",
         filename: response.filename,
         urls: mediaUrls,

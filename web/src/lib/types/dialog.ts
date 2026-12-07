@@ -95,6 +95,7 @@ type TikTokDownloadDialog = Dialog & {
 
 type PreviewDownloadDialog = Dialog & {
     type: "preview-download",
+    service?: string,
     subtitleSourceUrl?: string,
     title?: string,
     filename: string,

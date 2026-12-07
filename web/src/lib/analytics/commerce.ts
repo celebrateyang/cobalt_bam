@@ -70,9 +70,11 @@ export const trackTopupPrompt = (
   requiredPoints?: number,
 ) => {
   const target = analyticsWindow();
+  // `source` is a GA4 traffic-source field; use a custom key so prompts
+  // don't overwrite session attribution.
   target.gtag?.("event", "topup_prompt", {
     action,
-    source,
+    prompt_source: source,
     current_points: currentPoints,
     ...(requiredPoints === undefined
       ? {}
@@ -174,7 +176,7 @@ export const trackShareRewardStep = (
   source: "single_download" | "account",
 ) => {
   try {
-    analyticsWindow().gtag?.("event", "share_reward", { step, source });
+    analyticsWindow().gtag?.("event", "share_reward", { step, reward_source: source });
     analyticsWindow().clarity?.("event", `share_reward_${step}`);
   } catch { /* Analytics must not interrupt sharing. Never include email. */ }
 };

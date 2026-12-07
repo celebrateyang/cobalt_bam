@@ -5,6 +5,7 @@
     import { copyURL, openFile, saveWithFeedback } from "$lib/download";
     import { device } from "$lib/device";
     import { offerReferralGift } from "$lib/state/referral-gift";
+    import { trackSave, type SaveContext, type SaveOutcome } from "$lib/analytics/saving";
     import AmazonWorker from "$lib/download/amazon-worker?worker";
     import { downloadAmazonMp4 } from "@freesavevideo/amazon-direct/runner";
     import {
@@ -30,6 +31,7 @@
     export let dismissable = true;
     export let title = "Video preview and download";
     export let filename: string;
+    export let service: string | undefined = undefined;
     export let subtitleSourceUrl: string | undefined = undefined;
     export let urls: string[] = [];
     export let extensionUrls: string[] = [];
@@ -243,6 +245,16 @@
         }, window.location.origin);
     });
 
+    // Saves that bypass saveWithFeedback (auto-save, extension, browser
+    // handoff, copy) must still report media_save so direct-bridge services
+    // are counted in analytics.
+    let saveContext: SaveContext;
+    $: saveContext = { source: "preview", service };
+    const trackPreviewSave = (method: string, outcome: SaveOutcome) => {
+        trackSave("attempt", method, saveContext);
+        trackSave(outcome, method, saveContext);
+    };
+
     const openDirectDownload = (url: string) => {
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -383,6 +395,7 @@
             autoSaved = true;
             saveStarted = true;
             openFile(file, giftKey);
+            trackPreviewSave("download", "download");
         }
     };
 
@@ -427,11 +440,14 @@
                     status = "done";
                     statusText = "Download started in Chrome.";
                     offerReferralGift("extension_handoff", giftKey);
+                    trackPreviewSave("extension", "download");
                     return;
                 }
             }
         }
 
+        // Only count a failure when an automatic path was actually tried.
+        if (candidates.length || extensionCandidates.length) trackPreviewSave("auto", "failed");
         status = "fallback";
         statusText = amazonHls
             ? "Video download could not finish. Retry, or copy the media playlist URL."
@@ -449,7 +465,7 @@
             try {
                 const savingMethod = method === "download" && device.is.iOS
                     && !device.supports.directDownload && device.supports.share ? "share" : method;
-                const outcome = await saveWithFeedback(savingMethod, { file });
+                const outcome = await saveWithFeedback(savingMethod, { file, saveContext });
                 saveStarted = outcome === "download" || outcome === "shared";
                 statusText = get(t)(`save.result.${outcome}`);
             } finally {
@@ -459,6 +475,7 @@
             const url = primaryUrl || activeUrl;
             if (url) {
                 openDirectDownload(url);
+                trackPreviewSave("handoff", "download");
                 statusText = get(t)("save.result.download");
             }
         }
@@ -467,7 +484,13 @@
     const copy = async () => {
         const url = primaryUrl || activeUrl;
         if (!url) return;
-        await copyURL(url);
+        try {
+            await copyURL(url);
+        } catch (error) {
+            trackPreviewSave("copy", "failed");
+            throw error;
+        }
+        trackPreviewSave("copy", "copied");
         copied = true;
         setTimeout(() => {
             copied = false;

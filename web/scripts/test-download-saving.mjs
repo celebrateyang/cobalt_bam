@@ -89,6 +89,8 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         '$lib/state/clerk': { clerkEnabled: false },
         '$lib/state/omnibox': { downloadButtonState: { set: state => states.push(state) } },
         '$lib/state/task-manager/queue': { queue: {}, updateItem: () => {} },
+        '$lib/api/duplicate-download': load('src/lib/api/duplicate-download.ts', {}, { URL }),
+        '$lib/state/queue-visibility': { queueVisible: { set: () => {} } },
         '$lib/task-manager/queue': { createSavePipeline: (...args) => pipelines.push(args) },
         '$lib/download': { downloadFile: (...args) => downloads.push(args) },
         '$lib/history': { addToHistory: () => {} },

@@ -199,6 +199,33 @@ export const recordBrowserDownloadOutcome = async ({ requestId, clerkUserId, out
     return result.rowCount > 0;
 };
 
+const MAX_BROWSER_LIFECYCLE_ENTRIES = 12;
+
+// Appends one page lifecycle entry, keeping only the newest entries.
+export const recordBrowserLifecycle = async ({ requestId, clerkUserId, entry }) => {
+    if (!isPostgresEnabled()) return false;
+    const result = await query(`
+        UPDATE download_attempts
+        SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('browserLifecycle', (
+                SELECT COALESCE(jsonb_agg(e ORDER BY ord), '[]'::jsonb)
+                FROM (
+                    SELECT e, ord
+                    FROM jsonb_array_elements(
+                        CASE WHEN jsonb_typeof(metadata->'browserLifecycle') = 'array'
+                            THEN metadata->'browserLifecycle' ELSE '[]'::jsonb END || jsonb_build_array($3::jsonb)
+                    ) WITH ORDINALITY AS t(e, ord)
+                    ORDER BY ord DESC
+                    LIMIT $5
+                ) newest
+            )),
+            updated_at = $4
+        WHERE request_id = $1 AND clerk_user_id = $2
+          AND (body_status = 'local-processing' OR metadata->>'isBrowserQueued' = 'true')
+        RETURNING id;
+    `, [requestId, clerkUserId, JSON.stringify(entry), Date.now(), MAX_BROWSER_LIFECYCLE_ENTRIES]);
+    return result.rowCount > 0;
+};
+
 // A released hold explains an attempt that never produced a browser outcome
 // (for example a cancelled confirmation dialog). Only the newest attempt that
 // owns the hold is annotated, and an outcome reported by the queue wins.

@@ -256,5 +256,8 @@
     "youtube_clip.another": "Anderen Bereich wählen",
     "youtube_clip.size": "Größe",
     "youtube_clip.resolution": "Auflösung",
-    "youtube_clip.close": "Schließen"
+    "youtube_clip.close": "Schließen",
+    "duplicate_download.title": "Wird bereits heruntergeladen",
+    "duplicate_download.body": "Dieser Link wird bereits heruntergeladen. Lass diese Seite geöffnet und verfolge den Fortschritt in der Download-Warteschlange.",
+    "duplicate_download.view": "Download ansehen"
 }

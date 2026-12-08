@@ -256,5 +256,8 @@
     "youtube_clip.another": "Выбрать другой отрезок",
     "youtube_clip.size": "Размер",
     "youtube_clip.resolution": "Разрешение",
-    "youtube_clip.close": "Закрыть"
+    "youtube_clip.close": "Закрыть",
+    "duplicate_download.title": "Уже загружается",
+    "duplicate_download.body": "Эта ссылка уже загружается. Не закрывайте страницу и следите за ходом загрузки в очереди.",
+    "duplicate_download.view": "Открыть загрузку"
 }

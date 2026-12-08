@@ -256,5 +256,8 @@
     "youtube_clip.another": "別の範囲を選ぶ",
     "youtube_clip.size": "サイズ",
     "youtube_clip.resolution": "解像度",
-    "youtube_clip.close": "閉じる"
+    "youtube_clip.close": "閉じる",
+    "duplicate_download.title": "ダウンロード中です",
+    "duplicate_download.body": "このリンクはすでにダウンロード中です。このページを開いたまま、ダウンロードキューで進行状況を確認してください。",
+    "duplicate_download.view": "ダウンロードを表示"
 }

@@ -287,5 +287,8 @@
     "youtube_clip.another": "Elegir otro intervalo",
     "youtube_clip.size": "Tamaño",
     "youtube_clip.resolution": "Resolución",
-    "youtube_clip.close": "Cerrar"
+    "youtube_clip.close": "Cerrar",
+    "duplicate_download.title": "Ya se está descargando",
+    "duplicate_download.body": "Este enlace ya se está descargando. Mantén esta página abierta y sigue el progreso en la cola de descargas.",
+    "duplicate_download.view": "Ver descarga"
 }

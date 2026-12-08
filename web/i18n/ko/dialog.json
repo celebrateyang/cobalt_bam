@@ -262,5 +262,8 @@
     "youtube_clip.another": "다른 구간 선택",
     "youtube_clip.size": "크기",
     "youtube_clip.resolution": "해상도",
-    "youtube_clip.close": "닫기"
+    "youtube_clip.close": "닫기",
+    "duplicate_download.title": "이미 다운로드 중입니다",
+    "duplicate_download.body": "이 링크는 이미 다운로드 중입니다. 이 페이지를 열어 둔 채 다운로드 대기열에서 진행 상황을 확인하세요.",
+    "duplicate_download.view": "다운로드 보기"
 }

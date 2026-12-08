@@ -15,6 +15,8 @@ import { downloadButtonState } from "$lib/state/omnibox";
 import { createDirectCdnPipeline, createSavePipeline } from "$lib/task-manager/queue";
 import { queue, updateItem } from "$lib/state/task-manager/queue";
 import { hasFetchResumeStateForTask } from "$lib/state/task-manager/fetch-resume";
+import { queueVisible } from "$lib/state/queue-visibility";
+import { duplicateGuardKey, findActiveTaskIdForUrl } from "$lib/api/duplicate-download";
 import { addToHistory } from "$lib/history";
 import { currentApiURL } from "$lib/api/api-url";
 import { finalizePointsHold, releasePointsHold } from "$lib/api/points";
@@ -540,7 +542,48 @@ const confirmPointsPreview = async (
     });
 };
 
-export const savingHandler = async ({
+// Links currently between submit and queue creation (auth, confirmation, API).
+const resolvingDownloadUrls = new Set<string>();
+
+const showDuplicateDownloadNotice = async () => {
+    const lang = get(page)?.params?.lang || "en";
+    await loadTranslations(lang, "dialog");
+    createDialog({
+        id: "duplicate-download",
+        type: "small",
+        meowbalt: "smile",
+        title: get(t)("dialog.duplicate_download.title"),
+        bodyText: get(t)("dialog.duplicate_download.body"),
+        buttons: [
+            { text: get(t)("button.gotit"), main: false, action: () => { } },
+            {
+                text: get(t)("dialog.duplicate_download.view"),
+                main: true,
+                action: () => queueVisible.set(true),
+            },
+        ],
+    });
+};
+
+export const savingHandler = async (args: SavingHandlerArgs) => {
+    const key = duplicateGuardKey(args);
+    if (key) {
+        // No API call and no points hold: the running task is the download.
+        if (resolvingDownloadUrls.has(key) || findActiveTaskIdForUrl(get(queue), key)) {
+            downloadButtonState.set("idle");
+            await showDuplicateDownloadNotice();
+            return null;
+        }
+        resolvingDownloadUrls.add(key);
+    }
+    try {
+        return await runSavingHandler(args);
+    } finally {
+        if (key) resolvingDownloadUrls.delete(key);
+    }
+};
+
+const runSavingHandler = async ({
     url,
     request,
     oldTaskId,

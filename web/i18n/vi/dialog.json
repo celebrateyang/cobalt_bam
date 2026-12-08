@@ -256,5 +256,8 @@
     "youtube_clip.another": "Chọn đoạn khác",
     "youtube_clip.size": "Dung lượng",
     "youtube_clip.resolution": "Độ phân giải",
-    "youtube_clip.close": "Đóng"
+    "youtube_clip.close": "Đóng",
+    "duplicate_download.title": "Đang tải xuống",
+    "duplicate_download.body": "Liên kết này đang được tải xuống. Hãy giữ trang này mở và theo dõi tiến độ trong hàng đợi tải xuống.",
+    "duplicate_download.view": "Xem bản tải"
 }

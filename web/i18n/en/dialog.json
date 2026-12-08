@@ -256,5 +256,8 @@
     "youtube_clip.another": "Choose another range",
     "youtube_clip.size": "Size",
     "youtube_clip.resolution": "Resolution",
-    "youtube_clip.close": "Close"
+    "youtube_clip.close": "Close",
+    "duplicate_download.title": "Already downloading",
+    "duplicate_download.body": "This link is already downloading. Keep this page open and follow its progress in the download queue.",
+    "duplicate_download.view": "View download"
 }

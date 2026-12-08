@@ -258,5 +258,8 @@
     "youtube_clip.another": "选择其他时间段",
     "youtube_clip.size": "大小",
     "youtube_clip.resolution": "清晰度",
-    "youtube_clip.close": "关闭"
+    "youtube_clip.close": "关闭",
+    "duplicate_download.title": "正在下载中",
+    "duplicate_download.body": "这个链接已经在下载了。请保持页面打开，在下载队列里查看进度。",
+    "duplicate_download.view": "查看下载"
 }

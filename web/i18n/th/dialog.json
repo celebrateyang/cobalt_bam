@@ -262,5 +262,8 @@
     "youtube_clip.another": "เลือกช่วงอื่น",
     "youtube_clip.size": "ขนาด",
     "youtube_clip.resolution": "ความละเอียด",
-    "youtube_clip.close": "ปิด"
+    "youtube_clip.close": "ปิด",
+    "duplicate_download.title": "กำลังดาวน์โหลดอยู่แล้ว",
+    "duplicate_download.body": "ลิงก์นี้กำลังดาวน์โหลดอยู่แล้ว โปรดเปิดหน้านี้ไว้และดูความคืบหน้าในคิวดาวน์โหลด",
+    "duplicate_download.view": "ดูการดาวน์โหลด"
 }

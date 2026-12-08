@@ -256,5 +256,8 @@
     "youtube_clip.another": "Choisir une autre plage",
     "youtube_clip.size": "Taille",
     "youtube_clip.resolution": "Résolution",
-    "youtube_clip.close": "Fermer"
+    "youtube_clip.close": "Fermer",
+    "duplicate_download.title": "Téléchargement déjà en cours",
+    "duplicate_download.body": "Ce lien est déjà en cours de téléchargement. Gardez cette page ouverte et suivez la progression dans la file de téléchargement.",
+    "duplicate_download.view": "Voir le téléchargement"
 }

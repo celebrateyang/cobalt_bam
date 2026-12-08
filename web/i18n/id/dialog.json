@@ -256,5 +256,8 @@
     "youtube_clip.another": "Pilih rentang lain",
     "youtube_clip.size": "Ukuran",
     "youtube_clip.resolution": "Resolusi",
-    "youtube_clip.close": "Tutup"
+    "youtube_clip.close": "Tutup",
+    "duplicate_download.title": "Sedang diunduh",
+    "duplicate_download.body": "Tautan ini sedang diunduh. Biarkan halaman ini tetap terbuka dan pantau progresnya di antrean unduhan.",
+    "duplicate_download.view": "Lihat unduhan"
 }

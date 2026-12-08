@@ -68,6 +68,22 @@ type MobileLargeDownloadDialog = Dialog & {
     onDecision: (proceed: boolean) => void;
 };
 
+export type YoutubeMobileQualityOption = {
+    value: string;
+    text: string;
+    note?: string;
+    recommended?: boolean;
+};
+
+type YoutubeMobileQualityDialog = Dialog & {
+    type: "youtube-mobile-quality";
+    sourceUrl: string;
+    transferPath: string;
+    bodyText: string;
+    options: YoutubeMobileQualityOption[];
+    onDecision: (choice: string | null) => void;
+};
+
 type PickerDialog = Dialog & {
     type: "picker",
     items?: DialogPickerItem[],
@@ -151,4 +167,4 @@ type MembershipUpgradeDialog = Dialog & {
     returnPath?: string | null,
 };
 
-export type DialogInfo = YoutubeClipDialog | MobileLargeDownloadDialog | DownloadOfferDialog | SmallDialog | PickerDialog | SavingDialog | TikTokDownloadDialog | PreviewDownloadDialog | BatchDialog | FeedbackDialog | MembershipUpgradeDialog | XinpianchangDownloadDialog | RedditPhotosDialog;
+export type DialogInfo = YoutubeClipDialog | MobileLargeDownloadDialog | YoutubeMobileQualityDialog | DownloadOfferDialog | SmallDialog | PickerDialog | SavingDialog | TikTokDownloadDialog | PreviewDownloadDialog | BatchDialog | FeedbackDialog | MembershipUpgradeDialog | XinpianchangDownloadDialog | RedditPhotosDialog;

@@ -31,6 +31,7 @@
         "test:memory-storage": "node --test ./scripts/test-memory-storage.mjs",
         "test:fetch-startup": "node --test ./scripts/test-fetch-startup.mjs",
         "test:tunnel-retry": "node --test ./scripts/test-tunnel-auto-retry.mjs",
+        "test:duplicate-download": "node --test ./scripts/test-duplicate-download.mjs",
         "test:fetch-streaming": "node --test ./scripts/test-fetch-streaming.mjs",
         "test:amazon-direct": "node --test ./scripts/test-amazon-direct.mjs",
         "test:worker-assets": "node --test ./scripts/test-worker-assets.mjs",

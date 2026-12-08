@@ -7,7 +7,13 @@ import { getCookie } from "../cookie/manager.js";
 import { sanitizeString } from "../create-filename.js";
 import { exceedsYoutubeDurationLimit } from "../youtube-duration.js";
 import { estimateYoutubeSize } from "../youtube-size.js";
-import { shouldLowerYoutubeQuality, YOUTUBE_AUTO_QUALITY_TARGET } from "../youtube-auto-quality.js";
+import {
+    resolveAutoQualityMaxBytes,
+    shouldLowerYoutubeQuality,
+    shouldUseLowYoutubeTier,
+    YOUTUBE_AUTO_QUALITY_LOW_TARGET,
+    YOUTUBE_AUTO_QUALITY_TARGET,
+} from "../youtube-auto-quality.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
 import { selectYoutubeClipFormats, selectYoutubeClipProgressive } from "../youtube-clip-formats.js";
@@ -904,6 +910,21 @@ export const youtubeSubtitleMetadata = async (id) => {
     throw new Error("Unable to extract YouTube subtitles");
 };
 
+// Height and size of the file a selection produces: the merge pair when it
+// merges, otherwise the progressive (single-file) candidate, then a merge.
+const describeVideoSelection = (selection, duration) => {
+    const parts = selection.profile.preferMerge
+        ? (selection.mergePair ? [selection.mergePair.videoCandidate, selection.mergePair.audioCandidate] : null)
+        : selection.directCandidates[0]
+            ? [selection.directCandidates[0]]
+            : selection.mergePair ? [selection.mergePair.videoCandidate, selection.mergePair.audioCandidate] : null;
+    if (!parts) return null;
+    const height = parts[0].height;
+    const { estimatedSizeBytes } = estimateYoutubeSize(parts, duration);
+    if (!Number.isSafeInteger(height) || height <= 0 || !estimatedSizeBytes) return null;
+    return { height, estimatedSizeBytes };
+};
+
 export const buildYoutubeResult = ({
     info,
     o,
@@ -1001,7 +1022,8 @@ export const buildYoutubeResult = ({
         });
 
     // Without an explicit quality choice, a very large browser merge drops to
-    // 720p. The response reports it so the browser can offer the original.
+    // 720p (or, under a phone's limit, to 360p). The response reports the
+    // original and any skipped height so the browser can offer them.
     let youtubeAutoQuality;
     const initialPair = !o.isAudioOnly && !o.isAudioMuted && videoSelection.profile.preferMerge
         ? videoSelection.mergePair
@@ -1013,20 +1035,38 @@ export const buildYoutubeResult = ({
         const initialHeight = initialPair.videoCandidate.height;
         if (shouldLowerYoutubeQuality({
             autoQuality: o.autoQuality, estimatedSizeBytes: initialEstimate, height: initialHeight,
+            maxBytes: resolveAutoQualityMaxBytes(o.autoQualityMaxBytes),
         })) {
             const lowered = selectUsableVideoProfile({
                 candidates, audioCandidates, o, targetQuality: YOUTUBE_AUTO_QUALITY_TARGET,
             });
-            const loweredHeight = lowered.profile.preferMerge ? lowered.mergePair?.videoCandidate?.height : undefined;
-            if (Number.isSafeInteger(loweredHeight) && loweredHeight > 0 && loweredHeight < initialHeight) {
-                videoSelection = lowered;
+            const loweredTier = describeVideoSelection(lowered, duration);
+            if (loweredTier && loweredTier.height < initialHeight) {
+                let chosen = { selection: lowered, ...loweredTier };
+                const alternatives = [];
+                if (shouldUseLowYoutubeTier({
+                    clientMaxBytes: o.autoQualityMaxBytes, estimatedSizeBytes: loweredTier.estimatedSizeBytes,
+                })) {
+                    const low = selectUsableVideoProfile({
+                        candidates, audioCandidates, o, targetQuality: YOUTUBE_AUTO_QUALITY_LOW_TARGET,
+                    });
+                    const lowTier = describeVideoSelection(low, duration);
+                    if (lowTier && lowTier.height < loweredTier.height
+                        && lowTier.estimatedSizeBytes < loweredTier.estimatedSizeBytes) {
+                        alternatives.push({ height: loweredTier.height, estimatedSizeBytes: loweredTier.estimatedSizeBytes });
+                        chosen = { selection: low, ...lowTier };
+                    }
+                }
+                videoSelection = chosen.selection;
                 youtubeAutoQuality = {
                     fromHeight: initialHeight,
-                    toHeight: loweredHeight,
+                    toHeight: chosen.height,
                     fromEstimatedSizeBytes: initialEstimate,
+                    toEstimatedSizeBytes: chosen.estimatedSizeBytes,
+                    ...(alternatives.length ? { alternatives } : {}),
                 };
                 console.log(
-                    `======> [youtube] auto_quality from=${initialHeight} to=${loweredHeight} from_estimated_bytes=${initialEstimate}`,
+                    `======> [youtube] auto_quality from=${initialHeight} to=${chosen.height} from_estimated_bytes=${initialEstimate} to_estimated_bytes=${chosen.estimatedSizeBytes} client_max_bytes=${o.autoQualityMaxBytes ?? "none"} alternatives=${alternatives.map((a) => a.height).join(",") || "none"}`,
                 );
             }
         }
@@ -1155,6 +1195,7 @@ export const buildYoutubeResult = ({
                 type: "merge",
                 urls: [mergePair.videoCandidate.url, mergePair.audioCandidate.url],
                 ...estimateYoutubeSize([mergePair.videoCandidate, mergePair.audioCandidate], duration),
+                youtubeAutoQuality,
                 subtitles,
                 filenameAttributes: buildFilenameAttributes({
                     id: o.id,
@@ -1188,6 +1229,7 @@ export const buildYoutubeResult = ({
         forceRedirect: true,
         urls: selected.url,
         ...estimateYoutubeSize([selected], duration),
+        youtubeAutoQuality,
         subtitles,
         filenameAttributes: buildFilenameAttributes({
             id: o.id,

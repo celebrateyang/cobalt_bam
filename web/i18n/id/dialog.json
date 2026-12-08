@@ -256,5 +256,14 @@
     "youtube_clip.another": "Pilih rentang lain",
     "youtube_clip.size": "Ukuran",
     "youtube_clip.resolution": "Resolusi",
-    "youtube_clip.close": "Tutup"
+    "youtube_clip.close": "Tutup",
+    "duplicate_download.title": "Sedang diunduh",
+    "duplicate_download.body": "Tautan ini sedang diunduh. Biarkan halaman ini tetap terbuka dan pantau progresnya di antrean unduhan.",
+    "duplicate_download.view": "Lihat unduhan",
+    "youtube_mobile_quality.title": "Video besar di ponsel",
+    "youtube_mobile_quality.body": "Dalam {{ quality }}, video ini berukuran sekitar {{ size }}. Browser ponsel sering menghentikan unduhan besar karena batas memori, jaringan, atau latar belakang. Pilih cara mengunduhnya:",
+    "youtube_mobile_quality.recommended": "Disarankan",
+    "youtube_mobile_quality.option": "Unduh {{ quality }} di ponsel ini (sekitar {{ size }})",
+    "youtube_mobile_quality.single_file": "Satu file MP4 yang langsung disimpan browser, tanpa pemrosesan di ponsel.",
+    "youtube_mobile_quality.original": "Tetap unduh {{ quality }} (sekitar {{ size }}); mungkin gagal di ponsel"
 }

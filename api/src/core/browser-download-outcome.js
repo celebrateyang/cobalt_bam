@@ -60,3 +60,44 @@ export const normalizeBrowserDownloadOutcome = (body, userAgent) => {
         },
     };
 };
+
+// Page lifecycle events sent while a browser task is still unfinished, so an
+// attempt that never reports an outcome shows where the page was last seen.
+const LIFECYCLE_EVENTS = new Set(["hidden", "pagehide", "visible"]);
+const QUEUE_STATES = new Set(["waiting", "running", "done", "error"]);
+const WORKER_TYPES = new Set(["fetch", "hls-fetch", "encode", "remux"]);
+const MAX_LIFECYCLE_ITEMS = 10;
+
+export const normalizeBrowserLifecycleReport = (raw, userAgent) => {
+    let body = raw;
+    if (typeof raw === "string") {
+        try { body = JSON.parse(raw); } catch { return null; }
+    }
+    if (!body || typeof body.token !== "string" || body.token.length > 8192
+        || !LIFECYCLE_EVENTS.has(body.event) || !Array.isArray(body.items)) return null;
+    const reportedAt = Date.now();
+    const items = body.items.slice(0, MAX_LIFECYCLE_ITEMS).flatMap((item) => {
+        if (!item || typeof item.requestId !== "string"
+            || !/^[a-z0-9_.:-]{1,128}$/i.test(item.requestId)) return [];
+        return [{
+            requestId: item.requestId,
+            entry: {
+                event: body.event,
+                reportedAt,
+                persisted: typeof body.persisted === "boolean" ? body.persisted : null,
+                hiddenMs: integer(body.hiddenMs, 86_400_000),
+                queueState: QUEUE_STATES.has(item.queueState) ? item.queueState : null,
+                worker: WORKER_TYPES.has(item.worker) ? item.worker : null,
+                step: integer(item.step, 20),
+                steps: integer(item.steps, 20),
+                percentage: integer(item.percentage, 100),
+                bytes: integer(item.bytes, 64 * 1024 ** 3),
+                networkStalled: typeof item.networkStalled === "boolean" ? item.networkStalled : null,
+                elapsedMs: integer(item.elapsedMs, 86_400_000),
+                userAgent: text(userAgent, 300),
+            },
+        }];
+    });
+    if (!items.length) return null;
+    return { token: body.token, items };
+};

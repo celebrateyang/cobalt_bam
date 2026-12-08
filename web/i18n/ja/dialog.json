@@ -256,5 +256,14 @@
     "youtube_clip.another": "別の範囲を選ぶ",
     "youtube_clip.size": "サイズ",
     "youtube_clip.resolution": "解像度",
-    "youtube_clip.close": "閉じる"
+    "youtube_clip.close": "閉じる",
+    "duplicate_download.title": "ダウンロード中です",
+    "duplicate_download.body": "このリンクはすでにダウンロード中です。このページを開いたまま、ダウンロードキューで進行状況を確認してください。",
+    "duplicate_download.view": "ダウンロードを表示",
+    "youtube_mobile_quality.title": "スマホで大きな動画",
+    "youtube_mobile_quality.body": "この動画は {{ quality }} で約 {{ size }} です。スマホのブラウザはメモリやネットワーク、バックグラウンドの制限で大きなダウンロードを中断しがちです。ダウンロード方法を選んでください：",
+    "youtube_mobile_quality.recommended": "おすすめ",
+    "youtube_mobile_quality.option": "このスマホで {{ quality }} をダウンロード（約 {{ size }}）",
+    "youtube_mobile_quality.single_file": "ブラウザがそのまま保存する1つの MP4 ファイルで、スマホ上での処理は不要です。",
+    "youtube_mobile_quality.original": "それでも {{ quality }} をダウンロード（約 {{ size }}）。スマホでは失敗することがあります"
 }

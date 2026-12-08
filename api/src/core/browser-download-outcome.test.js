@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildHoldReleaseOutcome, normalizeBrowserDownloadOutcome } from "./browser-download-outcome.js";
+import {
+    buildHoldReleaseOutcome,
+    normalizeBrowserDownloadOutcome,
+    normalizeBrowserLifecycleReport,
+} from "./browser-download-outcome.js";
 
 const requestId = "864b97cb-748a-4e63-8f38-fb8c8dca873a";
 test("hold release reasons map to cancelled, superseded or released", () => {
@@ -46,4 +50,42 @@ test("processed means media preparation, and retains recovery timing without cla
     assert.equal(result.outcome.state, "processed");
     assert.equal(result.outcome.diagnostic.initializationMs, 90000);
     assert.equal(result.outcome.diagnostic.attempt, 2);
+});
+
+test("lifecycle report accepts a text body and bounds each field", () => {
+    const report = normalizeBrowserLifecycleReport(JSON.stringify({
+        token: "tok",
+        event: "pagehide",
+        persisted: false,
+        items: [
+            { requestId, queueState: "running", worker: "remux", step: 2, steps: 3, percentage: 41, bytes: 1024, networkStalled: false, elapsedMs: 5000 },
+            { requestId: "bad id <x>" },
+        ],
+    }), "Safari");
+    assert.equal(report.token, "tok");
+    assert.equal(report.items.length, 1);
+    const entry = report.items[0].entry;
+    assert.equal(entry.event, "pagehide");
+    assert.equal(entry.persisted, false);
+    assert.equal(entry.queueState, "running");
+    assert.equal(entry.worker, "remux");
+    assert.equal(entry.step, 2);
+    assert.equal(entry.percentage, 41);
+    assert.equal(entry.userAgent, "Safari");
+
+    const odd = normalizeBrowserLifecycleReport({
+        token: "tok", event: "visible", hiddenMs: 1200,
+        items: [{ requestId, queueState: "lost", worker: "ffmpeg", percentage: 140 }],
+    });
+    assert.equal(odd.items[0].entry.hiddenMs, 1200);
+    assert.equal(odd.items[0].entry.queueState, null);
+    assert.equal(odd.items[0].entry.worker, null);
+    assert.equal(odd.items[0].entry.percentage, null);
+});
+
+test("lifecycle report rejects missing token, unknown events and empty items", () => {
+    assert.equal(normalizeBrowserLifecycleReport("{not json"), null);
+    assert.equal(normalizeBrowserLifecycleReport({ event: "hidden", items: [{ requestId }] }), null);
+    assert.equal(normalizeBrowserLifecycleReport({ token: "t", event: "unload", items: [{ requestId }] }), null);
+    assert.equal(normalizeBrowserLifecycleReport({ token: "t", event: "hidden", items: [] }), null);
 });

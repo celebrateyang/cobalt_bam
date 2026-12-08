@@ -256,5 +256,14 @@
     "youtube_clip.another": "Choisir une autre plage",
     "youtube_clip.size": "Taille",
     "youtube_clip.resolution": "Résolution",
-    "youtube_clip.close": "Fermer"
+    "youtube_clip.close": "Fermer",
+    "duplicate_download.title": "Téléchargement déjà en cours",
+    "duplicate_download.body": "Ce lien est déjà en cours de téléchargement. Gardez cette page ouverte et suivez la progression dans la file de téléchargement.",
+    "duplicate_download.view": "Voir le téléchargement",
+    "youtube_mobile_quality.title": "Vidéo volumineuse sur téléphone",
+    "youtube_mobile_quality.body": "En {{ quality }}, cette vidéo pèse environ {{ size }}. Les navigateurs mobiles interrompent souvent les gros téléchargements à cause des limites de mémoire, de réseau ou d'arrière-plan. Choisissez comment la télécharger :",
+    "youtube_mobile_quality.recommended": "Recommandé",
+    "youtube_mobile_quality.option": "Télécharger en {{ quality }} sur ce téléphone (environ {{ size }})",
+    "youtube_mobile_quality.single_file": "Un seul fichier MP4 enregistré directement par le navigateur, sans traitement sur le téléphone.",
+    "youtube_mobile_quality.original": "Télécharger quand même en {{ quality }} (environ {{ size }}) ; peut échouer sur un téléphone"
 }

@@ -174,6 +174,7 @@ export type CobaltSaveRequestBody =
         youtubeClip?: { start: number; end: number; mode?: 'server' };
         youtubeFull360?: true;
         youtubeAutoQuality?: boolean;
+        youtubeAutoQualityMaxBytes?: number;
     };
 
 export type CobaltSessionResponse = CobaltSession | CobaltErrorResponse;
@@ -208,4 +209,7 @@ export type CobaltYoutubeAutoQuality = {
     fromHeight: number;
     toHeight: number;
     fromEstimatedSizeBytes: number;
+    toEstimatedSizeBytes?: number;
+    // Heights between toHeight and fromHeight that were skipped (phone tiers).
+    alternatives?: { height: number; estimatedSizeBytes: number }[];
 };

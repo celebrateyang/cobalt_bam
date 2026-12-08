@@ -2,7 +2,7 @@ import express from "express";
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { getXFollowStorage, createXFollowKey } from '../ai-video/x-follow-storage.js';
-import { clerkClient, clerkMiddleware, getAuth } from "@clerk/express";
+import { clerkClient, clerkMiddleware, getAuth, verifyToken } from "@clerk/express";
 import { createUserPointsHandler } from "./user-points.js";
 import { createClipMembershipSettlementHandler } from "./user-clip-settlement.js";
 import { awardShareReward, isShareRewardRequest, listShareRewards } from "../db/share-rewards.js";
@@ -51,9 +51,14 @@ import {
     getDownloadAttemptById,
     listDownloadAttempts,
     recordBrowserDownloadOutcome,
+    recordBrowserLifecycle,
     recordHoldReleaseOutcome,
 } from "../db/download-attempts.js";
-import { buildHoldReleaseOutcome, normalizeBrowserDownloadOutcome } from "../core/browser-download-outcome.js";
+import {
+    buildHoldReleaseOutcome,
+    normalizeBrowserDownloadOutcome,
+    normalizeBrowserLifecycleReport,
+} from "../core/browser-download-outcome.js";
 import { generateDownloadProblemReport, listDownloadProblemReports } from "../db/download-problem-reports.js";
 import {
     canPreviewStorageAsset,
@@ -1483,6 +1488,37 @@ if (!isClerkApiConfigured) {
                 return jsonError(res, 500, "SERVER_ERROR", "Could not record browser outcome");
             }
         });
+
+        // Sent with navigator.sendBeacon while the page is hidden or unloading.
+        // A text/plain body avoids a CORS preflight, so the token travels in it.
+        router.post(
+            "/downloads/lifecycle",
+            express.text({ type: "text/plain", limit: "16kb" }),
+            async (req, res) => {
+                try {
+                    const report = normalizeBrowserLifecycleReport(req.body, req.headers["user-agent"]);
+                    if (!report) return jsonError(res, 400, "INVALID_INPUT", "Invalid browser lifecycle report");
+                    let clerkUserId;
+                    try {
+                        const payload = await verifyToken(report.token, { secretKey: process.env.CLERK_SECRET_KEY });
+                        clerkUserId = typeof payload?.sub === "string" ? payload.sub : null;
+                    } catch {
+                        clerkUserId = null;
+                    }
+                    if (!clerkUserId) return jsonError(res, 401, "UNAUTHORIZED", "Unauthenticated");
+                    let saved = 0;
+                    for (const item of report.items) {
+                        if (await recordBrowserLifecycle({ ...item, clerkUserId })) saved++;
+                        const e = item.entry;
+                        console.log(`[download-lifecycle] request_id=${item.requestId} userId=${clerkUserId} event=${e.event} queue_state=${e.queueState ?? "none"} worker=${e.worker ?? "none"} step=${e.step ?? "-"}/${e.steps ?? "-"} pct=${e.percentage ?? "-"} bytes=${e.bytes ?? "-"} stalled=${e.networkStalled ?? "-"} hidden_ms=${e.hiddenMs ?? "-"} persisted=${e.persisted ?? "-"}`);
+                    }
+                    return res.json({ status: "success", saved });
+                } catch (error) {
+                    console.error("POST /user/downloads/lifecycle error:", error);
+                    return jsonError(res, 500, "SERVER_ERROR", "Could not record browser lifecycle");
+                }
+            },
+        );
 
         const ensureLocalUserByClerkId = async (clerkUserId) => {
             const existing = await getUserByClerkId(clerkUserId);

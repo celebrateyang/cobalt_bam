@@ -49,9 +49,37 @@
                 userAgent?: string | null;
                 diagnostic?: { workerStage?: string | null; elapsedMs?: number | null; initializationMs?: number | null; attempt?: number | null; threaded?: boolean | null; errorName?: string | null };
             };
+            browserLifecycle?: BrowserLifecycleEntry[];
         };
         user?: AttemptUser;
     };
+
+    type BrowserLifecycleEntry = {
+        event: "hidden" | "pagehide" | "visible";
+        reportedAt: number;
+        persisted?: boolean | null;
+        hiddenMs?: number | null;
+        queueState?: string | null;
+        worker?: string | null;
+        step?: number | null;
+        steps?: number | null;
+        percentage?: number | null;
+        networkStalled?: boolean | null;
+    };
+
+    // Last page event of a task that never reported an outcome, e.g.
+    // "pagehide remux 2/3 41% (stalled)".
+    function describeLifecycle(entries: BrowserLifecycleEntry[] | undefined) {
+        const last = entries?.at(-1);
+        if (!last) return "";
+        const parts: string[] = [last.event === "pagehide" && last.persisted === false ? "pagehide (discarded)" : last.event];
+        if (last.event === "visible" && last.hiddenMs != null) parts.push(`after ${formatDuration(last.hiddenMs)}`);
+        parts.push(last.worker || last.queueState || "-");
+        if (last.step != null && last.steps) parts.push(`${last.step}/${last.steps}`);
+        if (last.percentage != null) parts.push(`${last.percentage}%`);
+        if (last.networkStalled) parts.push("(stalled)");
+        return parts.join(" ");
+    }
 
     type SortKey = "submitted_at" | "completed_at" | "status" | "elapsed_ms";
     type SortOrder = "asc" | "desc";
@@ -543,6 +571,12 @@
                                     {/if}
                                 {:else if item.body_status === "local-processing" || item.metadata?.isBrowserQueued}
                                     <div class="sub">browser: unconfirmed</div>
+                                {/if}
+                                {#if item.metadata?.browserLifecycle?.length
+                                    && !["processed", "failed"].includes(item.metadata.browserOutcome?.state ?? "")}
+                                    <div class="sub mono" title={`${item.metadata.browserLifecycle.length} page events`}>
+                                        last: {describeLifecycle(item.metadata.browserLifecycle)}
+                                    </div>
                                 {/if}
                             </td>
                             <td>

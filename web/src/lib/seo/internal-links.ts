@@ -280,6 +280,22 @@ const internationalDownloadSlugs = new Set([
     'soundcloud-audio-download',
 ]);
 
+// Chinese-platform pages have their own copy in every supported language.
+// AI crawlers still request the translated URLs, so they stay routed.
+export const chinaPlatformDownloadSlugs: ReadonlySet<string> = new Set([
+    'wechat-video-download',
+    'weibo-video-download',
+    'toutiao-video-download',
+    'douyin-no-watermark',
+    'douyin-mp3-download',
+    'douyin-collection-download',
+    'bilibili-video-download',
+    'bilibili-playlist-download',
+    'haokan-video-download',
+    'kuaishou-no-watermark',
+    'xiaohongshu-video-download',
+]);
+
 const englishOnlyDownloadSlugs = new Set([
     'google-drive-video-downloader',
     'batch-video-downloader',
@@ -339,6 +355,7 @@ export const isDownloadAvailableInLanguage = (slug: string, lang: string): boole
     if (focusedPlatform) return focusedPlatform.languages.includes(lang);
     if (slug === 'aparat-video-downloader') return lang === 'en' || lang === 'fa';
     if (lang === 'fa') return false;
+    if (chinaPlatformDownloadSlugs.has(slug)) return true;
     if (slug === 'dailymotion-video-downloader') return ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', 'id'].includes(lang);
     if (slug === 'sooplive-video-download') return ['en', 'ko', 'ja', 'th'].includes(lang);
     if (slug === 'xinpianchang-video-download') return lang === 'en' || lang === 'zh';

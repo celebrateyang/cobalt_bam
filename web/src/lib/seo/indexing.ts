@@ -27,7 +27,31 @@ export const indexableLocalizedPaths: Readonly<Record<string, readonly string[]>
     // primary search landing page, so it keeps its own indexing next to English.
     // CCTV / 12371.cn is likewise a Chinese-market source.
     // Kugou Music is likewise Chinese-market.
-    zh: ['/download/wechat-channels-video-downloader', '/download/cctv-video-downloader', '/download/kugou-music-downloader'],
+    // The Chinese-platform pages and guides were Chinese-only (so indexable)
+    // before their translations were routed again; keep the Chinese pages indexed.
+    zh: [
+        '/download/wechat-channels-video-downloader', '/download/cctv-video-downloader', '/download/kugou-music-downloader',
+        '/download/wechat-video-download',
+        '/download/weibo-video-download',
+        '/download/toutiao-video-download',
+        '/download/douyin-no-watermark',
+        '/download/douyin-mp3-download',
+        '/download/douyin-collection-download',
+        '/download/bilibili-video-download',
+        '/download/bilibili-playlist-download',
+        '/download/haokan-video-download',
+        '/download/kuaishou-no-watermark',
+        '/download/xiaohongshu-video-download',
+        '/guide/douyin-download-guide',
+        '/guide/douyin-collection-download-guide',
+        '/guide/douyin-mp3-download-guide',
+        '/guide/kuaishou-download-guide',
+        '/guide/haokan-download-guide',
+        '/guide/toutiao-download-guide',
+        '/guide/weibo-download-guide',
+        '/guide/xiaohongshu-download-guide',
+        '/guide/bilibili-download-guide',
+    ],
 };
 
 const hasEnglishVariant = (path: string): boolean => {

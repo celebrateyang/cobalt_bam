@@ -571,7 +571,12 @@ test('all directory, home and related links resolve in their advertised language
     }
     assert.deepEqual(routes.getDownloadSeoLanguages('youtube-playlist-to-mp3'), ['en', 'zh']);
     assert.deepEqual(routes.getDownloadSeoLanguages('batch-video-downloader'), ['en']);
-    assert.deepEqual(routes.getDownloadSeoLanguages('bilibili-video-download'), ['zh']);
+    // Chinese-platform pages are routed in every supported language (AI crawlers request them),
+    // while their Chinese pages stay indexable.
+    assert.deepEqual(routes.getDownloadSeoLanguages('bilibili-video-download'), [...supportedLanguages]);
+    assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/download/bilibili-video-download', 'zh'), false);
+    assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/guide/douyin-download-guide', 'zh'), false);
+    assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/download/bilibili-video-download', 'ko'), true);
     assert.deepEqual(routes.getDownloadSeoLanguages('does-not-exist'), []);
     const detail = load('src/routes/[lang]/download/[slug]/+page.ts');
     assert(detail.entries().some(item => item.lang === 'en' && item.slug === 'youtube-playlist-to-mp3'));

@@ -150,7 +150,7 @@ Localized download and guide directories follow the same language prefix pattern
 - How to download subtitles or learning materials from videos: https://freesavevideo.online/en/learn/download-subtitles-learning-materials
 - Why online video downloads fail and how to fix them: https://freesavevideo.online/en/learn/video-download-errors-explained
 - Best link types for online video downloaders: https://freesavevideo.online/en/learn/best-link-types-for-video-downloaders
-- How to download video audio from Weibo: https://freesavevideo.online/en/learn/download-video-audio-from-weibo
+- Weibo video and audio downloader: https://freesavevideo.online/en/download/weibo-video-download
 - How to extract audio from short videos: https://freesavevideo.online/en/learn/extract-audio-from-short-videos
 - Public video download safety and copyright checklist: https://freesavevideo.online/en/learn/public-video-download-safety
 

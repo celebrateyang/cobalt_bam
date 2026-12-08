@@ -166,14 +166,22 @@ for (const priorityUrl of [
 }
 const domesticUrl = 'https://freesavevideo.online/zh/download/bilibili-video-download';
 
+// Chinese-platform pages are routed in every language again; the Chinese page
+// stays indexable and points at the English page, which must exist.
 const domesticHtml = readOutput('zh', 'download', 'bilibili-video-download.html');
+const domesticEnglishUrl = 'https://freesavevideo.online/en/download/bilibili-video-download';
 assert(
-    !domesticHtml.includes('hreflang="en"'),
-    'Rendered domestic-only page must not link to a missing English alternate',
+    domesticHtml.includes(`hreflang="en" href="${domesticEnglishUrl}"`)
+        && readOutput('en', 'download', 'bilibili-video-download.html').includes(`<link rel="canonical" href="${domesticEnglishUrl}">`),
+    'Chinese-platform page must link to an existing English alternate',
 );
 assert(
-    domesticHtml.includes(`hreflang="x-default" href="${domesticUrl}"`),
-    'Rendered domestic-only page must use its Chinese URL as x-default',
+    domesticHtml.includes('<meta name="robots" content="index,follow">') && domesticHtml.includes(`hreflang="zh" href="${domesticUrl}"`),
+    'Chinese-platform Chinese page must stay indexable',
+);
+assert(
+    readOutput('ko', 'download', 'bilibili-video-download.html').includes('<meta name="robots" content="noindex,follow">'),
+    'Translated Chinese-platform page must stay noindex',
 );
 
 for (const slug of [

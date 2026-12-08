@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import test from 'node:test';
 import * as protection from '../core/download-protection.js';
+import * as signupCredits from '../core/signup-credit-experiment.js';
 import { isBrowserQueuedDownload } from '../core/browser-queue.js';
 import { hasVerifiedYoutubeFull360 } from '../processing/youtube-full360.js';
 import { hasVerifiedYoutubeClip } from '../processing/upstream/youtube.js';
@@ -32,8 +33,10 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
     const executable = source.replace(/^import[\s\S]*?;\r?\n/gm, '')
         .replace(/^export \{[^\n]*\n/gm, '').replace(/^export /gm, '');
     let sequence = 0;
+    const experimentEnv = {};
     const sandbox = {
         ...protection, query, getClient, initPool() {},
+        resolveSignupCredits: args => signupCredits.resolveSignupCredits({ ...args, environment: experimentEnv }),
         env: { dbType: 'postgresql' }, console: { log() {} }, URL,
         nanoid: () => `test_${++sequence}`, generateClipboardPersonalCode: () => `code_${++sequence}`,
     };
@@ -53,6 +56,39 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
     const rollout = Number((await query('SELECT started_at FROM download_protection_rollout')).rows[0].started_at);
     const signup = (id, createdAt = rollout + 1, email = `${id}@example.com`) => api.upsertUserFromClerk({
         clerkUserId: id, primaryEmail: email, clerkCreatedAt: createdAt,
+    });
+
+    await t.test('signup credits follow the experiment switch and skip blocked duplicates', async () => {
+        const off = await signup('credits-off');
+        assert.equal(off.points, 20);
+        assert.equal(off.signup_points, 20);
+        assert.equal(off.signup_experiment, null);
+
+        experimentEnv.SIGNUP_CREDIT_EXPERIMENT = '1';
+        try {
+            const ids = Array.from({ length: 40 }, (_, i) => `credits-on-${i}`);
+            const groups = new Set();
+            for (const id of ids) {
+                const user = await signup(id);
+                const expected = signupCredits.getSignupCreditGroup(id);
+                groups.add(user.signup_experiment);
+                assert.equal(user.signup_experiment, expected);
+                assert.equal(user.points, expected === 'low_credit' ? 6 : 20);
+                assert.equal(user.signup_points, user.points);
+                // Profile sync of an existing account keeps its credits and group.
+                const synced = await signup(id);
+                assert.equal(synced.points, user.points);
+                assert.equal(synced.signup_experiment, expected);
+            }
+            assert.deepEqual([...groups].sort(), ['control', 'low_credit']);
+
+            const duplicate = await signup('credits-dup', rollout + 1, 'credits-on-0@example.com');
+            assert.equal(duplicate.points, 0);
+            assert.equal(duplicate.is_disabled, true);
+            assert.equal(duplicate.signup_experiment, null);
+        } finally {
+            delete experimentEnv.SIGNUP_CREDIT_EXPERIMENT;
+        }
     });
 
     await t.test('clip handler reserves validated duration and settles or releases actual points', async () => {

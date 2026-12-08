@@ -231,6 +231,11 @@ xFollowProofs:
   enabled: true
   cleanupSchedule: "15 3 * * *"
 
+signupCreditExperiment:
+  # Signup credit A/B test (api/src/core/signup-credit-experiment.js): when
+  # enabled, half of new accounts get 6 signup credits instead of 20.
+  enabled: false
+
 downloadProblemReport:
   enabled: true
   # Daily at 09:00 Beijing time (01:00 UTC). Reports users registered 25h..1h

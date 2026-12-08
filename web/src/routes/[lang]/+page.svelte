@@ -275,7 +275,10 @@
               : currentLocale === "ru" ? `Руководство: ${title}`
               : `${title} guide`;
 
-    const LOW_POINTS_THRESHOLD = 20;
+    // Below the median download cost (4 points = a 2-minute video), so the
+    // balloon means "not enough for a typical download" for every signup
+    // credit group, not "fewer than the standard 20 signup credits".
+    const LOW_POINTS_THRESHOLD = 4;
     const LOW_POINTS_BALLOON_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
     const lowPointsBalloonKeyForUser = (userId: string) =>
         `low-points-balloon-dismissed:${userId}`;

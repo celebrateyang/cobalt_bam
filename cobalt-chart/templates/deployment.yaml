@@ -276,6 +276,8 @@ spec:
             - name: AI_VIDEO_LOCAL_STORAGE_ROOT
               value: {{ .Values.aiVideo.localStorageRoot | quote }}
             {{- end }}
+            - name: SIGNUP_CREDIT_EXPERIMENT
+              value: {{ ternary "1" "0" (default false .Values.signupCreditExperiment.enabled) | quote }}
             {{- if or .Values.aiVideo.enabled .Values.videoAgent.enabled }}
             - name: AI_VIDEO_ENABLED
               value: {{ ternary "1" "0" .Values.aiVideo.enabled | quote }}

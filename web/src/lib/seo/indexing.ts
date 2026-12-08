@@ -19,11 +19,15 @@ const isPathOrDescendant = (path: string, base: string): boolean =>
 export const indexableLocalizedPaths: Readonly<Record<string, readonly string[]>> = {
     de: ['/download'],
     es: ['/download'],
-    ja: ['/download'],
+    // Niconico is a Japanese-market platform, so its Japanese page keeps indexing.
+    ja: ['/download', '/download/niconico-video-downloader'],
+    // OK.ru (Odnoklassniki) is a Russian-market platform.
+    ru: ['/download/ok-ru-video-downloader'],
     // WeChat Channels is a Chinese-market platform: the Chinese page is the
     // primary search landing page, so it keeps its own indexing next to English.
     // CCTV / 12371.cn is likewise a Chinese-market source.
-    zh: ['/download/wechat-channels-video-downloader', '/download/cctv-video-downloader'],
+    // Kugou Music is likewise Chinese-market.
+    zh: ['/download/wechat-channels-video-downloader', '/download/cctv-video-downloader', '/download/kugou-music-downloader'],
 };
 
 const hasEnglishVariant = (path: string): boolean => {

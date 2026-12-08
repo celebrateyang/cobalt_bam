@@ -3,7 +3,8 @@
     import { page } from '$app/stores';
     import type { SeoLandingLocaleContent } from '$lib/seo/landing-pages';
     import type { PlatformDownloadConfig } from '$lib/seo/platform-download-landings';
-    import { getPlatformFormCopy, parsePlatformDownloadInput } from '$lib/seo/platform-download-input';
+    import { getPlatformFormCopy, getPlatformFormKind, parsePlatformDownloadInput } from '$lib/seo/platform-download-input';
+    import InlineDownloader from '$components/save/InlineDownloader.svelte';
 
     export let config: PlatformDownloadConfig;
     export let content: SeoLandingLocaleContent;
@@ -17,7 +18,7 @@
     let disposed = false;
     let message = '';
     let hasError = false;
-    $: copy = getPlatformFormCopy(lang);
+    $: copy = getPlatformFormCopy(lang, getPlatformFormKind(config.id));
     $: inputId = `${config.id}-source-url`;
     const chrome = {
         en: {
@@ -33,6 +34,13 @@
             shapeNote: 'Примеры показывают формат адреса. Вставьте ссылку на нужный вам ролик.',
             result: 'Результат', others: 'Другие платформы', quickAnswer: 'Quick answer', reviewed: 'Reviewed', by: 'by',
             sources: 'Sources and checks', guides: 'Related guides',
+        },
+        ja: {
+            breadcrumb: 'パンくずリスト', home: 'ホーム', download: 'ダウンロード', glance: '概要',
+            noscript: 'このページでダウンロードを準備するには JavaScript を有効にしてください。',
+            shapeNote: '共有メニューから完全なリンクをコピーしてください。上の形式は、どの部分が動画を表すかを示しています。',
+            result: '保存結果', others: 'ほかのプラットフォーム', quickAnswer: '要点', reviewed: '最終確認', by: '·',
+            sources: '出典と確認内容', guides: '関連ガイド',
         },
         zh: {
             breadcrumb: '面包屑导航', home: '首页', download: '下载', glance: '功能概览',
@@ -102,6 +110,10 @@
         </div>
         <section class="download-desk" aria-labelledby="download-form-title">
             <p id="download-form-title" class="desk-title">{config.name}</p>
+            {#if config.inputMode === 'omnibox'}
+                <!-- Show and feed links expand into an episode picker, which the home downloader provides. -->
+                <InlineDownloader {lang} {inputId} label={copy.label} buttonLabel={copy.action} hint={copy.hint} placeholder={config.placeholder} />
+            {:else}
             <form on:submit|preventDefault={submit} aria-busy={busy}>
                 <label for={inputId}>{copy.label}</label>
                 <input id={inputId} bind:value={input} on:input={() => { hasError = false; message = ''; }} type="text" inputmode="url"
@@ -112,6 +124,7 @@
                 <p id={`${inputId}-status`} class="status" class:error={hasError} role="status" aria-live="polite">{message}</p>
                 <noscript><p>{ui.noscript}</p></noscript>
             </form>
+            {/if}
         </section>
     </header>
 

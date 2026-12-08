@@ -9,6 +9,8 @@
     import { getPlatformKey, getSeoRuntimeContent } from '$lib/seo/runtime-content';
 
     import SupportedServices from '$components/save/SupportedServices.svelte';
+    import InlineDownloader from '$components/save/InlineDownloader.svelte';
+    import { getAlternativeUi } from '$lib/seo/alternative-copy';
 
     export let data: {
         lang: string;
@@ -16,6 +18,8 @@
         guide: import('$lib/seo/guide-pages').GuidePage;
         landing: import('$lib/seo/landing-pages').SeoLandingPage;
     };
+
+    $: downloaderUi = getAlternativeUi(data.lang);
 
     const fallbackHost = env.HOST || 'freesavevideo.online';
 
@@ -333,6 +337,13 @@
                 <p class="eyebrow">{runtimeContent.labels.downloadGuide}</p>
                 <h1>{guideTitle}</h1>
                 <p class="lede">{localeContent.lede}</p>
+                <InlineDownloader
+                    lang={data.lang}
+                    inputId={`${data.slug}-video-link`}
+                    label={downloaderUi.paste}
+                    buttonLabel={downloaderUi.continue}
+                    hint={downloaderUi.hint}
+                />
                 <div class="cta-row">
                     <a class="btn primary" href={downloadUrl}>{ctaLabel}</a>
                     <span class="cta-hint">{ctaHint}</span>

@@ -185,6 +185,8 @@ export const services = {
             "videoembed/:id"
         ],
         tld: "ru",
+        // Phone share sheets produce m.ok.ru links for the same video IDs.
+        subdomains: ["m"],
     },
     pinterest: {
         patterns: [

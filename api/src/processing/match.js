@@ -660,7 +660,7 @@ export default async function({ host, patternMatch, params, authType }) {
                     const direct = await requestAparatUpstream(params);
                     if (direct) return direct;
                 }
-                r = await aparat({ ...patternMatch, quality: params.videoQuality });
+                r = await aparat({ ...patternMatch, quality: params.videoQuality }, fetch, { failFast: !isUpstreamServer });
                 break;
 
             case "deeplearningai":

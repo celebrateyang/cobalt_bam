@@ -3,8 +3,10 @@ import { longTailPlatformContent } from './long-tail-platform-content';
 import { threadsSeoLocales } from './threads-locales';
 import { rutubeSeoLocales } from './rutube-locales';
 import { cctvSeoLocales } from './cctv-locales';
+import { mediaPlatformContent } from './media-platform-content';
 
-export type DownloadPlatform = 'rutube' | 'bluesky' | 'vk' | 'threads' | 'streamable' | 'twitch' | 'loom' | 'tumblr' | 'cctv';
+export type DownloadPlatform = 'rutube' | 'bluesky' | 'vk' | 'threads' | 'streamable' | 'twitch' | 'loom' | 'tumblr' | 'cctv'
+    | 'ok' | 'niconico' | 'kugou' | 'podcast';
 export type PlatformDownloadConfig = {
     id: DownloadPlatform;
     name: string;
@@ -14,6 +16,8 @@ export type PlatformDownloadConfig = {
     placeholder: string;
     formats: string[];
     updatedAt?: string;
+    /** Feed-style inputs expand into an episode list, which the home downloader handles. */
+    inputMode?: 'platform' | 'omnibox';
 };
 
 export const platformDownloadConfigs: PlatformDownloadConfig[] = [
@@ -25,6 +29,10 @@ export const platformDownloadConfigs: PlatformDownloadConfig[] = [
     { id: 'threads', name: 'Threads', slug: 'threads-video-downloader', languages: ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', 'id'], accent: '#737373', placeholder: 'https://www.threads.com/@username/post/POST_ID', formats: ['threads.com/@USERNAME/post/POST_ID', 'threads.net/@USERNAME/post/POST_ID', 'threads.com/t/POST_ID'], },
     { id: 'streamable', name: 'Streamable', slug: 'streamable-video-downloader', languages: ['en'], accent: '#236fc4', placeholder: 'https://streamable.com/abc123', formats: ['streamable.com/VIDEO_ID', 'streamable.com/e/VIDEO_ID', 'streamable.com/o/VIDEO_ID'], },
     { id: 'twitch', name: 'Twitch Clips', slug: 'twitch-clip-downloader', languages: ['en'], accent: '#8854ca', placeholder: 'https://clips.twitch.tv/CLIP_SLUG', formats: ['clips.twitch.tv/CLIP_SLUG', 'twitch.tv/CHANNEL/clip/CLIP_SLUG'], },
+    { id: 'ok', name: 'OK.ru', slug: 'ok-ru-video-downloader', languages: ['en', 'ru'], accent: '#e5761f', placeholder: 'https://ok.ru/video/1234567890', formats: ['ok.ru/video/VIDEO_ID', 'm.ok.ru/video/VIDEO_ID', 'ok.ru/videoembed/VIDEO_ID'], updatedAt: '2026-12-08' },
+    { id: 'niconico', name: 'Niconico', slug: 'niconico-video-downloader', languages: ['en', 'ja'], accent: '#3c3c3c', placeholder: 'https://www.nicovideo.jp/watch/sm9', formats: ['nicovideo.jp/watch/sm123456', 'sp.nicovideo.jp/watch/sm123456', 'embed.nicovideo.jp/watch/sm123456'], updatedAt: '2026-12-08' },
+    { id: 'kugou', name: 'Kugou Music', slug: 'kugou-music-downloader', languages: ['zh', 'en'], accent: '#1a8cff', placeholder: 'https://www.kugou.com/mixsong/abc123.html', formats: ['kugou.com/mixsong/SONG_ID.html', 'm.kugou.com/mixsong/SONG_ID.html'], updatedAt: '2026-12-08' },
+    { id: 'podcast', name: 'Podcast', slug: 'podcast-downloader', languages: ['en', 'zh'], accent: '#8a3ffc', placeholder: 'https://podcasts.apple.com/us/podcast/SHOW/id123456789', formats: ['podcasts.apple.com/COUNTRY/podcast/SHOW/idNUMBER', 'example.com/feed.xml', 'example.com/podcast.rss'], updatedAt: '2026-12-08', inputMode: 'omnibox' },
     { id: 'cctv', name: 'CCTV', slug: 'cctv-video-downloader', languages: ['zh', 'en'], accent: '#b8322a', placeholder: 'https://tv.cctv.com/2026/04/16/VIDE....shtml', formats: ['tv.cctv.com/YYYY/MM/DD/VIDE....shtml', 'news.cctv.com/YYYY/MM/DD/ARTI....shtml', 'www.12371.cn/YYYY/MM/DD/VIDE....shtml'], updatedAt: '2026-12-03' },
 ];
 
@@ -287,6 +295,7 @@ const contents: Record<DownloadPlatform, Record<string, SeoLandingLocaleContent>
     rutube: rutubeSeoLocales, bluesky: { en: bluesky }, vk: { en: vk, ru: vkRu },
     threads: { ...threadsSeoLocales, en: threads }, streamable: { en: streamable }, twitch: { en: twitch },
     cctv: cctvSeoLocales,
+    ...mediaPlatformContent,
 };
 
 export const platformDownloadLandings: SeoLandingPage[] = platformDownloadConfigs.map(config => ({

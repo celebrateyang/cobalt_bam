@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import aparat, { aparatShortsCandidates, expandAparat, isAparatMediaURL, probeAparatMP4 } from "./aparat.js";
+import aparat, { aparatShortsCandidates, expandAparat, isAparatMediaURL, probeAparatMP4, resetAparatReachability } from "./aparat.js";
 
 const media = "https://edge.cdn.asset.aparat.com/aparat-short/2112380532416004096.mp4?sig=keep%26me";
 const mp4 = Buffer.from("000000206674797069736f6d00", "hex");
@@ -152,4 +152,41 @@ test("private, paid and missing direct media fail without an HLS or yt-dlp fallb
         assert.equal(result.urls, undefined);
         assert.equal(calls, 1);
     }
+});
+
+const connectTimeout = () => Object.assign(new TypeError("fetch failed"), { cause: { code: "UND_ERR_CONNECT_TIMEOUT" } });
+const shortsFetcher = (calls, failFirst = 0) => async (url, options) => {
+    calls.push(url);
+    if (calls.length <= failFirst) throw connectTimeout();
+    if (url.includes("/posts/")) return json({ status: "ok", data: { post: { type: "short-video", description: "T",
+        short_videos: [{ duration: 3 }], user: { username: "u" } } } });
+    if (url.includes("/hls/")) return new Response(`#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=720x1280
+${media.replace('.mp4?', '.mp4/chunk.m3u8?')}
+`);
+    return new Response(mp4, { status: 206 });
+};
+
+test("upstream nodes retry a metadata request once after a transient connect failure", async () => {
+    resetAparatReachability();
+    const calls = [];
+    const result = await aparat({ shortId: "2112380547795222528" }, shortsFetcher(calls, 1));
+    assert.equal(result.urls, media);
+    assert.equal(calls.length, 4);
+    assert.ok(calls[0].includes("/posts/") && calls[1].includes("/posts/"));
+});
+
+test("fail-fast mode does not retry and skips the network while Aparat is unreachable", async () => {
+    resetAparatReachability();
+    const calls = [];
+    const first = await aparat({ shortId: "2112380547795222528" }, shortsFetcher(calls, 1), { failFast: true });
+    assert.equal(first.error, "fetch.fail");
+    assert.equal(calls.length, 1);
+    const second = await aparat({ shortId: "2112380547795222528" }, shortsFetcher(calls), { failFast: true });
+    assert.equal(second.error, "fetch.fail");
+    assert.equal(calls.length, 1);
+    // Upstream nodes are not short-circuited by the remembered failure.
+    const upstream = await aparat({ shortId: "2112380547795222528" }, shortsFetcher(calls));
+    assert.equal(upstream.urls, media);
+    resetAparatReachability();
 });

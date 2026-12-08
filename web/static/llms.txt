@@ -40,7 +40,7 @@
 - Provides Discover pages for public video discovery and a random 1v1 video chat feature.
 
 ## Supported Service Summary
-Core supported platforms include SOOP (formerly AfreecaTV), WeChat Channels, WeChat Official Account articles, Xinpianchang (新片场), YouTube, TikTok, Douyin, Bilibili, Kuaishou, NicoNico, Xiaohongshu, Instagram, Threads, Facebook, X/Twitter, Vimeo, SoundCloud, Snapchat, Pinterest, Reddit, Bluesky, CCTV, Dailymotion, Loom, OK.ru, Rutube, Streamable, Tumblr, Twitch Clips, and VK.
+Core supported platforms include SOOP (formerly AfreecaTV), WeChat Channels, WeChat Official Account articles, Xinpianchang (新片场), YouTube, TikTok, Douyin, Bilibili, Kuaishou, NicoNico, Xiaohongshu, Instagram, Threads, Facebook, X/Twitter, Vimeo, SoundCloud, Snapchat, Pinterest, Reddit, Bluesky, CCTV, Dailymotion, Loom, OK.ru, Rutube, Streamable, Tumblr, Twitch Clips, VK, Kugou Music, and podcasts via Apple Podcasts or public RSS feeds.
 
 Different platforms expose different capabilities. Some support video, audio, no-watermark output, stories, reels, GIFs, images, multi-part videos, collections, or playlist parsing. See `/capabilities.json` for the most concise machine-readable service map.
 
@@ -57,6 +57,11 @@ Different platforms expose different capabilities. Some support video, audio, no
 - Threads post media downloader: https://freesavevideo.online/en/download/threads-video-downloader. Current and legacy post domains; available multiple attachments can be selected. Does not archive conversations or profiles.
 - Streamable clip downloader: https://freesavevideo.online/en/download/streamable-video-downloader. Clip and supported embed links; available MP4 source files only. Deleted clips cannot be recovered.
 - Twitch Clip downloader: https://freesavevideo.online/en/download/twitch-clip-downloader. Individual public Clip share links only; no live streams, complete VODs or channel-wide archives.
+- OK.ru (Odnoklassniki) video downloader (English / Russian): https://freesavevideo.online/en/download/ok-ru-video-downloader and https://freesavevideo.online/ru/download/ok-ru-video-downloader. One public video uploaded to OK (ok.ru/video/, m.ok.ru/video/, ok.ru/videoembed/) as MP4; long videos are fetched in parts. Not for YouTube/external players embedded in OK posts, live streams, groups or albums.
+- Niconico video downloader (English / Japanese): https://freesavevideo.online/en/download/niconico-video-downloader and https://freesavevideo.online/ja/download/niconico-video-downloader. One public nicovideo.jp watch link; video and audio merged into one MP4. Guests usually get lower renditions such as 360p; members-only, paid, live and timeshift content and overlay comments are not included.
+- Kugou Music downloader (Chinese / English): https://freesavevideo.online/zh/download/kugou-music-downloader and https://freesavevideo.online/en/download/kugou-music-downloader. One kugou.com/mixsong/ song page; free-to-play tracks saved as complete MP3. VIP-only and paid tracks fail instead of returning a preview; no playlist or album export.
+- Podcast downloader (Apple Podcasts and RSS): https://freesavevideo.online/en/download/podcast-downloader. An Apple Podcasts show page or public RSS/Atom feed expands into an episode list (up to the 500 newest episodes); chosen episodes are saved as the publisher's audio, usually MP3. Apple Podcasts subscription, private subscriber feeds and Spotify-exclusive shows are not supported.
+- Sample evidence reviewed 2026-12-08: one complete OK.ru MP4 (1 h 30 min, 580,361,469 bytes), one Niconico MP4 (sm9, 360p, 16,411,095 bytes), one free Kugou MP3 (3,950,756 bytes; 2 of 6 homepage tracks were VIP-only and returned no file) and one Apple Podcasts episode MP3 (55,199,313 bytes) were retrieved and decoded inside the production server environment. Website saving was not tested by these checks. Sample URLs and limits appear on the pages and in capabilities.json.
 - Product overview: https://freesavevideo.online/en/free-video-tools
 - Chinese product overview: https://freesavevideo.online/zh/free-video-tools
 - Download directory: https://freesavevideo.online/en/download
@@ -131,6 +136,13 @@ Localized download and guide directories follow the same language prefix pattern
 - https://freesavevideo.online/en/download/snapchat-video-download
 - https://freesavevideo.online/en/download/vimeo-video-download
 - https://freesavevideo.online/en/download/soundcloud-audio-download
+- https://freesavevideo.online/en/download/ok-ru-video-downloader
+- https://freesavevideo.online/ru/download/ok-ru-video-downloader
+- https://freesavevideo.online/en/download/niconico-video-downloader
+- https://freesavevideo.online/ja/download/niconico-video-downloader
+- https://freesavevideo.online/zh/download/kugou-music-downloader
+- https://freesavevideo.online/en/download/kugou-music-downloader
+- https://freesavevideo.online/en/download/podcast-downloader
 
 ## Learning and Troubleshooting Guides
 - How to save online videos for offline study: https://freesavevideo.online/en/learn/save-online-videos-offline-study

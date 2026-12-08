@@ -210,6 +210,8 @@
                 path.endsWith(".xml") ||
                 path.endsWith(".rss") ||
                 path.endsWith(".atom") ||
+                // Apple Podcasts show pages resolve to the show's public RSS feed.
+                (host === "podcasts.apple.com" && /\/podcast\/(?:[^/]+\/)?id\d+/.test(path)) ||
                 host === "xiaoyuzhoufm.com" ||
                 host.endsWith(".xiaoyuzhoufm.com") ||
                 host === "ximalaya.com" ||

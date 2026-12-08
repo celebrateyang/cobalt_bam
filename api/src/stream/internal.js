@@ -18,7 +18,9 @@ import {
 const CHUNK_SIZE = BigInt(8e6); // 8 MB
 const min = (a, b) => a < b ? a : b;
 
-const serviceNeedsChunks = new Set(["youtube", "vk"]);
+// OK.ru shares VK's CDN behaviour: a plain GET is throttled to roughly playback
+// speed (~1.6 MB/s from GKE) while 8 MB Range requests run at 10-20 MB/s.
+const serviceNeedsChunks = new Set(["youtube", "vk", "ok"]);
 const transplantRetryableStatuses = new Set([
     401,
     403,

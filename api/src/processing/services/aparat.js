@@ -28,26 +28,45 @@ const readText = async (response, limit) => {
     } finally { await reader.cancel().catch(() => {}); }
 };
 
-const request = async (fetcher, url, headers = {}) => {
-    try {
-        return await fetcher(url, {
-            headers: { "user-agent": "Mozilla/5.0", ...headers },
-            redirect: "error",
-            signal: AbortSignal.timeout(15000),
-        });
-    } catch (error) {
-        // Do not log signed CDN URLs or source titles.
-        console.warn(`[aparat] request_failed host=${new URL(url).hostname} code=${error?.cause?.code || error?.name || "unknown"}`);
-        throw error;
+// Connection-level failures seen from upstream nodes (Aparat is reachable only
+// from some networks, and those links drop intermittently).
+const TRANSIENT_NETWORK_CODES = new Set([
+    "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET", "ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN",
+]);
+const isTransientNetworkError = (error) => TRANSIENT_NETWORK_CODES.has(error?.cause?.code || error?.code);
+
+// When a non-upstream API (GKE) cannot connect to Aparat, later local attempts
+// fail the same way after a ~10 s connect timeout. Remember that for a while so
+// the fallback answers immediately instead of delaying the error.
+const UNREACHABLE_MS = 5 * 60 * 1000;
+let unreachableUntil = 0;
+export const resetAparatReachability = () => { unreachableUntil = 0; };
+
+const request = async (fetcher, url, headers = {}, { retries = 0, timeoutMs = 15000 } = {}) => {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await fetcher(url, {
+                headers: { "user-agent": "Mozilla/5.0", ...headers },
+                redirect: "error",
+                signal: AbortSignal.timeout(timeoutMs),
+            });
+        } catch (error) {
+            const transient = isTransientNetworkError(error);
+            // Do not log signed CDN URLs or source titles.
+            console.warn(`[aparat] request_failed host=${new URL(url).hostname} code=${error?.cause?.code || error?.name || "unknown"} attempt=${attempt + 1}`);
+            if (transient && attempt < retries) continue;
+            if (transient) unreachableUntil = Date.now() + UNREACHABLE_MS;
+            throw error;
+        }
     }
 };
 
-const json = async (fetcher, url) => JSON.parse(await readText(await request(fetcher, url), 4 * 1024 * 1024));
+const json = async (fetcher, url, options) => JSON.parse(await readText(await request(fetcher, url, {}, options), 4 * 1024 * 1024));
 
 // Verify only the MP4 signature. Never buffer or relay a media body on the API.
-export const probeAparatMP4 = async (url, fetcher = fetch) => {
+export const probeAparatMP4 = async (url, fetcher = fetch, options = {}) => {
     if (!isAparatMediaURL(url)) return false;
-    const response = await request(fetcher, url, { Range: "bytes=0-15" });
+    const response = await request(fetcher, url, { Range: "bytes=0-15" }, options);
     if (!response.body) return false;
     const reader = response.body.getReader();
     try {
@@ -87,23 +106,29 @@ const rankCandidates = (candidates, quality) => {
     });
 };
 
-export default async function aparat({ id, shortId, quality = "max" }, fetcher = fetch) {
+// failFast: used by a non-upstream API after the upstream nodes failed. It skips
+// the network while Aparat is known to be unreachable from this host and uses a
+// shorter timeout; upstream nodes instead retry metadata requests once.
+export default async function aparat({ id, shortId, quality = "max" }, fetcher = fetch, { failFast = false } = {}) {
     const videoId = shortId || id;
     if (!(shortId ? /^\d{1,24}$/ : /^[a-zA-Z0-9]{1,32}$/).test(videoId || "")) return { error: "link.unsupported" };
+    if (failFast && Date.now() < unreachableUntil) return { error: "fetch.fail" };
+    const metaOptions = failFast ? { timeoutMs: 8000 } : { retries: 1 };
+    const probeOptions = failFast ? { timeoutMs: 8000 } : {};
     try {
         let candidates, title, author, duration;
         if (shortId) {
-            const data = await json(fetcher, `${SHORTS_ORIGIN}/api/v1/posts/${shortId}`);
+            const data = await json(fetcher, `${SHORTS_ORIGIN}/api/v1/posts/${shortId}`, metaOptions);
             const post = data?.data?.post;
             if (data.status !== "ok" || !post || post.type !== "short-video") return { error: "content.post.unavailable" };
             title = post.description;
             author = post.user?.username;
             duration = Number(post.short_videos?.[0]?.duration);
             // Construct the known endpoint; do not fetch arbitrary URLs supplied by metadata.
-            const master = await readText(await request(fetcher, `${SHORTS_ORIGIN}/api/v1/hls/${shortId}.m3u8`), 256 * 1024);
+            const master = await readText(await request(fetcher, `${SHORTS_ORIGIN}/api/v1/hls/${shortId}.m3u8`, {}, metaOptions), 256 * 1024);
             candidates = aparatShortsCandidates(master);
         } else {
-            const data = await json(fetcher, `${API_ORIGIN}/etc/api/video/videohash/${id}`);
+            const data = await json(fetcher, `${API_ORIGIN}/etc/api/video/videohash/${id}`, metaOptions);
             const video = data?.video;
             if (!video || video.isHidden || (video.cost_type?.type && video.cost_type.type !== "free")) return { error: "content.post.unavailable" };
             // can_download controls Aparat's download button; public, free videos
@@ -123,7 +148,7 @@ export default async function aparat({ id, shortId, quality = "max" }, fetcher =
             return true;
         });
         for (const candidate of candidates.slice(0, 6)) {
-            if (!await probeAparatMP4(candidate.url, fetcher).catch(() => false)) continue;
+            if (!await probeAparatMP4(candidate.url, fetcher, probeOptions).catch(() => false)) continue;
             title = String(title || "").trim() || `Aparat ${videoId}`;
             return {
                 service: "aparat", urls: candidate.url, directClientDownload: true,

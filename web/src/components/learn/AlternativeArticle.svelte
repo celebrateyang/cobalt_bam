@@ -2,6 +2,7 @@
     import { getAlternativeUi } from '$lib/seo/alternative-copy';
     import { getAlternativeLabels } from '$lib/seo/alternative-labels';
     import type { LearnPage } from '$lib/seo/learn-pages';
+    import InlineDownloader from '$components/save/InlineDownloader.svelte';
 
     export let lang = 'en';
     $: ui = getAlternativeUi(lang);
@@ -11,7 +12,6 @@
     export let relatedDownloads: Array<{ slug: string; title: string; description: string }> = [];
 
     $: isCobalt = article.slug === 'cobalt-tools-alternative';
-    $: isSaveFrom = article.slug === 'savefrom-alternative';
     $: intro = article.alternativeLanding?.intro ?? (isCobalt
         ? 'Your YouTube workflow, back on track. Save public videos, extract audio, or work through a playlist in your browser.'
         : 'A SaveFrom alternative with no pop-up ads. Paste your link, choose your output, and save. No ad clicks required.');
@@ -35,16 +35,14 @@
                 <p class="eyebrow"><span class="dot"></span> {lang === 'en' ? 'A different way to download' : ui.category}</p>
                 <h1>{article.title}</h1>
                 <p class="intro">{intro}</p>
-                {#if isSaveFrom}
-                    <form class="article-download" action={`/${lang}`} method="GET">
-                        <label for="savefrom-video-link">{lang === 'en' ? 'Paste a public video link' : ui.paste}</label>
-                        <div class="article-download-row">
-                            <input id="savefrom-video-link" name="u" type="url" required placeholder="https://..." aria-describedby="savefrom-link-hint" />
-                            <button class="cta" type="submit">{lang === 'en' ? 'Continue' : ui.continue} <span aria-hidden="true">&rarr;</span></button>
-                        </div>
-                        <p id="savefrom-link-hint">{lang === 'en' ? 'Opens FreeSaveVideo with your link ready to process.' : ui.hint}</p>
-                    </form>
-                {/if}
+                <InlineDownloader
+                    {lang}
+                    inputId={`${article.slug}-video-link`}
+                    label={lang === 'en' ? (isCobalt ? 'Paste a public YouTube link' : 'Paste a public video link') : ui.paste}
+                    buttonLabel={lang === 'en' ? 'Continue' : ui.continue}
+                    hint={lang === 'en' ? 'Opens FreeSaveVideo with your link ready to process.' : ui.hint}
+                    placeholder={isCobalt ? 'https://www.youtube.com/watch?v=...' : 'https://...'}
+                />
                 <div class="hero-actions">
                     <a class="cta" href={downloadHref}>{downloadAction} <span aria-hidden="true">&rarr;</span></a>
                     <a class="text-link" href="#how-it-works">{lang === 'en' ? 'See how it works' : ui.how} <span aria-hidden="true">&darr;</span></a>
@@ -167,17 +165,9 @@
     .hero-copy > .eyebrow { display: flex; align-items: center; gap: 8px; } .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
     .intro { font-size: 17px; line-height: 1.75; color: var(--muted); max-width: 580px; }
     .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; margin: 28px 0; }
-    .article-download { margin-top: 24px; }
-    .article-download label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
-    .article-download-row { display: flex; gap: 8px; }
-    .article-download input { flex: 1; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--background); color: var(--ink); font-size: 15px; }
-    .article-download input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .article-download button { cursor: pointer; flex-shrink: 0; }
-    .article-download > p { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
     .reading-suggestion { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin: -28px 0 36px; font-size: 13px; }
     .reading-suggestion p { margin: 0 0 4px; color: var(--muted); }
     .reading-suggestion a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
-    @media (max-width: 480px) { .article-download-row { flex-direction: column; } }
     .cta { display: inline-flex; justify-content: center; align-items: center; gap: 20px; padding: 13px 19px; background: #355b20; border: 1px solid #355b20; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 650; line-height: 1.5; transition: background 160ms ease; } .cta:hover { background: #244315; } .cta span { font-size: 20px; line-height: 1; }
     .text-link { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 9px; } .text-link:hover { color: var(--green); text-decoration: underline; text-underline-offset: 5px; }
     .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 10px; color: var(--muted); } .author-mark { display: inline-grid; place-items: center; width: 23px; height: 23px; background: var(--tint); border-radius: 50%; color: var(--green); font-weight: 700; } .date { flex-basis: 100%; padding-left: 31px; }

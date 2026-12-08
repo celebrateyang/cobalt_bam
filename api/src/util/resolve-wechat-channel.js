@@ -14,7 +14,7 @@ const browserUserAgent =
     "AppleWebKit/537.36 (KHTML, like Gecko) " +
     "Chrome/139.0.0.0 Safari/537.36";
 
-const requestJson = async (url, options = {}, timeoutMs = 15_000) => {
+const requestJson = async (url, { onResponse, ...options } = {}, timeoutMs = 15_000) => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -23,20 +23,25 @@ const requestJson = async (url, options = {}, timeoutMs = 15_000) => {
             ...options,
             signal: controller.signal,
         });
+        onResponse?.(response);
         const text = await response.text();
         let body;
 
         try {
             body = JSON.parse(text);
         } catch {
-            throw new Error(
+            const error = new Error(
                 `expected JSON from ${url}, got HTTP ${response.status}: ${text.slice(0, 200)}`
             );
+            error.status = response.status;
+            throw error;
         }
 
         if (!response.ok || (typeof body.errCode === "number" && body.errCode !== 0)) {
             const detail = body.errMsg || body.error?.message || JSON.stringify(body);
-            throw new Error(`${url} returned HTTP ${response.status}: ${detail}`);
+            const error = new Error(`${url} returned HTTP ${response.status}: ${detail}`);
+            error.status = response.status;
+            throw error;
         }
 
         return body;
@@ -95,15 +100,31 @@ export const getFeedByShortUri = async (shortUri) => {
     return response.data;
 };
 
+const withYuanbaoErrorCode = (error) => {
+    if (error?.code) return error;
+    if (error?.status === 401 || error?.status === 403) {
+        error.code = "YUANBAO_AUTH_EXPIRED";
+    } else if (error?.status === 429) {
+        error.code = "YUANBAO_RATE_LIMITED";
+    }
+    return error;
+};
+
+// onSetCookie receives the response's Set-Cookie headers: Yuanbao re-issues
+// hy_token on every authenticated call, which lets a caller keep the login
+// fresh (see src/util/probe-yuanbao-cookie.js).
 export const getYuanbaoParseResult = async (
     shareUrl,
-    { cookie, headers: extraHeaders = {} } = {}
+    { cookie, headers: extraHeaders = {}, onSetCookie } = {}
 ) => {
     if (!cookie) {
         throw new Error("a legitimate Yuanbao login cookie is required for video URL resolution");
     }
 
     const response = await requestJson(YUANBAO_API, {
+        onResponse: onSetCookie
+            ? (res) => onSetCookie(res.headers.getSetCookie?.() || [])
+            : undefined,
         method: "POST",
         headers: {
             accept: "application/json, text/plain, */*",
@@ -124,6 +145,8 @@ export const getYuanbaoParseResult = async (
             url: shareUrl,
             scene: 1,
         }),
+    }).catch((error) => {
+        throw withYuanbaoErrorCode(error);
     });
 
     const data = response.data;

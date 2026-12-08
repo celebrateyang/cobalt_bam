@@ -1,27 +1,15 @@
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-
 import { resolveWechatChannel } from "../../util/resolve-wechat-channel.js";
+import { readYuanbaoCookieFile } from "../../util/yuanbao-cookie.js";
 import {
     buildWechatArticleResult,
     resolveWechatArticle,
 } from "./wechat-article.js";
-
-const defaultCookieFile = fileURLToPath(
-    new URL("../../../yuanbao-cookie.txt", import.meta.url)
-);
 
 const normalizeDuration = (value) => {
     const duration = Number(value);
     if (!Number.isFinite(duration) || duration <= 0) return undefined;
     return duration > 10_000 ? Math.round(duration / 1000) : Math.round(duration);
 };
-
-const readYuanbaoCookie = async (
-    cookieFile = process.env.WECHAT_CHANNELS_YUANBAO_COOKIE_FILE || defaultCookieFile
-) => (await readFile(cookieFile, "utf8"))
-    .trim()
-    .replace(/^cookie\s*:\s*/i, "");
 
 export const buildWechatChannelResult = (feed, shortUri) => {
     const original = feed.videos.find((video) => video.quality === "original");
@@ -86,7 +74,7 @@ export default async function({ shortUri, articleId, mpVideoId, url }) {
             return buildWechatArticleResult(article, articleId || mpVideoId, selectedItemIndex);
         }
 
-        const yuanbaoCookie = await readYuanbaoCookie();
+        const yuanbaoCookie = await readYuanbaoCookieFile();
         if (!yuanbaoCookie) return { error: "fetch.fail" };
 
         const feed = await resolveWechatChannel(url.toString(), { yuanbaoCookie });
@@ -95,6 +83,11 @@ export default async function({ shortUri, articleId, mpVideoId, url }) {
         console.warn(
             `[wechat_channels] extraction failed: ${error?.code || error?.name || "Error"}: ${error?.message || "unknown"}`
         );
+        if (error?.code === "YUANBAO_AUTH_EXPIRED") {
+            console.warn(
+                "[wechat_channels] yuanbao auth expired: refresh api/yuanbao-cookie.txt (pnpm -C api yuanbao:probe)"
+            );
+        }
         if (error?.code === "WECHAT_CHANNELS_APP_ONLY") {
             return { error: "wechat_channels.app_only" };
         }

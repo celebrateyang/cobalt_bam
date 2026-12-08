@@ -535,6 +535,28 @@ pnpm start
 `D:/code/cobalt_bam/api/yuanbao-cookie.txt` 是当前登录态。单账号仍应低并发；
 401/403/429 应作为 Cookie 维护或风控信号处理，不自动绕过认证。
 
+### Cookie 自动续期与失效告警（2026-12-08）
+
+实测：`get_parse_result` 每次成功响应都会 `Set-Cookie` 先清除（`Max-Age=0`）再重新下发
+`hy_user`/`hy_token`/`hy_source`（`Max-Age=5184000`，60 天）。`hy_token` 每次都换新值，
+`hy_user`/`hy_source` 不变；换发后旧 token 仍然可用。`hy_token` 不是 JWT，看不出过期时间；
+无效 token 返回 HTTP 401 `token无效`。服务端真实有效期仍未知。
+
+`pnpm -C api yuanbao:probe`（`api/src/util/probe-yuanbao-cookie.js`）：
+
+- 用 `YUANBAO_PROBE_URL`（默认 `https://weixin.qq.com/sph/A3N74mAIPN`）调一次 `get_parse_result`。
+- 若下发了新 token，先用新 Cookie 再验证一次，通过后原子替换 `yuanbao-cookie.txt`，
+  旧文件保留为 `yuanbao-cookie.txt.bak`；API 每次请求都重读文件，无需重启。
+- 状态：`ok` / `expired`（401/403 或文件缺失，立即告警）/ `empty`（视频不可解析，连续 2 次）/
+  `rate_limited`（429，连续 2 次）/ `error`（网络等，连续 2 次）。同一轮只告警一次，恢复后发一封恢复邮件。
+- 状态与日志写在仓库外：`%USERPROFILE%/.codex/task-artifacts/yuanbao-probe/state.json`、`probe.log`
+  （可用 `YUANBAO_PROBE_STATE_DIR` 覆盖）。退出码：0 正常，1 失效，2 其他。
+- 参数：`--dry-run`（不写文件、不发信）、`--no-refresh`、`--test-mail`。
+- 邮件走 Gmail SMTP（应用专用密码），`api/.env`：`YUANBAO_PROBE_SMTP_USER`、
+  `YUANBAO_PROBE_SMTP_PASS`，可选 `YUANBAO_PROBE_MAIL_TO`（默认发给自己）。
+- 只在服务视频号的本机（api2）用 Windows 计划任务每 6 小时运行，不放进 API 进程，GKE 上没有该 Cookie。
+- API 侧元宝 401/403 会记 `[wechat_channels] yuanbao auth expired` 日志。
+
 ## 公开证据与交叉验证
 
 - 当前 Finder 前端资产：

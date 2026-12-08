@@ -603,6 +603,7 @@ test("lowers a very large merge to 720p only when quality is automatic", () => {
     assert.equal(automatic.estimatedSizeBytes, 610480780 + 138427857);
     assert.deepEqual(automatic.youtubeAutoQuality, {
         fromHeight: 1080, toHeight: 720, fromEstimatedSizeBytes: 2302312228 + 138427857,
+        toEstimatedSizeBytes: 610480780 + 138427857,
     });
     const response = createResponse('local-processing', {
         type: 'merge', service: 'youtube', url: automatic.urls, filename: 'Concert.mp4',
@@ -617,4 +618,43 @@ test("lowers a very large merge to 720p only when quality is automatic", () => {
     });
     assert.deepEqual(short.urls, [mediaUrl(137), mediaUrl(140)]);
     assert.equal(short.youtubeAutoQuality, undefined);
+});
+
+test("a phone limit lowers to 720p, and to progressive 360p when 720p is still too large", () => {
+    const MB = 1024 * 1024;
+    const formats = (scale) => [
+        { format_id: '137', ext: 'mp4', protocol: 'https', filesize: 500 * MB * scale, url: mediaUrl(137),
+            vcodec: 'avc1.640028', acodec: 'none', height: 1080, width: 1920, tbr: 2600 },
+        { format_id: '136', ext: 'mp4', protocol: 'https', filesize: 230 * MB * scale, url: mediaUrl(136),
+            vcodec: 'avc1.4D401F', acodec: 'none', height: 720, width: 1280, tbr: 1200 },
+        { format_id: '18', ext: 'mp4', protocol: 'https', filesize: 60 * MB * scale, url: mediaUrl(18),
+            vcodec: 'avc1.42001E', acodec: 'mp4a.40.2', height: 360, width: 640, tbr: 400 },
+        { format_id: '140', ext: 'm4a', protocol: 'https', filesize: 20 * MB * scale, url: mediaUrl(140),
+            vcodec: 'none', acodec: 'mp4a.40.2', tbr: 129 },
+    ];
+    const phone = { id: 'video-id', autoQuality: true, autoQualityMaxBytes: 200 * MB };
+
+    // 1080p 520 MB > 200 MB; 720p 250 MB <= 400 MB: 720p merge.
+    const medium = buildYoutubeResult({ info: { title: 'Talk', duration: 1200, formats: formats(1) }, o: phone, targetQuality: 1080 });
+    assert.equal(medium.type, 'merge');
+    assert.deepEqual(medium.urls, [mediaUrl(136), mediaUrl(140)]);
+    assert.deepEqual(medium.youtubeAutoQuality, {
+        fromHeight: 1080, toHeight: 720, fromEstimatedSizeBytes: 520 * MB, toEstimatedSizeBytes: 250 * MB,
+    });
+
+    // 720p 500 MB > 400 MB: the single 360p MP4, with 720p offered.
+    const long = buildYoutubeResult({ info: { title: 'Talk', duration: 2400, formats: formats(2) }, o: phone, targetQuality: 1080 });
+    assert.equal(long.type, 'proxy');
+    assert.equal(long.urls, mediaUrl(18));
+    assert.deepEqual(long.youtubeAutoQuality, {
+        fromHeight: 1080, toHeight: 360, fromEstimatedSizeBytes: 1040 * MB, toEstimatedSizeBytes: 120 * MB,
+        alternatives: [{ height: 720, estimatedSizeBytes: 500 * MB }],
+    });
+
+    // Under the phone limit nothing changes; desktop keeps the 1.5 GB limit.
+    const small = buildYoutubeResult({ info: { title: 'Talk', duration: 300, formats: formats(0.25) }, o: phone, targetQuality: 1080 });
+    assert.deepEqual(small.urls, [mediaUrl(137), mediaUrl(140)]);
+    const desktop = buildYoutubeResult({ info: { title: 'Talk', duration: 2400, formats: formats(2) },
+        o: { id: 'video-id', autoQuality: true }, targetQuality: 1080 });
+    assert.deepEqual(desktop.urls, [mediaUrl(137), mediaUrl(140)]);
 });

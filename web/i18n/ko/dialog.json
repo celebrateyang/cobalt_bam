@@ -265,5 +265,11 @@
     "youtube_clip.close": "닫기",
     "duplicate_download.title": "이미 다운로드 중입니다",
     "duplicate_download.body": "이 링크는 이미 다운로드 중입니다. 이 페이지를 열어 둔 채 다운로드 대기열에서 진행 상황을 확인하세요.",
-    "duplicate_download.view": "다운로드 보기"
+    "duplicate_download.view": "다운로드 보기",
+    "youtube_mobile_quality.title": "휴대폰에서 큰 동영상",
+    "youtube_mobile_quality.body": "이 동영상은 {{ quality }} 기준 약 {{ size }}입니다. 휴대폰 브라우저는 메모리, 네트워크, 백그라운드 제한 때문에 큰 다운로드를 자주 중단합니다. 다운로드 방법을 선택하세요:",
+    "youtube_mobile_quality.recommended": "추천",
+    "youtube_mobile_quality.option": "이 휴대폰에서 {{ quality }} 다운로드 (약 {{ size }})",
+    "youtube_mobile_quality.single_file": "브라우저가 바로 저장하는 MP4 파일 하나로, 휴대폰에서 따로 처리하지 않습니다.",
+    "youtube_mobile_quality.original": "그래도 {{ quality }} 다운로드 (약 {{ size }}). 휴대폰에서는 실패할 수 있습니다"
 }

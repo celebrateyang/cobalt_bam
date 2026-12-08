@@ -52,6 +52,10 @@ export const apiSchema = z.object({
     // merge may then use a lower height so long videos finish reliably.
     youtubeAutoQuality: z.boolean().default(false),
 
+    // A phone's own size limit for youtubeAutoQuality (bytes). The server
+    // clamps it; it also enables the 360p tier for very large videos.
+    youtubeAutoQualityMaxBytes: z.number().int().safe().positive().optional(),
+
     // Explicit opt-in for a single, long YouTube video in progressive MP4.
     youtubeFull360: z.literal(true).optional(),
 

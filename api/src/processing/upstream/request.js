@@ -34,6 +34,9 @@ const allowedPayloadKeys = new Set([
     "youtubeBetterAudio",
     "youtubeClip",
     "youtubeFull360",
+    // Without these the upstream never applies automatic YouTube quality.
+    "youtubeAutoQuality",
+    "youtubeAutoQualityMaxBytes",
 ]);
 
 const truncate = (value, max = 180) => {

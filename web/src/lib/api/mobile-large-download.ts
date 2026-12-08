@@ -1,4 +1,7 @@
 export const MOBILE_LARGE_DOWNLOAD_BYTES = 500 * 1024 * 1024;
+// Phone limit sent with automatic YouTube quality. Mobile downloads over
+// roughly ten minutes of 1080p (about 200 MB) failed far more often.
+export const MOBILE_YOUTUBE_AUTO_QUALITY_BYTES = 200 * 1024 * 1024;
 
 const isYoutube = (service: string | undefined, sourceUrl: string) => {
     if (service === "youtube") return true;

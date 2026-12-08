@@ -259,5 +259,11 @@
     "youtube_clip.close": "Close",
     "duplicate_download.title": "Already downloading",
     "duplicate_download.body": "This link is already downloading. Keep this page open and follow its progress in the download queue.",
-    "duplicate_download.view": "View download"
+    "duplicate_download.view": "View download",
+    "youtube_mobile_quality.title": "Large video on a phone",
+    "youtube_mobile_quality.body": "In {{ quality }} this video is about {{ size }}. Phone browsers often stop large downloads because of memory, network or background limits. Choose how to download it:",
+    "youtube_mobile_quality.recommended": "Recommended",
+    "youtube_mobile_quality.option": "Download {{ quality }} on this phone (about {{ size }})",
+    "youtube_mobile_quality.single_file": "A single MP4 file that the browser saves directly, with no processing on the phone.",
+    "youtube_mobile_quality.original": "Download {{ quality }} anyway (about {{ size }}); may fail on a phone"
 }

@@ -290,5 +290,11 @@
     "youtube_clip.close": "Cerrar",
     "duplicate_download.title": "Ya se está descargando",
     "duplicate_download.body": "Este enlace ya se está descargando. Mantén esta página abierta y sigue el progreso en la cola de descargas.",
-    "duplicate_download.view": "Ver descarga"
+    "duplicate_download.view": "Ver descarga",
+    "youtube_mobile_quality.title": "Video grande en el móvil",
+    "youtube_mobile_quality.body": "En {{ quality }} este video ocupa unos {{ size }}. Los navegadores del móvil suelen detener las descargas grandes por límites de memoria, red o segundo plano. Elige cómo descargarlo:",
+    "youtube_mobile_quality.recommended": "Recomendado",
+    "youtube_mobile_quality.option": "Descargar {{ quality }} en este móvil (unos {{ size }})",
+    "youtube_mobile_quality.single_file": "Un único archivo MP4 que el navegador guarda directamente, sin procesarlo en el móvil.",
+    "youtube_mobile_quality.original": "Descargar {{ quality }} de todos modos (unos {{ size }}); puede fallar en el móvil"
 }

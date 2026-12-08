@@ -21,7 +21,11 @@ import { addToHistory } from "$lib/history";
 import { currentApiURL } from "$lib/api/api-url";
 import { finalizePointsHold, releasePointsHold } from "$lib/api/points";
 import { device } from "$lib/device";
-import { needsMobileLargeDownloadWarning, youtubeStorageWarning } from "$lib/api/mobile-large-download";
+import {
+    MOBILE_YOUTUBE_AUTO_QUALITY_BYTES,
+    needsMobileLargeDownloadWarning,
+    youtubeStorageWarning,
+} from "$lib/api/mobile-large-download";
 import OPFSProbeWorker from "$lib/storage/opfs-probe?worker";
 import { markCollectionDownloadedItems } from "$lib/api/collection-memory";
 import { savePendingLaunchIntent } from "$lib/pwa/launch-intent";
@@ -42,7 +46,8 @@ import {
     showMembershipDownloadLimitDialog,
 } from "$lib/membership/download-limit";
 
-import type { CobaltAPIResponse, CobaltSaveRequestBody } from "$lib/types/api";
+import type { CobaltAPIResponse, CobaltSaveRequestBody, CobaltYoutubeAutoQuality } from "$lib/types/api";
+import type { YoutubeMobileQualityOption } from "$lib/types/dialog";
 import type { CobaltQueueItemCollectionMemory } from "$lib/types/queue";
 
 export type SavingStage = 'authenticating' | 'confirming' | 'resolving' | 'starting';
@@ -394,6 +399,48 @@ const formatMegabytes = (bytes: number) => {
     return new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(bytes / (1024 * 1024)) + " MB";
 };
 
+// Phone tiers: the server's choice first (recommended), then any skipped
+// height, then the original. "Use a computer" and Cancel live in the dialog.
+const buildMobileQualityOptions = (
+    autoQuality: CobaltYoutubeAutoQuality,
+    lowSize: string,
+    singleFile: boolean,
+): YoutubeMobileQualityOption[] => [
+    {
+        value: "recommended",
+        recommended: true,
+        text: get(t)("dialog.youtube_mobile_quality.option", { quality: `${autoQuality.toHeight}p`, size: lowSize }),
+        note: singleFile ? get(t)("dialog.youtube_mobile_quality.single_file") : undefined,
+    },
+    ...(autoQuality.alternatives ?? []).map((alternative) => ({
+        value: `q:${alternative.height}`,
+        text: get(t)("dialog.youtube_mobile_quality.option", {
+            quality: `${alternative.height}p`,
+            size: formatMegabytes(alternative.estimatedSizeBytes),
+        }),
+    })),
+    {
+        value: "original",
+        text: get(t)("dialog.youtube_mobile_quality.original", {
+            quality: `${autoQuality.fromHeight}p`,
+            size: formatMegabytes(autoQuality.fromEstimatedSizeBytes),
+        }),
+    },
+];
+
+const resolveMobileQualityChoice = (
+    choice: string,
+    autoQuality: CobaltYoutubeAutoQuality,
+): CobaltSaveRequestBody["videoQuality"] => {
+    if (choice.startsWith("q:")) {
+        const height = choice.slice(2);
+        return height === "720" ? "720" : "480";
+    }
+    return ["1080", "720"].includes(String(autoQuality.fromHeight))
+        ? String(autoQuality.fromHeight) as CobaltSaveRequestBody["videoQuality"]
+        : "1080";
+};
+
 export const buildSaveRequest = (url: string): CobaltSaveRequestBody => {
     const getSetting = lazySettingGetter(get(settings));
     const downloadMode = getSetting("save", "downloadMode");
@@ -422,6 +469,11 @@ export const buildSaveRequest = (url: string): CobaltSaveRequestBody => {
         // large YouTube merge; the user is then offered the original height.
         youtubeAutoQuality: getSetting("save", "videoQuality") === undefined && isYouTubeUrl(url)
             ? true
+            : undefined,
+        // Phones use a lower limit; very large videos may then get 360p.
+        youtubeAutoQualityMaxBytes: device.is.mobile && getSetting("save", "videoQuality") === undefined
+            && isYouTubeUrl(url)
+            ? MOBILE_YOUTUBE_AUTO_QUALITY_BYTES
             : undefined,
         youtubeVideoCodec: getSetting("save", "youtubeVideoCodec"),
         youtubeVideoContainer: getSetting("save", "youtubeVideoContainer"),
@@ -712,6 +764,9 @@ const runSavingHandler = async ({
         return null;
     }
 
+    // Set when the phone quality dialog was answered: the generic large-file
+    // warning is then not shown again for the same download.
+    let mobileQualityDecided = false;
     if (response.status !== "error" && response.youtubeAutoQuality
         && selectedRequest.youtubeAutoQuality && !selectedRequest.batch) {
         const autoQuality = response.youtubeAutoQuality;
@@ -721,45 +776,72 @@ const runSavingHandler = async ({
         onStage?.("confirming");
         const lowQuality = `${autoQuality.toHeight}p`;
         const highQuality = `${autoQuality.fromHeight}p`;
-        const lowSize = Number.isSafeInteger(response.estimatedSizeBytes) && response.estimatedSizeBytes! > 0
-            ? formatMegabytes(response.estimatedSizeBytes!)
+        const lowBytes = autoQuality.toEstimatedSizeBytes ?? response.estimatedSizeBytes;
+        const lowSize = Number.isSafeInteger(lowBytes) && lowBytes! > 0
+            ? formatMegabytes(lowBytes!)
             : get(t)("dialog.mobile_large.unknown_size");
-        const useOriginal = await new Promise<boolean>((resolve) => createDialog({
-            id: `youtube-auto-quality-${effectiveTaskId}`,
-            type: "small",
-            dismissable: false,
-            title: get(t)("dialog.youtube_auto_quality.title"),
-            bodyText: get(t)("dialog.youtube_auto_quality.body", {
-                low: lowQuality,
-                low_size: lowSize,
-                high: highQuality,
-                high_size: formatMegabytes(autoQuality.fromEstimatedSizeBytes),
-            }),
-            buttons: [
-                {
-                    text: get(t)("dialog.youtube_auto_quality.keep", { quality: lowQuality }),
-                    main: true,
-                    action: () => resolve(false),
-                },
-                {
-                    text: get(t)("dialog.youtube_auto_quality.original", { quality: highQuality }),
-                    main: false,
-                    action: () => resolve(true),
-                },
-            ],
-        }));
-        if (useOriginal) {
+        let choice: string | null;
+        if (device.is.mobile) {
+            const singleFile = response.status === "redirect";
+            choice = await new Promise<string | null>((resolve) => createDialog({
+                id: `youtube-mobile-quality-${effectiveTaskId}`,
+                type: "youtube-mobile-quality",
+                sourceUrl: selectedRequest.url.replace(/^"|"$/g, ""),
+                transferPath: `/${lang}/clipboard`,
+                bodyText: get(t)("dialog.youtube_mobile_quality.body", {
+                    quality: highQuality,
+                    size: formatMegabytes(autoQuality.fromEstimatedSizeBytes),
+                }),
+                options: buildMobileQualityOptions(autoQuality, lowSize, singleFile),
+                onDecision: resolve,
+            }));
+            mobileQualityDecided = true;
+        } else {
+            const useOriginal = await new Promise<boolean>((resolve) => createDialog({
+                id: `youtube-auto-quality-${effectiveTaskId}`,
+                type: "small",
+                dismissable: false,
+                title: get(t)("dialog.youtube_auto_quality.title"),
+                bodyText: get(t)("dialog.youtube_auto_quality.body", {
+                    low: lowQuality,
+                    low_size: lowSize,
+                    high: highQuality,
+                    high_size: formatMegabytes(autoQuality.fromEstimatedSizeBytes),
+                }),
+                buttons: [
+                    {
+                        text: get(t)("dialog.youtube_auto_quality.keep", { quality: lowQuality }),
+                        main: true,
+                        action: () => resolve(false),
+                    },
+                    {
+                        text: get(t)("dialog.youtube_auto_quality.original", { quality: highQuality }),
+                        main: false,
+                        action: () => resolve(true),
+                    },
+                ],
+            }));
+            choice = useOriginal ? "original" : "recommended";
+        }
+        if (choice === null) {
+            if (holdId) {
+                await releasePointsHold(holdId, "youtube_mobile_quality_cancelled", {
+                    queueId: effectiveTaskId, itemId: effectiveTaskId,
+                }).catch(() => false);
+            }
+            downloadButtonState.set("idle");
+            return null;
+        }
+        if (choice !== "recommended") {
             if (holdId) {
                 await releasePointsHold(holdId, "youtube_auto_quality_original", {
                     queueId: effectiveTaskId, itemId: effectiveTaskId,
                 }).catch(() => false);
             }
-            const originalQuality = ["1080", "720"].includes(String(autoQuality.fromHeight))
-                ? String(autoQuality.fromHeight) as CobaltSaveRequestBody["videoQuality"]
-                : "1080";
             // The same queue identity lets the API reuse the released hold.
-            selectedRequest.videoQuality = originalQuality;
+            selectedRequest.videoQuality = resolveMobileQualityChoice(choice, autoQuality);
             selectedRequest.youtubeAutoQuality = false;
+            selectedRequest.youtubeAutoQualityMaxBytes = undefined;
             onStage?.("resolving");
             const originalResponse = await API.request(selectedRequest);
             if (!originalResponse) {
@@ -814,7 +896,8 @@ const runSavingHandler = async ({
         mobileLargeDownloadApprovals.add(warningKey);
         onStage?.("starting");
     }
-    if (response.status !== "error" && needsMobileLargeDownloadWarning(device.is.mobile, response, selectedRequest.url)
+    if (response.status !== "error" && !mobileQualityDecided
+        && needsMobileLargeDownloadWarning(device.is.mobile, response, selectedRequest.url)
         && !mobileLargeDownloadApprovals.has(warningKey)) {
         const lang = get(page)?.params?.lang || "en";
         await loadTranslations(lang, "dialog");
@@ -1033,6 +1116,20 @@ const runSavingHandler = async ({
                 { useRangeRequests: false },
             );
             applyQueueMeta(effectiveTaskId, response, queueMeta);
+            return response;
+        }
+
+        // The phone's automatic 360p choice is one progressive MP4 on
+        // googlevideo. Its points were deferred until the user picked it, so
+        // settle the hold now and hand the file to the browser directly.
+        if (response.service === "youtube" && response.points?.holdId && !selectedRequest.batch) {
+            const directUrl = response.directUrl || redirectUrl;
+            openPreviewDownloadDialog([directUrl], response, undefined, selectedRequest.url);
+            void finalizePointsHold(response.points.holdId, "redirect_download_started", {
+                queueId: effectiveTaskId,
+                itemId: effectiveTaskId,
+            }).catch(() => false);
+            showSubtitleNotice(response.filename);
             return response;
         }
 

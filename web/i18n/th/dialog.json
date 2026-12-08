@@ -265,5 +265,11 @@
     "youtube_clip.close": "ปิด",
     "duplicate_download.title": "กำลังดาวน์โหลดอยู่แล้ว",
     "duplicate_download.body": "ลิงก์นี้กำลังดาวน์โหลดอยู่แล้ว โปรดเปิดหน้านี้ไว้และดูความคืบหน้าในคิวดาวน์โหลด",
-    "duplicate_download.view": "ดูการดาวน์โหลด"
+    "duplicate_download.view": "ดูการดาวน์โหลด",
+    "youtube_mobile_quality.title": "วิดีโอขนาดใหญ่บนมือถือ",
+    "youtube_mobile_quality.body": "วิดีโอนี้ที่ {{ quality }} มีขนาดประมาณ {{ size }} เบราว์เซอร์บนมือถือมักหยุดการดาวน์โหลดไฟล์ใหญ่เพราะข้อจำกัดด้านหน่วยความจำ เครือข่าย หรือการทำงานเบื้องหลัง เลือกวิธีดาวน์โหลด:",
+    "youtube_mobile_quality.recommended": "แนะนำ",
+    "youtube_mobile_quality.option": "ดาวน์โหลด {{ quality }} บนมือถือนี้ (ประมาณ {{ size }})",
+    "youtube_mobile_quality.single_file": "ไฟล์ MP4 ไฟล์เดียวที่เบราว์เซอร์บันทึกได้โดยตรง ไม่ต้องประมวลผลบนมือถือ",
+    "youtube_mobile_quality.original": "ดาวน์โหลด {{ quality }} ต่อไป (ประมาณ {{ size }}) อาจล้มเหลวบนมือถือ"
 }

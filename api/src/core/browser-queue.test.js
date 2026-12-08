@@ -42,3 +42,13 @@ test("defers server processing tunnels with local processing disabled", () => {
         }), false);
     }
 });
+
+test("defers points for an automatic YouTube 360p redirect only", () => {
+    const auto = { fromHeight: 1080, toHeight: 360, fromEstimatedSizeBytes: 1 };
+    assert.equal(isBrowserQueuedDownload({
+        request: {}, response: { status: "redirect", service: "youtube", youtubeAutoQuality: auto },
+    }), true);
+    assert.equal(isBrowserQueuedDownload({
+        request: {}, response: { status: "redirect", service: "youtube" },
+    }), false);
+});

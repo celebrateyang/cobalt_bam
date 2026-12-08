@@ -261,5 +261,11 @@
     "youtube_clip.close": "关闭",
     "duplicate_download.title": "正在下载中",
     "duplicate_download.body": "这个链接已经在下载了。请保持页面打开，在下载队列里查看进度。",
-    "duplicate_download.view": "查看下载"
+    "duplicate_download.view": "查看下载",
+    "youtube_mobile_quality.title": "手机上下载大视频",
+    "youtube_mobile_quality.body": "这个视频 {{ quality }} 约 {{ size }}。手机浏览器常因内存、网络或后台限制中断大文件下载。请选择下载方式：",
+    "youtube_mobile_quality.recommended": "推荐",
+    "youtube_mobile_quality.option": "在这台手机上下载 {{ quality }}（约 {{ size }}）",
+    "youtube_mobile_quality.single_file": "单个 MP4 文件，由浏览器直接保存，手机上无需处理。",
+    "youtube_mobile_quality.original": "仍然下载 {{ quality }}（约 {{ size }}），手机上可能失败"
 }

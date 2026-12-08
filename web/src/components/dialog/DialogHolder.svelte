@@ -16,6 +16,7 @@
     import XinpianchangDownloadDialog from './XinpianchangDownloadDialog.svelte';
     import RedditPhotosDialog from './RedditPhotosDialog.svelte';
     import MobileLargeDownloadDialog from './MobileLargeDownloadDialog.svelte';
+    import YoutubeMobileQualityDialog from './YoutubeMobileQualityDialog.svelte';
     import YoutubeClipDialog from './YoutubeClipDialog.svelte';
 
     $: backdropVisible = $dialogs.length > 0;
@@ -51,6 +52,8 @@
             <RedditPhotosDialog {...dialog} />
         {:else if dialog.type === 'mobile-large-download'}
             <MobileLargeDownloadDialog {...dialog} />
+        {:else if dialog.type === 'youtube-mobile-quality'}
+            <YoutubeMobileQualityDialog {...dialog} />
         {:else if dialog.type === 'youtube-clip'}
             <YoutubeClipDialog {...dialog} />
         {/if}

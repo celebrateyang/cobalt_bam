@@ -259,5 +259,11 @@
     "youtube_clip.close": "Schließen",
     "duplicate_download.title": "Wird bereits heruntergeladen",
     "duplicate_download.body": "Dieser Link wird bereits heruntergeladen. Lass diese Seite geöffnet und verfolge den Fortschritt in der Download-Warteschlange.",
-    "duplicate_download.view": "Download ansehen"
+    "duplicate_download.view": "Download ansehen",
+    "youtube_mobile_quality.title": "Großes Video auf dem Handy",
+    "youtube_mobile_quality.body": "In {{ quality }} ist dieses Video etwa {{ size }} groß. Handy-Browser brechen große Downloads wegen Speicher-, Netzwerk- oder Hintergrundbeschränkungen oft ab. Wähle, wie du es herunterladen möchtest:",
+    "youtube_mobile_quality.recommended": "Empfohlen",
+    "youtube_mobile_quality.option": "{{ quality }} auf diesem Handy herunterladen (etwa {{ size }})",
+    "youtube_mobile_quality.single_file": "Eine einzelne MP4-Datei, die der Browser direkt speichert, ohne Verarbeitung auf dem Handy.",
+    "youtube_mobile_quality.original": "Trotzdem {{ quality }} herunterladen (etwa {{ size }}); kann auf dem Handy fehlschlagen"
 }

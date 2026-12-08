@@ -259,5 +259,11 @@
     "youtube_clip.close": "Đóng",
     "duplicate_download.title": "Đang tải xuống",
     "duplicate_download.body": "Liên kết này đang được tải xuống. Hãy giữ trang này mở và theo dõi tiến độ trong hàng đợi tải xuống.",
-    "duplicate_download.view": "Xem bản tải"
+    "duplicate_download.view": "Xem bản tải",
+    "youtube_mobile_quality.title": "Video lớn trên điện thoại",
+    "youtube_mobile_quality.body": "Ở {{ quality }}, video này khoảng {{ size }}. Trình duyệt điện thoại thường dừng các lượt tải lớn do giới hạn bộ nhớ, mạng hoặc chạy nền. Chọn cách tải:",
+    "youtube_mobile_quality.recommended": "Đề xuất",
+    "youtube_mobile_quality.option": "Tải {{ quality }} trên điện thoại này (khoảng {{ size }})",
+    "youtube_mobile_quality.single_file": "Một tệp MP4 duy nhất được trình duyệt lưu trực tiếp, không cần xử lý trên điện thoại.",
+    "youtube_mobile_quality.original": "Vẫn tải {{ quality }} (khoảng {{ size }}); có thể thất bại trên điện thoại"
 }

@@ -12,6 +12,10 @@ export const isBrowserQueuedDownload = ({ request, response }) => {
     if (bodyStatus === "tunnel" &&
         ["merge", "remux", "mute", "audio", "gif"].includes(response?.type)) return true;
 
+    // A phone's automatic YouTube 360p choice is a direct link, but the user
+    // still picks a quality first; the web app settles the hold afterwards.
+    if (bodyStatus === "redirect" && service === "youtube" && response?.youtubeAutoQuality) return true;
+
     // WeChat article selections are returned as direct CDN redirects, but the
     // web app still downloads them through its processing queue. Keep their
     // points deferred until that queue reports a completed file.

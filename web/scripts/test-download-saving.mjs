@@ -62,7 +62,8 @@ const fixture = (pref = "download", browserWindow) => {
 
 const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvailable = true) => {
     const pipelines = [], downloads = [], states = [], dialogs = [];
-    const releases = [], subtitleNotices = [];
+    const releases = [], subtitleNotices = [], finalizes = [], apiRequests = [];
+    let nextApiResponse = null;
     const page = { params: { lang: 'en' }, route: { id: '/[lang]' } };
     const settings = { save: { localProcessing: 'disabled', downloadMode: 'auto' } };
     let probes = 0;
@@ -84,7 +85,10 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         '$lib/settings/lazy-get': { default: state => (section, key) => key === 'downloadMode' && state[section][key] !== 'auto' ? state[section][key] : undefined },
         '$lib/api/suno-home-mode': load('src/lib/api/suno-home-mode.ts', {}, { URL }),
         '$lib/i18n/translations': { t: key => key, loadTranslations: async () => {} },
-        '$lib/api/points': { releasePointsHold: async (...args) => releases.push(args) },
+        '$lib/api/points': {
+            releasePointsHold: async (...args) => releases.push(args),
+            finalizePointsHold: async (...args) => finalizes.push(args),
+        },
         'svelte/store': { get: value => value },
         '$lib/state/clerk': { clerkEnabled: false },
         '$lib/state/omnibox': { downloadButtonState: { set: state => states.push(state) } },
@@ -98,7 +102,10 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         '$lib/state/subtitle-download': { subtitleDownloadNotice: { set: value => subtitleNotices.push(value) } },
         '$lib/util': { uuid: () => 'task-test' },
         '$lib/api/api-url': { currentApiURL: () => 'https://api.example.com/' },
-        '$lib/api/api': { default: { probeCobaltTunnel: async () => { probes++; return 200; } } },
+        '$lib/api/api': { default: {
+            probeCobaltTunnel: async () => { probes++; return 200; },
+            request: async (request) => { apiRequests.push({ ...request }); return nextApiResponse; },
+        } },
     };
     vm.runInNewContext(compiled, {
         exports, URL, setTimeout, clearTimeout, console: { log: () => {} },
@@ -106,7 +113,8 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         window: { location: { origin: 'https://example.com' } },
         require: name => dependencies[name] || {},
     });
-    return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes };
+    return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes,
+        finalizes, apiRequests, setNextApiResponse: (value) => { nextApiResponse = value; } };
 };
 
 test('homepage automatic mode requests Suno music while respecting other modes and pages', () => {
@@ -521,4 +529,77 @@ test("queue saving carries one task identity through repeated file wrappers and 
     }
     const identities = f.events.filter(event => event[0] === "gift").map(event => event[2]);
     assert.deepEqual(identities, ["same-task", "same-task"]);
+});
+
+const MB = 1024 * 1024;
+const phoneAutoArgs = (response) => ({
+    request: { url: 'https://youtube.com/watch?v=pdY5yREkdnw', queueId: 'phone-test', localProcessing: 'preferred',
+        youtubeAutoQuality: true, youtubeAutoQualityMaxBytes: 200 * MB },
+    response,
+});
+const phone720 = { status: 'local-processing', type: 'merge', service: 'youtube', tunnel: ['https://api.example.com/tunnel?id=v', 'https://api.example.com/tunnel?id=a'],
+    output: { type: 'video/mp4', filename: 'talk.mp4' }, estimatedSizeBytes: 250 * MB, points: { holdId: 'hold-phone' },
+    youtubeAutoQuality: { fromHeight: 1080, toHeight: 720, fromEstimatedSizeBytes: 520 * MB, toEstimatedSizeBytes: 250 * MB } };
+const phone360 = { status: 'redirect', service: 'youtube', url: 'https://rr1---sn-x.googlevideo.com/videoplayback?itag=18',
+    directUrl: 'https://rr1---sn-x.googlevideo.com/videoplayback?itag=18', filename: 'talk.mp4', estimatedSizeBytes: 120 * MB,
+    points: { holdId: 'hold-phone360' },
+    youtubeAutoQuality: { fromHeight: 1080, toHeight: 360, fromEstimatedSizeBytes: 1040 * MB, toEstimatedSizeBytes: 120 * MB,
+        alternatives: [{ height: 720, estimatedSizeBytes: 500 * MB }] } };
+
+test('phones get one quality dialog: recommended first, then skipped heights, then the original', async () => {
+    const f = tunnelFixture(true);
+    const pending = f.savingHandler(phoneAutoArgs(phone360));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.dialogs.length, 1);
+    assert.equal(f.dialogs[0].type, 'youtube-mobile-quality');
+    assert.equal(JSON.stringify(f.dialogs[0].options.map(option => option.value)), JSON.stringify(['recommended', 'q:720', 'original']));
+    assert.equal(f.dialogs[0].options[0].recommended, true);
+    assert.equal(f.dialogs[0].options[0].note, 'dialog.youtube_mobile_quality.single_file');
+    f.dialogs[0].onDecision('recommended');
+    await pending;
+    // The 360p single file opens the direct download dialog and settles its hold.
+    assert.equal(f.dialogs[1].type, 'preview-download');
+    assert.equal(JSON.stringify(f.dialogs[1].urls), JSON.stringify([phone360.directUrl]));
+    assert.equal(f.finalizes[0][0], 'hold-phone360');
+    assert.equal(f.pipelines.length, 0);
+    assert.equal(f.releases.length, 0);
+});
+
+test('a phone choosing another height re-requests it once, without the large-file warning', async () => {
+    const f = tunnelFixture(true);
+    f.setNextApiResponse({ ...phone720, youtubeAutoQuality: undefined, estimatedSizeBytes: 520 * MB, points: { holdId: 'hold-phone' } });
+    const pending = f.savingHandler(phoneAutoArgs(phone360));
+    await new Promise(resolve => setImmediate(resolve));
+    f.dialogs[0].onDecision('q:720');
+    await pending;
+    assert.equal(f.releases[0][1], 'youtube_auto_quality_original');
+    assert.equal(f.apiRequests.length, 1);
+    assert.equal(f.apiRequests[0].videoQuality, '720');
+    assert.equal(f.apiRequests[0].youtubeAutoQuality, false);
+    assert.equal(f.apiRequests[0].youtubeAutoQualityMaxBytes, undefined);
+    assert.equal(f.dialogs.length, 1);
+    assert.equal(f.pipelines.length, 1);
+});
+
+test('a phone cancelling the quality dialog releases the hold and starts nothing', async () => {
+    const f = tunnelFixture(true);
+    const pending = f.savingHandler(phoneAutoArgs(phone720));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(JSON.stringify(f.dialogs[0].options.map(option => option.value)), JSON.stringify(['recommended', 'original']));
+    assert.equal(f.dialogs[0].options[0].note, undefined);
+    f.dialogs[0].onDecision(null);
+    assert.equal(await pending, null);
+    assert.equal(f.releases[0][1], 'youtube_mobile_quality_cancelled');
+    assert.equal(f.pipelines.length, 0);
+    assert.equal(f.states.at(-1), 'idle');
+});
+
+test('desktop keeps the two-button 720p dialog', async () => {
+    const f = tunnelFixture(false);
+    const pending = f.savingHandler(phoneAutoArgs(phone720));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.dialogs[0].type, 'small');
+    f.dialogs[0].buttons[0].action();
+    await pending;
+    assert.equal(f.pipelines.length, 1);
 });

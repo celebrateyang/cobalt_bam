@@ -47,6 +47,8 @@
     "api.content.post.age": "Dieser Beitrag ist altersbeschränkt, daher kann ich nicht anonym darauf zugreifen. Haben Sie den richtigen Link eingefügt?",
     "api.youtube.codec": "YouTube hat nichts mit Ihrem bevorzugten Video-Codec zurückgegeben. Versuchen Sie einen anderen in den Einstellungen!",
     "queue.ffmpeg.probe_failed": "Datei konnte nicht untersucht werden. Sie könnte beschädigt oder inkompatibel sein.",
+    "queue.ffmpeg.crashed": "Dein Browser konnte diese Datei nicht verarbeiten. Versuche es erneut oder wähle eine niedrigere Qualität.",
+    "queue.ffmpeg.remux_stalled": "Dein Browser reagiert beim Zusammenführen der Datei nicht mehr. Das passiert oft bei großen Dateien auf Smartphones. Wähle eine niedrigere Qualität und versuche es erneut.",
     "queue.ffmpeg.no_args": "FFmpeg-Worker ohne Argumente gestartet.",
     "queue.ffmpeg.out_of_memory": "FFmpeg hat keinen Speicher mehr.",
     "queue.ffmpeg.no_input_format": "Eingabeformat konnte nicht bestimmt werden.",

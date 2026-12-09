@@ -26,6 +26,7 @@ export type CobaltFetchTuning = {
     slowChunkMs?: number,
     useRangeRequests?: boolean,
     failOnUnverifiableResume?: boolean,
+    fastFirstByte?: boolean,
 };
 
 export type CobaltFetchResume = {
@@ -56,6 +57,8 @@ export type CobaltFetchFailureDiagnostic = {
     attempt?: number;
     threaded?: boolean;
     errorName?: string;
+    inputBytes?: number;
+    outputBytes?: number;
 };
 
 type CobaltPipelineItemBase = {

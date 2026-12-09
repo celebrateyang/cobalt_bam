@@ -60,6 +60,8 @@
     "queue.fetch.timeout": "download took too long and timed out. try again.",
     "queue.fetch.stalled": "download stalled with no data received. try again.",
     "queue.ffmpeg.probe_failed": "failed to probe the file. it might be corrupted or incompatible.",
+    "queue.ffmpeg.crashed": "your browser couldn't process this file. try again or pick a lower quality.",
+    "queue.ffmpeg.remux_stalled": "your browser stopped responding while merging the file. this often happens with large files on phones. pick a lower quality and try again.",
     "queue.ffmpeg.no_args": "ffmpeg worker started without arguments.",
     "queue.ffmpeg.out_of_memory": "ffmpeg ran out of memory.",
     "queue.ffmpeg.no_input_format": "could not determine input format.",

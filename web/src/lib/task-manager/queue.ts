@@ -296,14 +296,17 @@ export const createSavePipeline = (
     const pipeline: CobaltPipelineItem[] = [];
     const isBilibili = info.service === "bilibili";
     const isYouTube = info.service === "youtube" || /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(request.url.replace(/^"|"$/g, ""));
+    // YouTube and Bilibili tunnels proxy fixed media files and answer within
+    // seconds, so a request stuck before its first byte can be retried early.
     const fetchTuning = isYouTube
-        ? { failOnUnverifiableResume: true }
+        ? { failOnUnverifiableResume: true, fastFirstByte: true }
         : isBilibili
         ? {
             initialChunkBytes: 2 * 1024 * 1024,
             maxChunkBytes: 4 * 1024 * 1024,
             fastChunkMs: 2500,
             slowChunkMs: 8000,
+            fastFirstByte: true,
         }
         : undefined;
     const fetchValidation = buildFetchValidation(info);

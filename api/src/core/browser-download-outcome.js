@@ -56,6 +56,8 @@ export const normalizeBrowserDownloadOutcome = (body, userAgent) => {
                 httpStatus: integer(d.httpStatus, 599),
                 contentType: text(d.contentType, 120),
                 failureKind: text(d.failureKind, 40),
+                inputBytes: integer(d.inputBytes, 64 * 1024 ** 3),
+                outputBytes: integer(d.outputBytes, 64 * 1024 ** 3),
             },
         },
     };

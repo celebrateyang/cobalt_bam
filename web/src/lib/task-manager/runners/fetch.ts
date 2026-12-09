@@ -14,6 +14,36 @@ import {
 import type { CobaltQueue, UUID } from "$lib/types/queue";
 import type { CobaltFetchResume, CobaltFetchTuning, CobaltFetchValidation } from "$lib/types/workers";
 
+// Mobile browsers freeze or throttle hidden tabs and may drop connections
+// meanwhile. Tell running fetch workers when the page is shown again so a
+// stuck request restarts at once instead of waiting for the stall timers.
+const PAGE_VISIBLE_MIN_HIDDEN_MS = 3000;
+const activeFetchWorkers = new Set<Worker>();
+let visibilityRelayInstalled = false;
+
+const installVisibilityRelay = () => {
+    if (visibilityRelayInstalled || typeof document === "undefined") return;
+    visibilityRelayInstalled = true;
+    let hiddenAt: number | null = null;
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            hiddenAt = Date.now();
+            return;
+        }
+        if (hiddenAt === null) return;
+        const hiddenMs = Date.now() - hiddenAt;
+        hiddenAt = null;
+        if (hiddenMs < PAGE_VISIBLE_MIN_HIDDEN_MS) return;
+        for (const worker of activeFetchWorkers) {
+            try {
+                worker.postMessage({ cobaltFetchWorker: { pageVisible: true } });
+            } catch {
+                // A terminated worker cannot receive messages.
+            }
+        }
+    });
+};
+
 export const runFetchWorker = async (
     workerId: UUID,
     parentId: UUID,
@@ -38,6 +68,7 @@ export const runFetchWorker = async (
         if (startTimeout !== undefined) clearTimeout(startTimeout);
         unsubscribe?.();
         if (worker) {
+            activeFetchWorkers.delete(worker);
             worker.onmessage = worker.onerror = worker.onmessageerror = null;
             worker.terminate();
         }
@@ -173,6 +204,8 @@ export const runFetchWorker = async (
             url, urlCandidates, tuning, validation,
             resume: { ...resume, ...(savedResume ?? {}) },
         } });
+        installVisibilityRelay();
+        activeFetchWorkers.add(worker);
     } catch (error) {
         console.error("fetch worker startup failed:", error);
         void restartOrFail("queue.generic_error", error instanceof Error ? error.name : "UnknownError");

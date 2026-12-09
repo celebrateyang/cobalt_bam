@@ -72,6 +72,8 @@
     "queue.fetch.timeout": "下载时间过长已超时，请重试。",
     "queue.fetch.stalled": "下载长时间无数据，请重试。",
     "queue.ffmpeg.probe_failed": "无法探测文件。它可能已损坏或不兼容。",
+    "queue.ffmpeg.crashed": "浏览器无法处理这个文件。请重试，或选择较低的画质。",
+    "queue.ffmpeg.remux_stalled": "浏览器在合成文件时停止响应，手机上处理大文件时经常这样。请选择较低的画质后重试。",
     "queue.ffmpeg.no_args": "FFmpeg 工作进程启动时没有参数。",
     "queue.ffmpeg.out_of_memory": "FFmpeg 内存不足。",
     "queue.ffmpeg.no_input_format": "无法确定输入格式。",

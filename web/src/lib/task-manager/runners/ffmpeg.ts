@@ -20,6 +20,7 @@ export const runFFmpegWorker = async (
     sunoEncryption?: { key: string, counter: string },
 ) => {
     const taskStartedAt = Date.now();
+    const inputBytes = files.reduce((sum, file) => sum + (Number.isFinite(file?.size) ? file.size : 0), 0);
     const startAttempt = (attempt: number, threaded: boolean) => {
         let worker: Worker | undefined;
         let stage: NonNullable<CobaltFetchFailureDiagnostic["workerStage"]> = "worker";
@@ -44,6 +45,8 @@ export const runFFmpegWorker = async (
                 attempt: attempt + 1,
                 threaded,
                 errorName,
+                inputBytes,
+                outputBytes: outputSize,
             };
             cleanup();
             // Retry initialization or a remux idle timeout once in a fresh
@@ -60,8 +63,10 @@ export const runFFmpegWorker = async (
                 // Stream copying should keep advancing. Reuse the downloaded
                 // inputs once if LibAV's render/IO path stops responding.
                 // Transcoding can legitimately take much longer without progress.
+                // A stall is not a crash: large inputs on memory-limited
+                // browsers (notably iOS Safari) stop advancing without failing.
                 if (variant === "remux") {
-                    timer = setTimeout(() => fail("queue.ffmpeg.crashed", "TimeoutError", true), REMUX_IDLE_TIMEOUT);
+                    timer = setTimeout(() => fail("queue.ffmpeg.remux_stalled", "TimeoutError", true), REMUX_IDLE_TIMEOUT);
                 }
                 return;
             }

@@ -47,6 +47,8 @@
     "api.content.post.age": "この投稿は年齢制限があるため、匿名でアクセスできません。正しいリンクを貼り付けましたか？",
     "api.youtube.codec": "YouTubeは優先ビデオコーデックで何も返しませんでした。設定で別のものを試してください！",
     "queue.ffmpeg.probe_failed": "ファイルのプローブに失敗しました。破損しているか互換性がない可能性があります。",
+    "queue.ffmpeg.crashed": "ブラウザでこのファイルを処理できませんでした。もう一度試すか、画質を下げてください。",
+    "queue.ffmpeg.remux_stalled": "ファイルの結合中にブラウザが応答しなくなりました。スマートフォンで大きなファイルを扱うとよく起こります。画質を下げてもう一度お試しください。",
     "queue.ffmpeg.no_args": "ffmpegワーカーが引数なしで開始されました。",
     "queue.ffmpeg.out_of_memory": "ffmpegがメモリ不足になりました。",
     "queue.ffmpeg.no_input_format": "入力形式を判別できませんでした。",

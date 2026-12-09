@@ -47,7 +47,7 @@ const fixture = () => {
         }
         now = end;
     };
-    const run = (workerId = "encode", parentId = "task", variant = "encode") => exports.runFFmpegWorker(workerId, parentId, [], [], {}, variant, true);
+    const run = (workerId = "encode", parentId = "task", variant = "encode", files = []) => exports.runFFmpegWorker(workerId, parentId, files, [], {}, variant, true);
     return { run, advance, workers, errors, results, timers, subscribers, items,
         notify: () => [...subscribers].forEach(fn => fn(items)) };
 };
@@ -68,9 +68,24 @@ test("remux starts single-threaded and a stalled render retries the existing inp
     f.workers[1].message({ stage: "encoding" });
     f.advance(120_000);
     assert.equal(f.workers.length, 2); assert.equal(f.errors.length, 1);
+    assert.equal(f.errors[0][2], "queue.ffmpeg.remux_stalled");
     assert.equal(f.errors[0][3].workerStage, "encoding");
     assert.equal(f.errors[0][3].errorName, "TimeoutError");
     assert.equal(f.timers.size, 0);
+});
+
+test("a stalled remux reports input and output sizes", async () => {
+    const f = fixture();
+    await f.run.call(null, "remux", "task", "remux", [{ size: 600 }, { size: 40 }]);
+    for (const w of [0, 1]) {
+        f.workers[w].message({ stage: "encoding" });
+        f.workers[w].message({ progress: { size: 7, durationProcessed: 1 } });
+        f.advance(120_000);
+    }
+    assert.equal(f.errors.length, 1);
+    assert.equal(f.errors[0][2], "queue.ffmpeg.remux_stalled");
+    assert.equal(f.errors[0][3].inputBytes, 640);
+    assert.equal(f.errors[0][3].outputBytes, 7);
 });
 
 test("advancing remux progress extends its idle deadline and completion clears it", async () => {

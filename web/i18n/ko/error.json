@@ -47,6 +47,8 @@
     "api.content.post.age": "이 게시물은 연령 제한이 있어 익명으로 액세스할 수 없습니다. 올바른 링크를 붙여넣었나요?",
     "api.youtube.codec": "YouTube가 선호하는 비디오 코덱으로 아무것도 반환하지 않았습니다. 설정에서 다른 것을 시도하세요!",
     "queue.ffmpeg.probe_failed": "파일을 프로브하지 못했습니다. 손상되었거나 호환되지 않을 수 있습니다.",
+    "queue.ffmpeg.crashed": "브라우저에서 이 파일을 처리하지 못했습니다. 다시 시도하거나 더 낮은 화질을 선택하세요.",
+    "queue.ffmpeg.remux_stalled": "파일을 합치는 동안 브라우저가 응답하지 않습니다. 휴대폰에서 큰 파일을 처리할 때 자주 발생합니다. 더 낮은 화질을 선택해 다시 시도하세요.",
     "queue.ffmpeg.no_args": "ffmpeg 워커가 인수 없이 시작되었습니다.",
     "queue.ffmpeg.out_of_memory": "ffmpeg의 메모리가 부족합니다.",
     "queue.ffmpeg.no_input_format": "입력 형식을 확인할 수 없습니다.",

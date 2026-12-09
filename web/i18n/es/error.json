@@ -47,6 +47,8 @@
     "api.content.post.age": "esta publicación tiene restricción de edad, así que no puedo acceder a ella anónimamente. ¿has pegado el enlace correcto?",
     "api.youtube.codec": "youtube no devolvió nada con tu códec de video preferido. ¡intenta otro en la configuración!",
     "queue.ffmpeg.probe_failed": "falló al sondear el archivo. puede estar corrupto o ser incompatible.",
+    "queue.ffmpeg.crashed": "tu navegador no pudo procesar este archivo. inténtalo de nuevo o elige una calidad más baja.",
+    "queue.ffmpeg.remux_stalled": "tu navegador dejó de responder al unir el archivo. suele pasar con archivos grandes en el móvil. elige una calidad más baja e inténtalo de nuevo.",
     "queue.ffmpeg.no_args": "el worker de ffmpeg se inició sin argumentos.",
     "queue.ffmpeg.out_of_memory": "ffmpeg se quedó sin memoria.",
     "queue.ffmpeg.no_input_format": "no se pudo determinar el formato de entrada.",

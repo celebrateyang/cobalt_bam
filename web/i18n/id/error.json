@@ -60,6 +60,8 @@
     "queue.fetch.timeout": "pengunduhan memakan waktu terlalu lama dan waktu habis. coba lagi.",
     "queue.fetch.stalled": "pengunduhan terhenti dan tidak ada data yang diterima. coba lagi.",
     "queue.ffmpeg.probe_failed": "gagal menyelidiki file. itu mungkin rusak atau tidak kompatibel.",
+    "queue.ffmpeg.crashed": "browser kamu tidak bisa memproses file ini. coba lagi atau pilih kualitas yang lebih rendah.",
+    "queue.ffmpeg.remux_stalled": "browser kamu berhenti merespons saat menggabungkan file. ini sering terjadi pada file besar di ponsel. pilih kualitas yang lebih rendah lalu coba lagi.",
     "queue.ffmpeg.no_args": "pekerja ffmpeg dimulai tanpa argumen.",
     "queue.ffmpeg.out_of_memory": "ffmpeg kehabisan memori.",
     "queue.ffmpeg.no_input_format": "tidak dapat menentukan format masukan.",

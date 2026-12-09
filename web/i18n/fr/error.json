@@ -47,6 +47,8 @@
     "api.content.post.age": "ce post est soumis à une restriction d'âge, donc je ne peux pas y accéder anonymement. avez-vous collé le bon lien ?",
     "api.youtube.codec": "youtube n'a rien renvoyé avec votre codec vidéo préféré. essayez-en un autre dans les paramètres !",
     "queue.ffmpeg.probe_failed": "échec de l'analyse du fichier. il peut être corrompu ou incompatible.",
+    "queue.ffmpeg.crashed": "ton navigateur n'a pas pu traiter ce fichier. réessaie ou choisis une qualité inférieure.",
+    "queue.ffmpeg.remux_stalled": "ton navigateur a cessé de répondre pendant l'assemblage du fichier. cela arrive souvent avec les gros fichiers sur téléphone. choisis une qualité inférieure et réessaie.",
     "queue.ffmpeg.no_args": "le worker ffmpeg a démarré sans arguments.",
     "queue.ffmpeg.out_of_memory": "ffmpeg a manqué de mémoire.",
     "queue.ffmpeg.no_input_format": "impossible de déterminer le format d'entrée.",

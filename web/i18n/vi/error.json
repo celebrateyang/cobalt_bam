@@ -47,6 +47,8 @@
     "api.content.post.age": "bài đăng này bị hạn chế độ tuổi, nên tôi không thể truy cập ẩn danh. bạn đã dán đúng liên kết chưa?",
     "api.youtube.codec": "youtube không trả về gì với codec video ưa thích của bạn. thử codec khác trong cài đặt!",
     "queue.ffmpeg.probe_failed": "không thể kiểm tra file. nó có thể bị hỏng hoặc không tương thích.",
+    "queue.ffmpeg.crashed": "trình duyệt không xử lý được file này. hãy thử lại hoặc chọn chất lượng thấp hơn.",
+    "queue.ffmpeg.remux_stalled": "trình duyệt ngừng phản hồi khi ghép file. điều này thường xảy ra với file lớn trên điện thoại. hãy chọn chất lượng thấp hơn rồi thử lại.",
     "queue.ffmpeg.no_args": "ffmpeg worker bắt đầu không có đối số.",
     "queue.ffmpeg.out_of_memory": "ffmpeg hết bộ nhớ.",
     "queue.ffmpeg.no_input_format": "không thể xác định định dạng đầu vào.",

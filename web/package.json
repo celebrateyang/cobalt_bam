@@ -35,6 +35,7 @@
         "test:eta-leave-guard": "node --test ./scripts/test-eta-leave-guard.mjs",
         "test:clerk-router": "node --test ./scripts/test-clerk-router.mjs",
         "test:fetch-streaming": "node --test ./scripts/test-fetch-streaming.mjs",
+        "test:fetch-resume-stall": "node --test ./scripts/test-fetch-resume-stall.mjs",
         "test:amazon-direct": "node --test ./scripts/test-amazon-direct.mjs",
         "test:worker-assets": "node --test ./scripts/test-worker-assets.mjs",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"

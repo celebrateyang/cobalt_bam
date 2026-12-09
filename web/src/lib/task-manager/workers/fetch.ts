@@ -14,6 +14,13 @@ const RANGED_STALL_TIMEOUT_MS = 5 * 60 * 1000;
 const FIRST_BYTE_TIMEOUT_MS = 130 * 1000;
 const NETWORK_STALL_NOTICE_MS = 15 * 1000;
 const STALL_CHECK_INTERVAL_MS = 5000;
+// A stall-check tick this late means the page (and this worker) was frozen,
+// typically a mobile tab in the background.
+const FROZEN_GAP_MS = 20 * 1000;
+// After the page returns, a request this long without data is assumed dead:
+// mobile browsers often drop connections while a tab is hidden.
+const RESUME_REQUEST_STALL_MS = 10 * 1000;
+const OFFLINE_POLL_MS = 1000;
 const MAX_RETRIES = 10;
 const INITIAL_RANGE_CHUNK_BYTES = 8 * 1024 * 1024;
 const MIN_RANGE_CHUNK_BYTES = 1 * 1024 * 1024;
@@ -29,6 +36,10 @@ type FetchWorkerTuning = {
     slowChunkMs?: number,
     useRangeRequests?: boolean,
     failOnUnverifiableResume?: boolean,
+    // The source proxies a fixed file and answers within seconds, so a ranged
+    // request with no data yet can be retried like any stuck request instead
+    // of waiting out the long server-processing first-byte bound.
+    fastFirstByte?: boolean,
 };
 
 type FetchWorkerResume = {
@@ -113,27 +124,8 @@ const getBackoffDelayMs = (retryCount: number, retryAfterMs?: number) => {
     return Math.max(250, Math.min(10000, exponential + jitter));
 };
 
-const waitForRetry = async (signal: AbortSignal, delayMs: number) => {
-    if (delayMs <= 0) return;
-    if (signal.aborted) {
-        throw new DOMException("The operation was aborted", "AbortError");
-    }
-
-    await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-            signal.removeEventListener("abort", onAbort);
-            resolve();
-        }, delayMs);
-
-        const onAbort = () => {
-            clearTimeout(timer);
-            signal.removeEventListener("abort", onAbort);
-            reject(new DOMException("The operation was aborted", "AbortError"));
-        };
-
-        signal.addEventListener("abort", onAbort, { once: true });
-    });
-};
+// Set by the running download; the page tells the worker it is visible again.
+let handlePageVisible: (() => void) | null = null;
 
 const tuneChunkSizeOnSuccess = (
     currentChunkBytes: number,
@@ -233,6 +225,7 @@ const normalizeTuning = (tuning?: FetchWorkerTuning) => {
         slowChunkMs: normalizedSlowChunkMs,
         useRangeRequests: tuning?.useRangeRequests !== false,
         failOnUnverifiableResume: tuning?.failOnUnverifiableResume === true,
+        fastFirstByte: tuning?.fastFirstByte === true,
     };
 };
 
@@ -313,6 +306,9 @@ const fetchFile = async (
     let requestLastProgressAt = startedAt;
     let requestStallRetryEnabled = false;
     let requestAbortedForStall = false;
+    let retries = 0;
+    let wakeRetryWait: (() => void) | null = null;
+    let lastStallCheckAt = startedAt;
     const totalTimeout = setTimeout(() => {
         abortReason = "timeout";
         controller.abort();
@@ -331,11 +327,73 @@ const fetchFile = async (
         requestLastProgressAt = lastProgressAt;
     };
 
+    const abortRequestIfIdle = (idleLimitMs: number) => {
+        if (
+            requestStallRetryEnabled &&
+            requestController &&
+            !requestController.signal.aborted &&
+            Date.now() - requestLastProgressAt > idleLimitMs
+        ) {
+            requestAbortedForStall = true;
+            requestController.abort();
+        }
+    };
+
+    // The page came back after being hidden or frozen. Connections may have
+    // died meanwhile, and retries may have been spent while the network was
+    // unavailable: restart a stuck request now with a fresh retry budget.
+    // frozenMs is time the worker could not run; it does not count as idle.
+    const resumeAfterPause = (frozenMs: number) => {
+        if (frozenMs > 0) {
+            lastProgressAt = Math.min(Date.now(), lastProgressAt + frozenMs);
+        }
+        retries = 0;
+        wakeRetryWait?.();
+        abortRequestIfIdle(RESUME_REQUEST_STALL_MS);
+    };
+
+    // Like setTimeout, but a page resume ends the wait early.
+    const pauseBeforeRetry = (delayMs: number) => new Promise<void>((resolve, reject) => {
+        if (controller.signal.aborted) {
+            reject(new DOMException("The operation was aborted", "AbortError"));
+            return;
+        }
+        const settle = () => {
+            clearTimeout(timer);
+            controller.signal.removeEventListener("abort", onAbort);
+            wakeRetryWait = null;
+        };
+        const timer = setTimeout(() => { settle(); resolve(); }, Math.max(0, delayMs));
+        const onAbort = () => {
+            settle();
+            reject(new DOMException("The operation was aborted", "AbortError"));
+        };
+        controller.signal.addEventListener("abort", onAbort, { once: true });
+        wakeRetryWait = () => { settle(); resolve(); };
+    });
+
+    // Retrying while the device is offline only burns the retry budget. Wait
+    // for the network instead; the stall monitor still bounds the wait.
+    const waitWhileOffline = async () => {
+        let waited = false;
+        while (typeof navigator !== "undefined" && navigator.onLine === false) {
+            waited = true;
+            await pauseBeforeRetry(OFFLINE_POLL_MS);
+        }
+        return waited;
+    };
+
     const startStallMonitor = () => {
+        lastStallCheckAt = Date.now();
         stallInterval = setInterval(() => {
             const now = Date.now();
+            const tickGapMs = now - lastStallCheckAt - STALL_CHECK_INTERVAL_MS;
+            lastStallCheckAt = now;
+            if (tickGapMs > FROZEN_GAP_MS) {
+                resumeAfterPause(tickGapMs);
+            }
             const idleMs = now - lastProgressAt;
-            const stallLimitMs = receivedBytes === 0
+            const stallLimitMs = receivedBytes === 0 && !runtimeTuning.fastFirstByte
                 ? FIRST_BYTE_TIMEOUT_MS
                 : requestStallRetryEnabled ? RANGED_STALL_TIMEOUT_MS : STALL_TIMEOUT_MS;
             if (idleMs > stallLimitMs) {
@@ -343,15 +401,7 @@ const fetchFile = async (
                 controller.abort();
                 return;
             }
-            if (
-                requestStallRetryEnabled &&
-                requestController &&
-                !requestController.signal.aborted &&
-                now - requestLastProgressAt > REQUEST_STALL_TIMEOUT_MS
-            ) {
-                requestAbortedForStall = true;
-                requestController.abort();
-            }
+            abortRequestIfIdle(REQUEST_STALL_TIMEOUT_MS);
             if (idleMs > NETWORK_STALL_NOTICE_MS && !networkStalled) {
                 networkStalled = true;
                 self.postMessage({
@@ -364,6 +414,7 @@ const fetchFile = async (
     };
 
     const stopTimers = () => {
+        handlePageVisible = null;
         clearTimeout(totalTimeout);
         if (stallInterval) {
             clearInterval(stallInterval);
@@ -450,7 +501,6 @@ const fetchFile = async (
     };
 
     try {
-        let retries = 0;
         let largestExpectedSize = 0;
         let highestReportedProgress = 0;
         let rangeChunkBytes = runtimeTuning.initialChunkBytes;
@@ -540,6 +590,7 @@ const fetchFile = async (
 
         markProgress();
         startStallMonitor();
+        handlePageVisible = () => resumeAfterPause(0);
         if (receivedBytes > 0) {
             reportProgress();
         }
@@ -587,8 +638,11 @@ const fetchFile = async (
             requestAbortedForStall = false;
             requestLastProgressAt = Date.now();
             // Only a verified ranged continuation can safely retry a stuck
-            // request; the first byte keeps the longer server-processing bound.
-            requestStallRetryEnabled = requestedRangeEnd != null && !upstreamIgnoresRange && receivedBytes > 0;
+            // request; the first byte keeps the longer server-processing bound
+            // unless the source is known to answer quickly.
+            requestStallRetryEnabled = requestedRangeEnd != null
+                && !upstreamIgnoresRange
+                && (receivedBytes > 0 || runtimeTuning.fastFirstByte);
 
             const retryStalledRequest = async () => {
                 if (!requestAbortedForStall || controller.signal.aborted) return false;
@@ -604,7 +658,7 @@ const fetchFile = async (
                     retries,
                     nextChunkBytes: rangeChunkBytes,
                 });
-                await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                await pauseBeforeRetry(getBackoffDelayMs(retries));
                 return true;
             };
 
@@ -634,6 +688,9 @@ const fetchFile = async (
                     message: String(e),
                     retries,
                 });
+                if (isRetryableNetworkError(e) && await waitWhileOffline()) {
+                    continue;
+                }
                 if (isRetryableNetworkError(e) && retries < MAX_RETRIES) {
                     retries++;
                     rangeChunkBytes = clampChunkSize(Math.floor(rangeChunkBytes / 2), runtimeTuning.maxChunkBytes);
@@ -642,7 +699,7 @@ const fetchFile = async (
                         nextChunkBytes: rangeChunkBytes,
                         retries,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries));
                     continue;
                 }
                 if (advanceCandidate()) {
@@ -716,7 +773,7 @@ const fetchFile = async (
                         retries,
                         nextChunkBytes: rangeChunkBytes,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries));
                     continue;
                 }
                 return error("queue.fetch.empty_tunnel", await buildResumeSnapshot());
@@ -733,7 +790,7 @@ const fetchFile = async (
                         nextChunkBytes: rangeChunkBytes,
                         retryAfterMs: retryAfterMs ?? null,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries, retryAfterMs));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries, retryAfterMs));
                     continue;
                 }
                 await response.body?.cancel().catch(() => undefined);
@@ -847,7 +904,7 @@ const fetchFile = async (
                     rangeHeader: contentRangeHeader || "none",
                     nextChunkBytes: rangeChunkBytes,
                 });
-                await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                await pauseBeforeRetry(getBackoffDelayMs(retries));
                 continue;
             }
 
@@ -950,13 +1007,20 @@ const fetchFile = async (
                         interrupted = true;
                         break;
                     }
+                    if (
+                        isRetryableNetworkError(e) &&
+                        runtimeTuning.failOnUnverifiableResume && upstreamIgnoresRange && receivedBytes > 0
+                    ) {
+                        return error("queue.fetch.cannot_resume");
+                    }
+                    if (isRetryableNetworkError(e) && await waitWhileOffline()) {
+                        interrupted = true;
+                        break;
+                    }
                     if (isRetryableNetworkError(e) && retries < MAX_RETRIES) {
-                        if (runtimeTuning.failOnUnverifiableResume && upstreamIgnoresRange && receivedBytes > 0) {
-                            return error("queue.fetch.cannot_resume");
-                        }
                         retries++;
                         rangeChunkBytes = clampChunkSize(Math.floor(rangeChunkBytes / 2), runtimeTuning.maxChunkBytes);
-                        await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                        await pauseBeforeRetry(getBackoffDelayMs(retries));
                         interrupted = true;
                         break;
                     }
@@ -1033,7 +1097,7 @@ const fetchFile = async (
                     remainingSkipBytes: bytesToSkip,
                     nextChunkBytes: rangeChunkBytes,
                 });
-                await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                await pauseBeforeRetry(getBackoffDelayMs(retries));
                 continue;
             }
 
@@ -1076,7 +1140,7 @@ const fetchFile = async (
                         retries,
                         nextChunkBytes: rangeChunkBytes,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries));
                     continue;
                 }
 
@@ -1096,7 +1160,7 @@ const fetchFile = async (
                         retries,
                         nextChunkBytes: rangeChunkBytes,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries));
                     continue;
                 }
 
@@ -1125,7 +1189,7 @@ const fetchFile = async (
                         bytesReceivedThisResponse,
                         nextChunkBytes: rangeChunkBytes,
                     });
-                    await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                    await pauseBeforeRetry(getBackoffDelayMs(retries));
                     continue;
                 }
                 continue;
@@ -1141,7 +1205,7 @@ const fetchFile = async (
                     retries,
                     nextChunkBytes: rangeChunkBytes,
                 });
-                await waitForRetry(controller.signal, getBackoffDelayMs(retries));
+                await pauseBeforeRetry(getBackoffDelayMs(retries));
             }
         }
 
@@ -1245,6 +1309,10 @@ const fetchFile = async (
 self.postMessage({ cobaltFetchWorker: { started: true } });
 
 self.onmessage = async (event: MessageEvent) => {
+    if (event.data?.cobaltFetchWorker?.pageVisible) {
+        handlePageVisible?.();
+        return;
+    }
     if (event.data.cobaltFetchWorker) {
         await fetchFile(
             event.data.cobaltFetchWorker.url,

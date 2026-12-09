@@ -1,4 +1,6 @@
 import { browser } from "$app/environment";
+import { goto } from "$app/navigation";
+import { createClerkNavigate } from "$lib/auth/clerk-router";
 import { derived, get, writable } from "svelte/store";
 
 import env from "$lib/env";
@@ -257,6 +259,10 @@ const syncClerkLocale = async (instance: ClerkInstance) => {
     localeSyncPromise = instance
         .load({
             localization: await getClerkLocalization(),
+            // Every load call replaces Clerk's options, so the router
+            // functions must be passed each time.
+            routerPush: createClerkNavigate({ goto, location: window.location }, false),
+            routerReplace: createClerkNavigate({ goto, location: window.location }, true),
         } as any)
         .then(() => {
             loadedLocaleKey = desiredKey;

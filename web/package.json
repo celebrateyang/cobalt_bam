@@ -33,6 +33,7 @@
         "test:tunnel-retry": "node --test ./scripts/test-tunnel-auto-retry.mjs",
         "test:duplicate-download": "node --test ./scripts/test-duplicate-download.mjs",
         "test:eta-leave-guard": "node --test ./scripts/test-eta-leave-guard.mjs",
+        "test:clerk-router": "node --test ./scripts/test-clerk-router.mjs",
         "test:fetch-streaming": "node --test ./scripts/test-fetch-streaming.mjs",
         "test:amazon-direct": "node --test ./scripts/test-amazon-direct.mjs",
         "test:worker-assets": "node --test ./scripts/test-worker-assets.mjs",

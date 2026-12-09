@@ -37,6 +37,8 @@ type CobaltQueueItemBase = {
     downloadRequestId?: string;
     failureDiagnostic?: CobaltFetchFailureDiagnostic;
     processingDiagnostic?: CobaltFetchFailureDiagnostic;
+    // Saved bytes this attempt reused from an earlier attempt of the task.
+    resumedBytes?: number;
     originalRequest?: CobaltSaveRequestBody;
     points?: CobaltQueueItemPoints;
     collectionMemory?: CobaltQueueItemCollectionMemory;

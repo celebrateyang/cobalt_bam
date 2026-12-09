@@ -5,7 +5,7 @@ import { createDialog } from "$lib/state/dialogs";
 import { schedule } from "$lib/task-manager/scheduler";
 import { clearFileStorage, removeFromFileStorage } from "$lib/storage/opfs";
 import { clearCurrentTasks, removeWorkerFromQueue } from "$lib/state/task-manager/current-tasks";
-import { clearFetchResumeStateForTask } from "$lib/state/task-manager/fetch-resume";
+import { clearFetchResumeStateForTask, isRetainedFetchFile } from "$lib/state/task-manager/fetch-resume";
 import { finalizePointsHold, releasePointsHold } from "$lib/api/points";
 import { reportDownloadOutcome } from "$lib/api/download-outcome";
 import { markCollectionDownloadedItems } from "$lib/api/collection-memory";
@@ -23,7 +23,9 @@ import type { CobaltFetchFailureDiagnostic } from "$lib/types/workers";
 const clearPipelineCache = (queueItem: CobaltQueueItem) => {
     if (queueItem.state === "running") {
         for (const [workerId, item] of Object.entries(queueItem.pipelineResults)) {
-            removeFromFileStorage(item.name);
+            if (!isRetainedFetchFile(queueItem.id, item.name)) {
+                removeFromFileStorage(item.name);
+            }
             delete queueItem.pipelineResults[workerId];
         }
     } else if (queueItem.state === "done") {
@@ -371,7 +373,8 @@ export function itemError(
             });
         }
     }
-    void reportDownloadOutcome(get(queue)[id]?.downloadRequestId, "failed", error, failureDiagnostic);
+    void reportDownloadOutcome(get(queue)[id]?.downloadRequestId, "failed", error,
+        withResumedBytes(failureDiagnostic, get(queue)[id]?.resumedBytes));
     console.log(`[queue] itemError: calling releaseQueueHold id=${id}`);
     const pendingRelease = releaseQueueHold(id, "queue_error", error, failureDiagnostic);
     pendingPointsReleases.set(id, pendingRelease);
@@ -408,7 +411,8 @@ export function itemDone(id: UUID, file: File) {
 
     schedule();
     clearFetchResumeStateForTask(id);
-    void reportDownloadOutcome(get(queue)[id]?.downloadRequestId, "processed", undefined, get(queue)[id]?.processingDiagnostic);
+    void reportDownloadOutcome(get(queue)[id]?.downloadRequestId, "processed", undefined,
+        withResumedBytes(get(queue)[id]?.processingDiagnostic, get(queue)[id]?.resumedBytes));
     void finalizeQueueHold(id);
     void autoSaveCompletedItem(id, file);
 }
@@ -472,6 +476,21 @@ const autoSaveCompletedItem = async (id: UUID, file: File) => {
         console.error(`[queue] auto-save failed id=${id}`, error);
     }
 };
+
+const withResumedBytes = (
+    diagnostic: CobaltFetchFailureDiagnostic | undefined,
+    resumedBytes: number | undefined,
+) => resumedBytes && resumedBytes > 0
+    ? { ...diagnostic, resumedBytes }
+    : diagnostic;
+
+export function addResumedBytes(id: UUID, bytes: number) {
+    update(queueData => {
+        const item = queueData[id];
+        if (item) item.resumedBytes = (item.resumedBytes ?? 0) + bytes;
+        return queueData;
+    });
+}
 
 export function pipelineTaskDone(id: UUID, workerId: UUID, file: File, diagnostic?: CobaltFetchFailureDiagnostic) {
     update(queueData => {

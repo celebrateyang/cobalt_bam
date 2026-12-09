@@ -263,8 +263,8 @@ test("browser outcomes only update an exact attempt owned by the signed-in user"
     assert.match(calls[1][0], /COALESCE\(metadata, '\{\}'::jsonb\) \|\|/);
 });
 
-const queueFixture = () => {
-    const releases = [], finalizes = [], reports = [], automaticSaves = [];
+const queueFixture = ({ retained = [] } = {}) => {
+    const releases = [], finalizes = [], reports = [], automaticSaves = [], removedFiles = [];
     const store = { value: {} };
     const { exports: api } = load("../src/lib/state/task-manager/queue.ts", {
         "svelte/store": {
@@ -278,9 +278,16 @@ const queueFixture = () => {
         "$lib/i18n/translations": { t: key => key },
         "$lib/state/dialogs": { createDialog() {} },
         "$lib/task-manager/scheduler": { schedule() {} },
-        "$lib/storage/opfs": { clearFileStorage() {}, removeFromFileStorage() {} },
+        "$lib/storage/opfs": { clearFileStorage() {}, removeFromFileStorage(name) { removedFiles.push(name); } },
         "$lib/state/task-manager/current-tasks": { clearCurrentTasks() {}, removeWorkerFromQueue() {} },
-        "$lib/state/task-manager/fetch-resume": { clearFetchResumeStateForTask() {} },
+        "$lib/state/task-manager/fetch-resume": {
+            clearFetchResumeStateForTask() {},
+            isRetainedFetchFile: (_, name) => retained.includes(name),
+        },
+        "$lib/task-manager/download-wake-lock": { ensureDownloadWakeLock() {} },
+        "$lib/task-manager/download-lifecycle": { ensureDownloadLifecycleReporting() {} },
+        "$lib/task-manager/leave-guard": { ensureLeaveGuard() {} },
+        "$lib/task-manager/auto-retry": { claimExpiredTunnelRetry: () => false },
         "$lib/api/points": {
             releasePointsHold: async (...args) => { releases.push(args); return { ok: true, status: "released" }; },
             finalizePointsHold: async (...args) => { finalizes.push(args); return { ok: true, status: "finalized", charged: 14 }; },
@@ -294,7 +301,7 @@ const queueFixture = () => {
     }, { setTimeout, clearTimeout, Map, DOMException });
     api.addItem({ id: "task", state: "running", pipeline: [], pipelineResults: {},
         downloadRequestId: "exact-attempt", points: { holdId: "hold", required: 14, status: "held" } });
-    return { api, store, releases, finalizes, reports, automaticSaves };
+    return { api, store, releases, finalizes, reports, automaticSaves, removedFiles };
 };
 
 test("single completed download automatically saves once without a second points request", async () => {
@@ -383,4 +390,18 @@ test("outcome reporting retries a pending database audit without blocking downlo
     assert.equal(calls.length, 3);
     assert.equal(JSON.parse(calls[2].options.body).requestId, "exact-attempt");
     assert.equal(calls[2].options.headers.Authorization, "Bearer token");
+});
+
+test("a failed merge keeps finished downloads for a retry and reports reused bytes", async () => {
+    const f = queueFixture({ retained: ["audio-file", "video-file"] });
+    f.store.value.task.pipelineResults = {
+        audio: { name: "audio-file" }, video: { name: "video-file" }, other: { name: "temp-file" },
+    };
+    f.api.addResumedBytes("task", 1234);
+    f.api.itemError("task", "remux", "queue.ffmpeg.remux_stalled", { workerStage: "encoding" });
+    await new Promise(setImmediate);
+    assert.deepEqual(f.removedFiles, ["temp-file"]);
+    const report = f.reports.find(r => r[1] === "failed");
+    assert.equal(report[3].resumedBytes, 1234);
+    assert.equal(report[3].workerStage, "encoding");
 });

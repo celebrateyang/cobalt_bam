@@ -41,6 +41,15 @@ export const clearFetchResumeState = (taskId: UUID, slot: number) => {
     }
 };
 
+// A saved file stays on disk across item errors so a retry can reuse it.
+export const isRetainedFetchFile = (taskId: UUID, fileName: string) => {
+    const prefix = `${taskId}:`;
+    for (const [key, state] of resumeState.entries()) {
+        if (key.startsWith(prefix) && state.fileName === fileName) return true;
+    }
+    return false;
+};
+
 export const clearFetchResumeStateForTask = (taskId: UUID) => {
     const prefix = `${taskId}:`;
     for (const [key, state] of resumeState.entries()) {

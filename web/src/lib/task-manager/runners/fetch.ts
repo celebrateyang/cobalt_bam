@@ -4,7 +4,7 @@ import {
     updateWorkerNetworkStalled,
     updateWorkerProgress,
 } from "$lib/state/task-manager/current-tasks";
-import { pipelineTaskDone, itemError, queue } from "$lib/state/task-manager/queue";
+import { addResumedBytes, pipelineTaskDone, itemError, queue } from "$lib/state/task-manager/queue";
 import {
     clearFetchResumeState,
     getFetchResumeState,
@@ -162,9 +162,27 @@ export const runFetchWorker = async (
                 })
             }
 
+            if (Number.isFinite(eventData.resumedBytes) && eventData.resumedBytes > 0
+                && (eventData.result || eventData.error)) {
+                addResumedBytes(parentId, eventData.resumedBytes);
+            }
+
             if (eventData.result) {
                 if (resumeSlot !== undefined) {
-                    clearFetchResumeState(parentId, resumeSlot);
+                    // Keep the finished file: if a later step fails, a retry
+                    // checks it against the new tunnel instead of downloading
+                    // it again. Task completion or removal deletes it.
+                    const result = eventData.result as File;
+                    if (result.name && result.size > 0) {
+                        setFetchResumeState(parentId, resumeSlot, {
+                            fileName: result.name,
+                            receivedBytes: result.size,
+                            expectedSize: result.size,
+                            contentType: result.type || undefined,
+                        });
+                    } else {
+                        clearFetchResumeState(parentId, resumeSlot);
+                    }
                 }
                 cleanup();
                 return pipelineTaskDone(

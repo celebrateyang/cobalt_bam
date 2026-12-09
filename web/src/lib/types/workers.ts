@@ -59,6 +59,7 @@ export type CobaltFetchFailureDiagnostic = {
     errorName?: string;
     inputBytes?: number;
     outputBytes?: number;
+    resumedBytes?: number;
 };
 
 type CobaltPipelineItemBase = {

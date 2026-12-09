@@ -28,17 +28,24 @@ const stuck = (signal) => new Promise((_, reject) => {
     signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true });
 });
 
-const start = (respond, { tuning, navigator } = {}) => {
+const start = (respond, { tuning, navigator, resume, existing } = {}) => {
     let now = 1_000_000, nextId = 0;
     const timers = new Map();
-    const messages = [], calls = [], chunks = [];
+    const messages = [], calls = [];
+    // Positional writes, like an OPFS sync access handle.
+    let bytes = existing ? Buffer.from(existing) : Buffer.alloc(0);
     const storage = {
-        async write(data) { chunks.push(Buffer.from(data)); return data.length; },
-        async res() { return new Blob(chunks); },
-        async destroy() { chunks.length = 0; },
+        async write(data, offset) {
+            const end = offset + data.length;
+            if (end > bytes.length) bytes = Buffer.concat([bytes, Buffer.alloc(end - bytes.length)]);
+            Buffer.from(data).copy(bytes, offset);
+            return data.length;
+        },
+        async res() { return new Blob([bytes]); },
+        async destroy() { bytes = Buffer.alloc(0); },
         async close() {},
         getName() { return 'f'; },
-        async getSize() { return chunks.reduce((n, c) => n + c.length, 0); },
+        async getSize() { return bytes.length; },
     };
     const self = { postMessage(message) { messages.push(message.cobaltFetchWorker); }, close() {} };
     const schedule = (fn, delay, repeat) => { const id = ++nextId; timers.set(id, { fn, at: now + delay, repeat }); return id; };
@@ -46,7 +53,13 @@ const start = (respond, { tuning, navigator } = {}) => {
         exports: {}, self, console: { log() {}, error() {} }, URL, Error, TypeError, DOMException, AbortController,
         Date: { now: () => now },
         navigator,
-        require() { return { init: async () => storage, retype: file => file }; },
+        require() {
+            return {
+                init: async () => storage,
+                openExisting: async () => existing ? storage : null,
+                retype: file => file,
+            };
+        },
         async fetch(url, options) {
             calls.push({ url, options, at: now });
             assert.ok(calls.length <= 15, 'worker must not loop indefinitely');
@@ -57,7 +70,7 @@ const start = (respond, { tuning, navigator } = {}) => {
         clearTimeout: id => timers.delete(id),
         clearInterval: id => timers.delete(id),
     });
-    const done = self.onmessage({ data: { cobaltFetchWorker: { url: 'https://api.test/tunnel', tuning } } });
+    const done = self.onmessage({ data: { cobaltFetchWorker: { url: 'https://api.test/tunnel', tuning, resume } } });
     const advance = async (ms) => {
         const end = now + ms;
         await flush();
@@ -169,4 +182,36 @@ test('long offline periods are still bounded by the stall monitor', async () => 
     const f = start(() => { throw new TypeError('Failed to fetch'); }, { navigator: { onLine: false } });
     await f.advance(140_000);
     assert.equal(errorCode(f), 'queue.fetch.stalled');
+});
+
+const tailResponse = (total) => new Response(PAYLOAD.slice(-1), {
+    status: 206,
+    headers: {
+        'Content-Range': `bytes ${PAYLOAD.length - 1}-${PAYLOAD.length - 1}/${total}`,
+        'Content-Length': '1',
+        'Content-Type': 'video/mp4',
+    },
+});
+const finishedFile = {
+    existing: PAYLOAD,
+    resume: { enabled: true, slot: 0, fileName: 'f', receivedBytes: PAYLOAD.length, expectedSize: PAYLOAD.length },
+    tuning: { failOnUnverifiableResume: true, fastFirstByte: true },
+};
+
+test('a file finished in an earlier attempt is reused after its last byte matches', async () => {
+    const f = start(() => tailResponse(PAYLOAD.length), finishedFile);
+    await f.advance(1_000);
+    assert.equal(f.calls.length, 1);
+    assert.match(f.calls[0].options.headers.Range, new RegExp(`^bytes=${PAYLOAD.length - 1}-`));
+    assert.equal(await result(f).text(), PAYLOAD);
+    assert.equal(f.messages.find(m => m.result).resumedBytes, PAYLOAD.length - 1);
+});
+
+test('a finished file whose size no longer matches is downloaded again from zero', async () => {
+    const f = start(index => index === 0 ? tailResponse(PAYLOAD.length + 5) : okResponse(), finishedFile);
+    await f.advance(5_000);
+    assert.equal(f.calls.length, 2);
+    assert.match(f.calls[1].options.headers.Range, /^bytes=0-/);
+    assert.equal(await result(f).text(), PAYLOAD);
+    assert.equal(f.messages.find(m => m.result).resumedBytes, 0);
 });

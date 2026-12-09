@@ -291,6 +291,11 @@ const fetchFile = async (
     const resumeSlot = Number.isFinite(resume?.slot) ? Number(resume?.slot) : undefined;
     let storage: Awaited<ReturnType<typeof Storage.init>> | null = null;
     let receivedBytes = 0;
+    // A retry may receive a fresh tunnel. Strict services only append to a
+    // saved prefix when the new response reports the same total size.
+    let resumeSnapshotSize: number | undefined;
+    // Bytes of a saved file that this attempt kept instead of downloading.
+    let resumedBytes = 0;
     let expectedSize: number | undefined;
     let expectedSizeReliable = false;
     let shortRangeEndCandidate: number | undefined;
@@ -439,7 +444,9 @@ const fetchFile = async (
             slot: resumeSlot,
             fileName,
             receivedBytes: safeReceived,
-            expectedSize: expectedSizeReliable ? expectedSize : undefined,
+            // Before a verified response, keep the size the saved file was
+            // checked against, so a later retry can still verify it.
+            expectedSize: expectedSizeReliable ? expectedSize : resumeSnapshotSize,
             contentType,
         };
     };
@@ -495,6 +502,7 @@ const fetchFile = async (
                 error: code,
                 resume: resumeSnapshot,
                 diagnostic: effectiveDiagnostic,
+                resumedBytes,
             }
         });
         return self.close();
@@ -506,9 +514,6 @@ const fetchFile = async (
         let rangeChunkBytes = runtimeTuning.initialChunkBytes;
         let upstreamIgnoresRange = false;
         let forwardJobAbort: (() => void) | null = null;
-        // A retry may receive a fresh tunnel. Strict services only append to a
-        // saved prefix when the new response reports the same total size.
-        let resumeSnapshotSize: number | undefined;
         let resumeVerificationPending = false;
         logDebug("worker_start", {
             candidateHost: (() => { try { return new URL(activeUrl).host; } catch { return "invalid"; } })(),
@@ -542,6 +547,13 @@ const fetchFile = async (
                     expectedSizeReliable = false;
                     resumeSnapshotSize = expectedSize;
                 }
+                // A file that finished in an earlier attempt is checked by
+                // fetching its last byte again: the response total must match
+                // before the saved file is reused.
+                if (expectedSize && expectedSize > 1 && receivedBytes >= expectedSize) {
+                    receivedBytes = expectedSize - 1;
+                }
+                resumedBytes = receivedBytes;
                 resumeVerificationPending = receivedBytes > 0;
                 if (typeof resume.contentType === "string" && resume.contentType.length > 0) {
                     contentType = resume.contentType;
@@ -944,6 +956,7 @@ const fetchFile = async (
                 }
 
                 receivedBytes = 0;
+                resumedBytes = 0;
                 expectedSize = undefined;
                 expectedSizeReliable = false;
                 shortRangeEndCandidate = undefined;
@@ -1261,7 +1274,8 @@ const fetchFile = async (
 
         self.postMessage({
             cobaltFetchWorker: {
-                result: file
+                result: file,
+                resumedBytes,
             }
         });
     } catch (e) {

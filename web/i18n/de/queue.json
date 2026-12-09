@@ -25,5 +25,9 @@
     "keep_awake_warning": "Der Batch-Download läuft. Halten Sie dieses Gerät aktiv, bis alle Elemente fertig sind, und klicken Sie dann für die fertigen Dateien auf „Speichern“.",
     "keep_awake_auto_save_warning": "Der Batch-Download läuft. Halten Sie dieses Gerät wach; Jede fertige Datei wird automatisch in Ihrem ausgewählten Ordner gespeichert.",
     "save_started": "Speichern gestartet",
-    "network_stalled_waiting": "Das Netzwerk ist vorübergehend langsam. Der Download wartet weiter auf Daten und wird automatisch fortgesetzt."
+    "network_stalled_waiting": "Das Netzwerk ist vorübergehend langsam. Der Download wartet weiter auf Daten und wird automatisch fortgesetzt.",
+    "eta": {
+        "minutes": "noch etwa {{ value }} Min.",
+        "under_minute": "noch weniger als eine Minute"
+    }
 }

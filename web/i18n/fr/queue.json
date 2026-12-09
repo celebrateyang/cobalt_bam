@@ -25,5 +25,9 @@
     "keep_awake_warning": "Le téléchargement par lots est en cours. Gardez cet appareil éveillé jusqu'à ce que chaque élément soit terminé, puis cliquez sur \"Enregistrer\" pour les fichiers terminés.",
     "keep_awake_auto_save_warning": "Le téléchargement par lots est en cours. Gardez cet appareil éveillé ; chaque fichier complété sera automatiquement enregistré dans votre dossier sélectionné.",
     "save_started": "Enregistrement démarré",
-    "network_stalled_waiting": "Le réseau est temporairement lent. Le téléchargement attend toujours les données et reprendra automatiquement."
+    "network_stalled_waiting": "Le réseau est temporairement lent. Le téléchargement attend toujours les données et reprendra automatiquement.",
+    "eta": {
+        "minutes": "environ {{ value }} min restantes",
+        "under_minute": "moins d'une minute restante"
+    }
 }

@@ -29,7 +29,7 @@
 
     let youtubeVideoExt = youtubeVideoCodec === "h264" ? "mp4" : "webm";
 
-    audioFormat = audioFormat !== "best" ? audioFormat : "opus";
+    const audioExt = audioFormat !== "best" ? audioFormat : "m4a";
     videoQuality = videoQuality !== "max" ? videoQuality : "2160";
 
     if (youtubeVideoCodec === "h264" && Number(videoQuality) > 1080) {
@@ -83,7 +83,7 @@
             <IconMusic />
         </div>
         <div class="item-text">
-            <div class="preview">{`${audioFilePreview}.${audioFormat}`}</div>
+            <div class="preview">{`${audioFilePreview}.${audioExt}`}</div>
             <div class="subtext description">audio file preview</div>
         </div>
     </div>

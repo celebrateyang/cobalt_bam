@@ -134,6 +134,14 @@ test('homepage automatic mode requests Suno music while respecting other modes a
     assert.equal(f.buildSaveRequest('https://suno.com/s/abc').downloadMode, undefined);
 });
 
+test('the audio format setting is always sent, so the API never falls back to mp3', () => {
+    const f = tunnelFixture();
+    f.settings.save.audioFormat = 'best';
+    assert.equal(f.buildSaveRequest('https://www.youtube.com/watch?v=aNbNkv0-5Po').audioFormat, 'best');
+    f.settings.save.audioFormat = 'mp3';
+    assert.equal(f.buildSaveRequest('https://www.youtube.com/watch?v=aNbNkv0-5Po').audioFormat, 'mp3');
+});
+
 const mobileLargeArgs = {
     request: { url: 'https://youtube.com/watch?v=HB8CZzDnKHI', queueId: 'large-test', localProcessing: 'disabled' },
     response: { status: 'tunnel', type: 'merge', service: 'youtube', url: 'https://api.example.com/tunnel?id=large', filename: 'large.mp4',

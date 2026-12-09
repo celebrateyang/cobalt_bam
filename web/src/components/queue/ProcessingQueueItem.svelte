@@ -14,6 +14,7 @@
     import { currentTasks } from "$lib/state/task-manager/current-tasks";
     import { hasFetchResumeStateForTask } from "$lib/state/task-manager/fetch-resume";
     import { canRetryOriginalAudio } from "$lib/task-manager/retry-request";
+    import { describeRemaining, estimateRemainingMs } from "$lib/task-manager/eta";
 
     import type { CobaltQueueItem, UUID } from "$lib/types/queue";
     import type { CobaltCurrentTasks } from "$lib/types/task-manager";
@@ -143,7 +144,17 @@
                 if (progresses.some(p => p?.size && p.percentage === undefined)) {
                     return `${runningText}: ${formattedSize}`;
                 }
-                return `${runningText}: ${Math.floor(progress * 100)}%, ${formattedSize}`;
+                const remaining = runningWorkers.length === 1
+                    ? estimateRemainingMs(
+                        runningWorkers[0].workerId,
+                        currentTasks[runningWorkers[0].workerId]?.progress?.percentage,
+                    )
+                    : null;
+                const remainingText = remaining === null ? "" : (() => {
+                    const label = describeRemaining(remaining);
+                    return `, ${$t(label.key, { value: String(label.minutes) })}`;
+                })();
+                return `${runningText}: ${Math.floor(progress * 100)}%, ${formattedSize}${remainingText}`;
             }
 
             const firstUnstarted = info.pipeline.find(w => {

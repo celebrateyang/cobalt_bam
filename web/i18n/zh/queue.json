@@ -26,5 +26,9 @@
     "keep_awake_warning": "批量下载进行中：请保持设备唤醒，等每个任务完成后再点击“保存”。",
     "keep_awake_auto_save_warning": "批量下载进行中：请保持设备唤醒，每个完成的文件都会自动保存到所选文件夹。",
     "save_started": "已发起保存",
-    "network_stalled_waiting": "网络暂时波动，下载仍在后台等待数据；连接恢复后会自动继续。"
+    "network_stalled_waiting": "网络暂时波动，下载仍在后台等待数据；连接恢复后会自动继续。",
+    "eta": {
+        "minutes": "预计还需约 {{ value }} 分钟",
+        "under_minute": "预计不到 1 分钟"
+    }
 }

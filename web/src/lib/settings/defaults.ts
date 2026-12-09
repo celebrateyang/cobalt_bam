@@ -25,7 +25,8 @@ const defaultSettings: CobaltSettings = {
         localProcessing:
             device.supports.defaultLocalProcessing ? "preferred" : "disabled",
         audioBitrate: "128",
-        audioFormat: "mp3",
+        // Keep the source audio (m4a on most services) instead of re-encoding.
+        audioFormat: "best",
         disableMetadata: false,
         downloadMode: "auto",
         filenameStyle: "basic",

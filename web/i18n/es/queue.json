@@ -25,5 +25,9 @@
     "keep_awake_warning": "La descarga por lotes está activa. Mantén activo el dispositivo hasta terminar y pulsa Guardar.",
     "keep_awake_auto_save_warning": "La descarga por lotes está activa. Mantén activo el dispositivo; cada archivo se guardará automáticamente en la carpeta elegida.",
     "save_started": "Guardado iniciado",
-    "network_stalled_waiting": "La red está temporalmente lenta. La descarga sigue esperando datos y continuará automáticamente."
+    "network_stalled_waiting": "La red está temporalmente lenta. La descarga sigue esperando datos y continuará automáticamente.",
+    "eta": {
+        "minutes": "quedan unos {{ value }} min",
+        "under_minute": "queda menos de un minuto"
+    }
 }

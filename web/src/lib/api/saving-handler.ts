@@ -458,7 +458,8 @@ export const buildSaveRequest = (url: string): CobaltSaveRequestBody => {
         filenameStyle: getSetting("save", "filenameStyle"),
         disableMetadata: getSetting("save", "disableMetadata"),
 
-        audioFormat: getSetting("save", "audioFormat"),
+        // Sent even when it is the default: the API itself defaults to mp3.
+        audioFormat: get(settings).save.audioFormat,
         audioBitrate: getSetting("save", "audioBitrate"),
         tiktokFullAudio: getSetting("save", "tiktokFullAudio"),
         youtubeDubLang: getSetting("save", "youtubeDubLang"),

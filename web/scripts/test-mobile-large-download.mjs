@@ -38,3 +38,25 @@ test('does not warn desktop, other services, errors, unknown or small sizes', ()
     assert.equal(warn(true, { ...big, estimatedSizeBytes: undefined, duration: 3600 }, url), true);
     assert.equal(warn(true, big, 'https://youtube.com.attacker.example/video'), false);
 });
+
+test('warns iOS before a browser merge of 300 MB or more', () => {
+    const iosWarn = exports.needsIosRemuxWarning;
+    const merge = { status: 'local-processing', type: 'merge', estimatedSizeBytes: 300 * 1024 * 1024 };
+    assert.equal(iosWarn(true, merge), true);
+    assert.equal(iosWarn(true, { ...merge, type: 'remux' }), true);
+    assert.equal(iosWarn(true, { ...merge, estimatedSizeBytes: 300 * 1024 * 1024 - 1 }), false);
+    assert.equal(iosWarn(false, merge), false);
+    assert.equal(iosWarn(true, { ...merge, type: 'proxy' }), false);
+    assert.equal(iosWarn(true, { ...merge, status: 'tunnel' }), false);
+    assert.equal(iosWarn(true, { ...merge, estimatedSizeBytes: undefined }), false);
+});
+
+test('offers one YouTube quality step down for the iOS merge warning', () => {
+    const lower = exports.lowerYoutubeQuality;
+    assert.equal(lower('youtube', url, 'max'), '1080');
+    assert.equal(lower('youtube', url, '2160'), '1080');
+    assert.equal(lower(undefined, url, undefined), '720');
+    assert.equal(lower('youtube', url, '720'), '480');
+    assert.equal(lower('youtube', url, '480'), null);
+    assert.equal(lower('bilibili', 'https://www.bilibili.com/video/BV1', 'max'), null);
+});

@@ -23,6 +23,8 @@ import { finalizePointsHold, releasePointsHold } from "$lib/api/points";
 import { device } from "$lib/device";
 import {
     MOBILE_YOUTUBE_AUTO_QUALITY_BYTES,
+    lowerYoutubeQuality,
+    needsIosRemuxWarning,
     needsMobileLargeDownloadWarning,
     youtubeStorageWarning,
 } from "$lib/api/mobile-large-download";
@@ -53,6 +55,7 @@ import type { CobaltQueueItemCollectionMemory } from "$lib/types/queue";
 export type SavingStage = 'authenticating' | 'confirming' | 'resolving' | 'starting';
 
 const mobileLargeDownloadApprovals = new Set<string>();
+const iosRemuxApprovals = new Set<string>();
 
 const probeBrowserDiskStorage = () => new Promise<boolean>((resolve) => {
     let worker: Worker;
@@ -897,7 +900,74 @@ const runSavingHandler = async ({
         mobileLargeDownloadApprovals.add(warningKey);
         onStage?.("starting");
     }
-    if (response.status !== "error" && !mobileQualityDecided
+    // iOS: the generic phone warning below is skipped once this was answered.
+    let iosRemuxDecided = false;
+    if (response.status !== "error" && !selectedRequest.batch
+        && needsIosRemuxWarning(device.is.iOS, response)
+        && !iosRemuxApprovals.has(warningKey)) {
+        const lang = get(page)?.params?.lang || "en";
+        await loadTranslations(lang, "dialog");
+        onStage?.("confirming");
+        const lower = lowerYoutubeQuality(response.service, selectedRequest.url, selectedRequest.videoQuality);
+        const iosSize = formatMegabytes(response.estimatedSizeBytes!);
+        const choice = await new Promise<"lower" | "continue" | null>((resolve) => createDialog({
+            id: `ios-remux-${effectiveTaskId}`,
+            type: "small",
+            dismissable: false,
+            title: get(t)("dialog.ios_remux.title"),
+            bodyText: get(t)(lower ? "dialog.ios_remux.body_lower" : "dialog.ios_remux.body", {
+                size: iosSize,
+                quality: lower ? `${lower}p` : "",
+            }) + "\n\n" + get(t)("dialog.mobile_large.keep_open"),
+            buttons: [
+                ...(lower ? [{
+                    text: get(t)("dialog.ios_remux.lower", { quality: `${lower}p` }),
+                    main: true,
+                    action: () => resolve("lower" as const),
+                }] : []),
+                { text: get(t)("dialog.ios_remux.continue"), main: !lower, action: () => resolve("continue" as const) },
+                { text: get(t)("dialog.mobile_large.cancel"), main: false, action: () => resolve(null) },
+            ],
+        }));
+        if (choice === null || choice === "lower") {
+            if (response.points?.holdId) {
+                await releasePointsHold(response.points.holdId,
+                    choice === null ? "ios_remux_cancelled" : "ios_remux_lower_quality", {
+                        queueId: effectiveTaskId, itemId: effectiveTaskId,
+                    }).catch(() => false);
+            }
+        }
+        if (choice === null) {
+            downloadButtonState.set("idle");
+            return null;
+        }
+        if (iosRemuxApprovals.size >= 100) iosRemuxApprovals.clear();
+        iosRemuxApprovals.add(warningKey);
+        iosRemuxDecided = true;
+        if (choice === "lower" && lower) {
+            // The same queue identity lets the API reuse the released hold.
+            selectedRequest.videoQuality = lower;
+            selectedRequest.youtubeAutoQuality = false;
+            selectedRequest.youtubeAutoQualityMaxBytes = undefined;
+            onStage?.("resolving");
+            const lowerResponse = await API.request(selectedRequest);
+            if (!lowerResponse) {
+                downloadButtonState.set("error");
+                showError(get(t)("error.api.unreachable"), "error.api.unreachable");
+                return null;
+            }
+            response = lowerResponse;
+            if (response.status !== "error" && filenamePrefix) {
+                if (response.status === "local-processing") {
+                    response = { ...response, output: { ...response.output, filename: filenamePrefix + response.output.filename } };
+                } else if ((response.status === "redirect" || response.status === "tunnel") && response.filename) {
+                    response = { ...response, filename: filenamePrefix + response.filename };
+                }
+            }
+        }
+        onStage?.("starting");
+    }
+    if (response.status !== "error" && !mobileQualityDecided && !iosRemuxDecided
         && needsMobileLargeDownloadWarning(device.is.mobile, response, selectedRequest.url)
         && !mobileLargeDownloadApprovals.has(warningKey)) {
         const lang = get(page)?.params?.lang || "en";

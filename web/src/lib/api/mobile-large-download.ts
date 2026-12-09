@@ -53,3 +53,32 @@ export const youtubeStorageWarning = async (
     }
     return null;
 };
+
+// iOS limits WebAssembly memory in Safari/WebKit. Merging two tracks above
+// roughly this size often stalls there (a 4K YouTube merge of about 640 MB
+// stalled twice on an iPhone). This is an observed limit, not a hard one.
+export const IOS_REMUX_WARNING_BYTES = 300 * 1024 * 1024;
+
+export const needsIosRemuxWarning = (
+    iOS: boolean,
+    response: { status: string; type?: string; estimatedSizeBytes?: number },
+) => iOS
+    && response.status === "local-processing"
+    && ["merge", "remux", "mute"].includes(response.type || "")
+    && Number.isSafeInteger(response.estimatedSizeBytes)
+    && response.estimatedSizeBytes! >= IOS_REMUX_WARNING_BYTES;
+
+// One step down from the requested YouTube quality, or null when there is no
+// useful lower choice. An unset quality means the 1080p default.
+export const lowerYoutubeQuality = (
+    service: string | undefined,
+    sourceUrl: string,
+    current: string | undefined,
+): "1080" | "720" | "480" | null => {
+    if (!isYoutube(service, sourceUrl)) return null;
+    const quality = current ?? "1080";
+    if (["max", "2160", "1440"].includes(quality)) return "1080";
+    if (quality === "1080") return "720";
+    if (quality === "720") return "480";
+    return null;
+};

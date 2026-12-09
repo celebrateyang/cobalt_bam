@@ -95,8 +95,8 @@ if (browser) {
         // so they're enabled only on ios 18+ for now
         haptics: modernIOS,
 
-        // enable local processing by default everywhere but android chrome
-        defaultLocalProcessing: !(android && device.browser.chrome),
+        // enable local processing by default everywhere, android chrome included
+        defaultLocalProcessing: true,
         multithreading: !iOS || iosVersion >= 18,
     };
 

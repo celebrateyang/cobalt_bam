@@ -222,6 +222,7 @@ sudo service nscd start
 | `DURATION_LIMIT`      | `10800`   | `18000`                 | max allowed video duration in **seconds**, including YouTube video and audio downloads. YouTube extraction rejects longer media before creating tunnels; the main API also checks duration metadata returned by upstream instances. |
 | `TUNNEL_LIFESPAN`     | `90`      | `120`                   | the duration for which tunnel info is stored in ram, **in seconds**. |
 | `TUNNEL_DEBUG_LOGS`   | not used  | `true`                  | enables verbose `[TUNNEL]` and `[ITUNNEL]` stream debugging logs. leave unset in production unless investigating tunnel behavior. |
+| `LOG_TIMESTAMPS`      | `1`       | `0`                     | prefixes every log line with an ISO-8601 UTC time. set to `0` if a log collector already adds times. |
 | `YTDLP_BIN`           | not used  | `/usr/local/bin/yt-dlp` | optional path to a custom `yt-dlp` binary when not available in `PATH`. |
 
 \* the higher the nice value, the lower the priority. [read more here](https://en.wikipedia.org/wiki/Nice_(Unix)).

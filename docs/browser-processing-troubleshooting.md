@@ -36,6 +36,18 @@ mobile browsers). While a task is active on a mobile device the queue requests a
 screen wake lock (`web/src/lib/task-manager/download-wake-lock.ts`); this reduces,
 but cannot prevent, tab suspension.
 
+Tunnel logs: every proxied `/tunnel` request writes one `[TUNNEL END]` line on
+the node that served it (for YouTube local processing this is the upstream
+node, e.g. api5, not GKE). `outcome=finish` means the whole response was
+handed to the client socket; `client_closed` means the browser or Cloudflare
+went away first; `upstream_error` means the source stream failed.
+`bytes_to_client` is the client-socket delta (headers included), while
+`bytes_from_upstream` counts bytes read from the source. A `client_closed`
+line with a large `upstream_idle_ms` means the source stopped sending and the
+browser gave up (the fetch worker retries a chunk after about 30 s without
+progress). All API log lines start with an ISO-8601 UTC time; set
+`LOG_TIMESTAMPS=0` to turn that off.
+
 New-user download protection: the first 2 minutes after activation are free.
 After that, protection continues until the user's first successful download
 (`download_success_count > 0`), for at most 7 days, and covers only one

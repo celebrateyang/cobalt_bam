@@ -5,6 +5,7 @@ import { destroyInternalStream } from "./manage.js";
 import { tunnelDebugLog, tunnelDebugWarn } from "./debug-log.js";
 import { getHeaders, closeRequest, closeResponse, pipe } from "./shared.js";
 import { safeDestroyStream } from "./safe-destroy.js";
+import { classifyTunnelEnd, formatTunnelSummary } from "./tunnel-summary.js";
 
 const defaultAgent = new Agent();
 
@@ -142,6 +143,37 @@ export default async function (streamInfo, res) {
     let idleTimer;
     let maxRequestTimer;
     let endLogged = false;
+    // Always-on end summary (see tunnel-summary.js). The socket counter is
+    // read as a delta because keep-alive sockets serve several requests.
+    const clientSocket = res.socket;
+    const socketBytesAtStart = clientSocket?.bytesWritten ?? 0;
+    let upstreamHeadersAt;
+    let firstByteAt;
+    let lastByteAt;
+    let upstreamError;
+    let summaryLogged = false;
+    const logSummary = () => {
+        if (summaryLogged) return;
+        summaryLogged = true;
+        console.log(formatTunnelSummary({
+            tunnelId,
+            service: streamInfo.service,
+            outcome: classifyTunnelEnd({ responseFinished: res.writableFinished, upstreamError }),
+            status: res.statusCode,
+            range: upstreamRange,
+            expectedBytes: upstreamContentLength,
+            bytesFromUpstream: bytesForwarded,
+            bytesToClient: clientSocket ? clientSocket.bytesWritten - socketBytesAtStart : undefined,
+            startedAt,
+            upstreamHeadersAt,
+            firstByteAt,
+            lastByteAt,
+            endedAt: Date.now(),
+            host: routeInfo.host,
+            message: upstreamError?.message,
+        }));
+    };
+    res.once("close", logSummary);
     const logEnd = (reason, extra = "") => {
         if (endLogged) return;
         endLogged = true;
@@ -269,6 +301,7 @@ export default async function (streamInfo, res) {
         const { body: stream, headers, statusCode } = upstreamResponse;
 
         upstreamStatusCode = statusCode;
+        upstreamHeadersAt = Date.now();
         upstreamContentLength = headers["content-length"];
         upstreamContentRange = headers["content-range"];
         upstreamAcceptRanges = headers["accept-ranges"];
@@ -319,6 +352,8 @@ export default async function (streamInfo, res) {
         stream.on("data", (chunk) => {
             if (chunk?.length) {
                 bytesForwarded += chunk.length;
+                lastByteAt = Date.now();
+                firstByteAt ??= lastByteAt;
             }
         });
         stream.once("end", () => {
@@ -332,6 +367,7 @@ export default async function (streamInfo, res) {
             );
         });
         stream.once("error", (error) => {
+            upstreamError ??= error;
             tunnelDebugWarn(
                 `[TUNNEL] id=${tunnelId} service=${streamInfo.service} type=proxy reason=upstream_error elapsed_ms=${Date.now() - startedAt} message=${error?.message ?? "unknown"}`,
             );
@@ -347,6 +383,7 @@ export default async function (streamInfo, res) {
         );
         pipe(stream, res, shutdown);
     } catch (error) {
+        upstreamError ??= error;
         tunnelDebugWarn(
             `[TUNNEL] id=${tunnelId} service=${streamInfo.service} type=proxy reason=error elapsed_ms=${Date.now() - startedAt} message=${error?.message ?? "unknown"} route=${routeInfo.route} range=${rangeHeader}`,
         );

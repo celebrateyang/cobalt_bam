@@ -76,3 +76,81 @@ test("discarding a rejected playlist consumes a later Undici abort error", async
 
     assert.equal(body.destroyed, true);
 });
+
+const captureSummaries = (t) => {
+    const lines = [];
+    const original = console.log;
+    console.log = (...args) => {
+        if (typeof args[0] === "string" && args[0].includes("[TUNNEL END]")) lines.push(args[0]);
+        else original(...args);
+    };
+    t.after(() => { console.log = original; });
+    return lines;
+};
+
+const startProxy = async (t, handler, service = "youtube") => {
+    const source = createServer(handler);
+    source.listen(0, "127.0.0.1");
+    await once(source, "listening");
+    const app = express();
+    app.get("/", (req, res) => proxy({
+        service, filename: "video.mp4", tunnelId: "t1", range: req.headers.range,
+        urls: `http://127.0.0.1:${source.address().port}/video`,
+    }, res));
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => { source.close(); server.close(); source.closeAllConnections(); server.closeAllConnections(); });
+    return `http://127.0.0.1:${server.address().port}/`;
+};
+
+const waitFor = async (predicate) => {
+    for (let i = 0; i < 100 && !predicate(); i++) await new Promise(resolve => setTimeout(resolve, 10));
+};
+
+test("tunnel summary reports a finished range with bytes sent to the client", async t => {
+    const lines = captureSummaries(t);
+    const url = await startProxy(t, (req, res) => {
+        res.writeHead(206, { "Content-Type": "video/mp4", "Content-Length": "5", "Content-Range": "bytes 0-4/10" });
+        res.end("12345");
+    });
+    const response = await fetch(url, { headers: { Range: "bytes=0-4" } });
+    assert.equal(await response.text(), "12345");
+    await waitFor(() => lines.length);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /id=t1 service=youtube outcome=finish status=206 range=bytes=0-4 expected_bytes=5 bytes_from_upstream=5 /);
+    const toClient = Number(/bytes_to_client=(\d+)/.exec(lines[0])[1]);
+    assert.ok(toClient >= 5, "includes the body (and headers)");
+    assert.match(lines[0], /first_byte_ms=\d+ last_byte_ms=\d+ upstream_idle_ms=\d+ elapsed_ms=\d+/);
+});
+
+test("tunnel summary tells a client disconnect from an upstream stall", async t => {
+    const lines = captureSummaries(t);
+    const url = await startProxy(t, (req, res) => {
+        res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": "100" });
+        res.write("partial"); // then the upstream goes silent
+    });
+    const controller = new AbortController();
+    const response = await fetch(url, { signal: controller.signal });
+    const reader = response.body.getReader();
+    await reader.read();
+    await new Promise(resolve => setTimeout(resolve, 150));
+    controller.abort();
+    await waitFor(() => lines.length);
+    assert.match(lines[0], /outcome=client_closed /);
+    assert.match(lines[0], /bytes_from_upstream=7 /);
+    assert.ok(Number(/upstream_idle_ms=(\d+)/.exec(lines[0])[1]) >= 100, "idle time shows the upstream stopped sending");
+});
+
+test("tunnel summary marks an upstream interruption", async t => {
+    const lines = captureSummaries(t);
+    const url = await startProxy(t, (req, res) => {
+        res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": "100" });
+        res.write("partial");
+        setTimeout(() => res.destroy(), 30);
+    });
+    const response = await fetch(url);
+    await assert.rejects(response.text());
+    await waitFor(() => lines.length);
+    assert.match(lines[0], /outcome=upstream_error /);
+    assert.match(lines[0], /message="/);
+});

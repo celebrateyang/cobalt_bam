@@ -1,4 +1,5 @@
 import "dotenv/config";
+import "./misc/log-timestamps.js";
 
 import express from "express";
 import cluster from "node:cluster";

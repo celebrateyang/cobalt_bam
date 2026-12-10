@@ -40,6 +40,7 @@
         completed_at: number | string | null;
         elapsed_ms: number | null;
         metadata?: {
+            queueId?: string | null;
             isBrowserQueued?: boolean;
             browserOutcome?: {
                 state: "processed" | "failed" | "cancelled" | "released" | "superseded" | "expired";
@@ -98,6 +99,7 @@
     let sort: SortKey = "submitted_at";
     let order: SortOrder = "desc";
     let mediaUrls: Record<number, string> = {};
+    let expandedGroups: Record<string, boolean> = {};
     let mediaLoadingId: number | null = null;
     let mediaErrors: Record<number, string> = {};
 
@@ -118,6 +120,58 @@
         search = $page.url.searchParams.get("search") ?? search;
         await loadAttempts();
     });
+
+    type AttemptRow = {
+        item: DownloadAttempt;
+        groupKey: string;
+        groupSize: number;
+        nested: boolean;
+    };
+
+    // Outcomes that mean the browser handed the task to a later request.
+    const REPLACED_OUTCOMES = new Set(["superseded", "released"]);
+
+    function submittedMs(item: DownloadAttempt) {
+        const raw = Number(item.submitted_at);
+        return Number.isFinite(raw) ? raw : 0;
+    }
+
+    // One download can create several API requests that share a queueId,
+    // e.g. a YouTube quality switch supersedes the first request. Show the
+    // request that carries the final outcome and fold the rest beneath it.
+    // Grouping only spans the current page.
+    function groupAttempts(list: DownloadAttempt[], expanded: Record<string, boolean>) {
+        const groups = new Map<string, DownloadAttempt[]>();
+        for (const item of list) {
+            const key = item.metadata?.queueId ? `q:${item.metadata.queueId}` : `id:${item.id}`;
+            const group = groups.get(key);
+            if (group) group.push(item);
+            else groups.set(key, [item]);
+        }
+
+        const rows: AttemptRow[] = [];
+        for (const [groupKey, group] of groups) {
+            const byLatest = [...group].sort((a, b) => submittedMs(b) - submittedMs(a));
+            const primary = byLatest.find(
+                (item) => !REPLACED_OUTCOMES.has(item.metadata?.browserOutcome?.state ?? ""),
+            ) ?? byLatest[0];
+            rows.push({ item: primary, groupKey, groupSize: group.length, nested: false });
+            if (expanded[groupKey]) {
+                for (const item of byLatest) {
+                    if (item !== primary) {
+                        rows.push({ item, groupKey, groupSize: group.length, nested: true });
+                    }
+                }
+            }
+        }
+        return rows;
+    }
+
+    function toggleGroup(groupKey: string) {
+        expandedGroups = { ...expandedGroups, [groupKey]: !expandedGroups[groupKey] };
+    }
+
+    $: rows = groupAttempts(attempts, expandedGroups);
 
     function formatDate(ts: number | string | null | undefined) {
         if (ts == null) return "-";
@@ -499,9 +553,24 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {#each attempts as item (item.id)}
-                        <tr>
-                            <td class="mono">{formatDate(item.submitted_at)}</td>
+                    {#each rows as { item, groupKey, groupSize, nested } (item.id)}
+                        <tr class:nested-row={nested}>
+                            <td class="mono">
+                                {nested ? "\u21b3 " : ""}{formatDate(item.submitted_at)}
+                                {#if groupSize > 1 && !nested}
+                                    <div>
+                                        <button
+                                            type="button"
+                                            class="group-toggle"
+                                            title="Requests of the same download (same queueId)"
+                                            aria-expanded={!!expandedGroups[groupKey]}
+                                            on:click={() => toggleGroup(groupKey)}
+                                        >
+                                            {groupSize} requests {expandedGroups[groupKey] ? "\u25b4" : "\u25be"}
+                                        </button>
+                                    </div>
+                                {/if}
+                            </td>
                             <td>
                                 <div class="user-cell">
                                     <div class="email mono selectable" title={displayEmail(item)}>
@@ -867,6 +936,22 @@
     .status-pending {
         background: rgba(170, 120, 0, 0.16);
         color: #8a6500;
+    }
+
+    .nested-row td {
+        opacity: 0.6;
+        background: var(--button-hover-transparent);
+    }
+
+    .group-toggle {
+        margin-top: 4px;
+        padding: 1px 6px;
+        border: 1px solid var(--input-border);
+        border-radius: 4px;
+        background: transparent;
+        color: var(--text);
+        font-size: 0.75rem;
+        cursor: pointer;
     }
 
     .mono {

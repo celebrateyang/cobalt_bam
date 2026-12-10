@@ -10,6 +10,7 @@ export type CobaltWorkerProgress = {
     speed?: number,
     size: number,
     networkStalled?: boolean,
+    connectionSuspect?: boolean,
 };
 
 type CobaltFFmpegWorkerArgs = {
@@ -60,6 +61,9 @@ export type CobaltFetchFailureDiagnostic = {
     inputBytes?: number;
     outputBytes?: number;
     resumedBytes?: number;
+    zeroByteStalls?: number;
+    stalledWithHeaders?: boolean;
+    protocol?: string;
 };
 
 type CobaltPipelineItemBase = {

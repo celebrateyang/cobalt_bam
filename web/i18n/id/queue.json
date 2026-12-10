@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "Pengunduhan batch sedang berjalan. Jaga agar perangkat ini tetap aktif; setiap file yang sudah selesai akan disimpan ke folder pilihan Anda secara otomatis.",
     "save_started": "Simpan dimulai",
     "network_stalled_waiting": "Jaringan untuk sementara lambat. Pengunduhan masih menunggu data dan akan dilanjutkan secara otomatis ketika koneksi pulih.",
+    "connection_suspect": "Server unduhan sedang mengirim data, tetapi browser kamu tidak menerimanya. Coba ganti jaringan (Wi-Fi atau data seluler), matikan VPN, proxy, atau perangkat lunak keamanan, atau gunakan browser lain.",
     "eta": {
         "minutes": "sekitar {{ value }} menit lagi",
         "under_minute": "kurang dari satu menit lagi"

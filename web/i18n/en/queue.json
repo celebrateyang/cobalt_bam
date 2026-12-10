@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "Batch download is running. Keep this device awake; each completed file will be saved to your selected folder automatically.",
     "save_started": "Save started",
     "network_stalled_waiting": "The network is temporarily slow. The download is still waiting for data and will continue automatically when the connection recovers.",
+    "connection_suspect": "The download server is sending data, but your browser isn't receiving any. Try switching networks (Wi-Fi or mobile data), turning off VPN, proxy or security software, or using another browser.",
     "eta": {
         "minutes": "about {{ value }} min left",
         "under_minute": "less than a minute left"

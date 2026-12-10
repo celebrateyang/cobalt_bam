@@ -2,6 +2,7 @@ import FetchWorker from "$lib/task-manager/workers/fetch?worker";
 
 import {
     updateWorkerNetworkStalled,
+    updateWorkerConnectionSuspect,
     updateWorkerProgress,
 } from "$lib/state/task-manager/current-tasks";
 import { addResumedBytes, pipelineTaskDone, itemError, queue } from "$lib/state/task-manager/queue";
@@ -153,6 +154,10 @@ export const runFetchWorker = async (
 
             if (eventData.networkStalled !== undefined) {
                 updateWorkerNetworkStalled(workerId, eventData.networkStalled === true);
+            }
+
+            if (eventData.connectionSuspect !== undefined) {
+                updateWorkerConnectionSuspect(workerId, eventData.connectionSuspect === true);
             }
 
             if (eventData.progress !== undefined || eventData.size !== undefined) {

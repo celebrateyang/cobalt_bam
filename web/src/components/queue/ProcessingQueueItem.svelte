@@ -237,6 +237,13 @@
             $currentTasks[worker.workerId]?.progress?.networkStalled === true
         ));
 
+    $: showConnectionSuspectNotice =
+        info.state === "running" &&
+        info.pipeline.some((worker) => (
+            worker.worker === "fetch" &&
+            $currentTasks[worker.workerId]?.progress?.connectionSuspect === true
+        ));
+
     $: MediaTypeIcon = itemIcons[info.mediaType];
 
     const getPointsSummary = (points?: CobaltQueueItem["points"]) => {
@@ -309,7 +316,11 @@
                 {statusText}
             </div>
         </div>
-        {#if showNetworkStalledNotice}
+        {#if showConnectionSuspectNotice}
+            <div class="network-stalled-notice" role="status" aria-live="polite">
+                {$t("queue.connection_suspect")}
+            </div>
+        {:else if showNetworkStalledNotice}
             <div class="network-stalled-notice" role="status" aria-live="polite">
                 {$t("queue.network_stalled_waiting")}
             </div>

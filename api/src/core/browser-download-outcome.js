@@ -59,6 +59,9 @@ export const normalizeBrowserDownloadOutcome = (body, userAgent) => {
                 inputBytes: integer(d.inputBytes, 64 * 1024 ** 3),
                 resumedBytes: integer(d.resumedBytes, 64 * 1024 ** 3),
                 outputBytes: integer(d.outputBytes, 64 * 1024 ** 3),
+                zeroByteStalls: integer(d.zeroByteStalls, 100),
+                stalledWithHeaders: typeof d.stalledWithHeaders === "boolean" ? d.stalledWithHeaders : null,
+                protocol: text(d.protocol, 20),
             },
         },
     };

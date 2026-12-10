@@ -44,6 +44,7 @@ import {
     clerkEnabled,
 } from "$lib/state/clerk";
 import { requireDownloadAuth } from "$lib/auth/download-auth";
+import { repeatErrorCache } from "$lib/api/repeat-error-cache";
 import {
     MEMBERSHIP_DOWNLOAD_LIMIT_ERROR,
     showMembershipDownloadLimitDialog,
@@ -751,7 +752,17 @@ const runSavingHandler = async ({
         return null;
     }
 
-    if (!preFetchedResponse && !skipPoints && clerkEnabled && selectedRequest?.url) {
+    // A link that just failed with an unfixable error (no points, live stream,
+    // private video...) is answered locally instead of asking every upstream again.
+    const cachedError = !preFetchedResponse && !selectedRequest.batch
+        ? repeatErrorCache.lookup(selectedRequest.url, pointsProfile?.points ?? null,
+            pointsProfile?.membershipActive === true)
+        : null;
+    if (cachedError) {
+        console.log("[download] reusing recent error", { code: cachedError.error.code });
+    }
+
+    if (!preFetchedResponse && !cachedError && !skipPoints && clerkEnabled && selectedRequest?.url) {
         onStage?.('confirming');
         const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null);
         if (!approved) {
@@ -761,7 +772,7 @@ const runSavingHandler = async ({
     }
 
     if (!preFetchedResponse) onStage?.('resolving');
-    let response = preFetchedResponse ?? await API.request(selectedRequest);
+    let response = preFetchedResponse ?? cachedError ?? await API.request(selectedRequest);
 
     if (!response) {
         downloadButtonState.set("error");
@@ -1012,6 +1023,9 @@ const runSavingHandler = async ({
     }
 
     if (response.status === "error") {
+        if (!cachedError && !selectedRequest.batch) {
+            repeatErrorCache.remember(selectedRequest.url, response);
+        }
         if (response.error.code === 'error.api.content.too_long' && !selectedRequest.batch && !shouldSuppressError(response.error.code)) {
             let host = '';
             try {

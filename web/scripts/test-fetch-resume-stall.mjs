@@ -215,3 +215,38 @@ test('a finished file whose size no longer matches is downloaded again from zero
     assert.equal(await result(f).text(), PAYLOAD);
     assert.equal(f.messages.find(m => m.result).resumedBytes, 0);
 });
+
+// Headers arrive but the body never delivers a byte until the request is aborted.
+const silentBody = (signal) => new Response(new ReadableStream({
+    start(controller) {
+        signal.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')), { once: true });
+    },
+}), {
+    status: 206,
+    headers: {
+        'Content-Range': `bytes 0-${PAYLOAD.length - 1}/${PAYLOAD.length}`,
+        'Content-Length': String(PAYLOAD.length),
+        'Content-Type': 'video/mp4',
+    },
+});
+
+test('two zero-byte stalls in a row flag a suspect connection until data arrives', async () => {
+    const f = start((index, signal) => index < 2 ? stuck(signal) : okResponse(), { tuning: { fastFirstByte: true } });
+    await f.advance(40_000);
+    assert.equal(f.messages.some(m => m.connectionSuspect === true), false, 'one stall is not enough');
+    await f.advance(60_000);
+    const flagged = f.messages.findIndex(m => m.connectionSuspect === true);
+    const cleared = f.messages.findIndex(m => m.connectionSuspect === false);
+    assert.ok(flagged >= 0, 'second zero-byte stall flags the connection');
+    assert.ok(cleared > flagged, 'data clears the flag');
+    assert.ok(result(f));
+});
+
+test('a stalled download reports zero-byte stalls and whether headers arrived', async () => {
+    const f = start((index, signal) => silentBody(signal), { tuning: { fastFirstByte: true } });
+    await f.advance(20 * 60_000);
+    const failure = f.messages.find(m => m.error);
+    assert.equal(failure?.error, 'queue.fetch.stalled');
+    assert.ok(failure.diagnostic.zeroByteStalls >= 2);
+    assert.equal(failure.diagnostic.stalledWithHeaders, true);
+});

@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "Tải xuống hàng loạt đang chạy. Giữ thiết bị này luôn hoạt động; mỗi tệp hoàn thành sẽ tự động được lưu vào thư mục bạn đã chọn.",
     "save_started": "Đã bắt đầu lưu",
     "network_stalled_waiting": "Mạng tạm thời chậm. Tải xuống vẫn đang chờ dữ liệu và sẽ tự động tiếp tục khi kết nối phục hồi.",
+    "connection_suspect": "Máy chủ tải xuống đang gửi dữ liệu nhưng trình duyệt của bạn không nhận được. Hãy thử đổi mạng (Wi-Fi hoặc dữ liệu di động), tắt VPN, proxy hoặc phần mềm bảo mật, hoặc dùng trình duyệt khác.",
     "eta": {
         "minutes": "còn khoảng {{ value }} phút",
         "under_minute": "còn chưa đến 1 phút"

@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "La descarga por lotes está activa. Mantén activo el dispositivo; cada archivo se guardará automáticamente en la carpeta elegida.",
     "save_started": "Guardado iniciado",
     "network_stalled_waiting": "La red está temporalmente lenta. La descarga sigue esperando datos y continuará automáticamente.",
+    "connection_suspect": "El servidor de descarga está enviando datos, pero tu navegador no recibe nada. Prueba a cambiar de red (Wi-Fi o datos móviles), desactivar la VPN, el proxy o el software de seguridad, o usar otro navegador.",
     "eta": {
         "minutes": "quedan unos {{ value }} min",
         "under_minute": "queda menos de un minuto"

@@ -13,6 +13,10 @@ const RANGED_STALL_TIMEOUT_MS = 5 * 60 * 1000;
 // first byte. Keep the normal stall bound once actual delivery has begun.
 const FIRST_BYTE_TIMEOUT_MS = 130 * 1000;
 const NETWORK_STALL_NOTICE_MS = 15 * 1000;
+// Requests in a row that were stopped for a stall without receiving a byte.
+// The server usually sent the data (seen in upstream logs), so the user is
+// told the connection to the download server looks broken.
+const CONNECTION_SUSPECT_STALLS = 2;
 const STALL_CHECK_INTERVAL_MS = 5000;
 // A stall-check tick this late means the page (and this worker) was frozen,
 // typically a mobile tab in the background.
@@ -314,6 +318,12 @@ const fetchFile = async (
     let retries = 0;
     let wakeRetryWait: (() => void) | null = null;
     let lastStallCheckAt = startedAt;
+    // Zero-byte stall diagnostics for the current request and the job.
+    let requestHadData = false;
+    let requestHeadersAt: number | null = null;
+    let zeroByteStalls = 0;
+    let lastZeroByteStallHadHeaders: boolean | null = null;
+    let connectionSuspect = false;
     const totalTimeout = setTimeout(() => {
         abortReason = "timeout";
         controller.abort();
@@ -330,6 +340,29 @@ const fetchFile = async (
         }
         lastProgressAt = Date.now();
         requestLastProgressAt = lastProgressAt;
+        requestHadData = true;
+        zeroByteStalls = 0;
+        if (connectionSuspect) {
+            connectionSuspect = false;
+            self.postMessage({ cobaltFetchWorker: { connectionSuspect: false } });
+        }
+    };
+
+    // Protocol of the last finished request to the download host (h2, h3...).
+    // Best effort: browsers may hide it for cross-origin resources.
+    const readProtocol = () => {
+        try {
+            const host = new URL(activeUrl).host;
+            const entries = (self.performance?.getEntriesByType?.("resource") ?? []) as PerformanceResourceTiming[];
+            for (let i = entries.length - 1; i >= 0; i--) {
+                try {
+                    if (new URL(entries[i].name).host === host && entries[i].nextHopProtocol) {
+                        return entries[i].nextHopProtocol.slice(0, 20);
+                    }
+                } catch { /* ignore unparsable entries */ }
+            }
+        } catch { /* unavailable */ }
+        return undefined;
     };
 
     const abortRequestIfIdle = (idleLimitMs: number) => {
@@ -468,6 +501,9 @@ const fetchFile = async (
             httpStatus: response?.status,
             contentType: response?.headers.get("Content-Type")?.slice(0, 120) || undefined,
             failureKind,
+            zeroByteStalls: zeroByteStalls || undefined,
+            stalledWithHeaders: lastZeroByteStallHadHeaders ?? undefined,
+            protocol: readProtocol(),
         };
     };
 
@@ -649,6 +685,8 @@ const fetchFile = async (
             requestController = currentRequest;
             requestAbortedForStall = false;
             requestLastProgressAt = Date.now();
+            requestHadData = false;
+            requestHeadersAt = null;
             // Only a verified ranged continuation can safely retry a stuck
             // request; the first byte keeps the longer server-processing bound
             // unless the source is known to answer quickly.
@@ -659,6 +697,19 @@ const fetchFile = async (
             const retryStalledRequest = async () => {
                 if (!requestAbortedForStall || controller.signal.aborted) return false;
                 requestAbortedForStall = false;
+                if (!requestHadData) {
+                    zeroByteStalls++;
+                    lastZeroByteStallHadHeaders = requestHeadersAt !== null;
+                    if (zeroByteStalls >= CONNECTION_SUSPECT_STALLS && !connectionSuspect) {
+                        connectionSuspect = true;
+                        self.postMessage({ cobaltFetchWorker: { connectionSuspect: true } });
+                    }
+                    logDebug("request_zero_byte_stall", {
+                        offset: receivedBytes,
+                        zeroByteStalls,
+                        headersReceived: lastZeroByteStallHadHeaders,
+                    });
+                }
                 if (retries >= MAX_RETRIES) {
                     abortReason = "stalled";
                     return "exhausted" as const;
@@ -721,6 +772,7 @@ const fetchFile = async (
                 throw e;
             }
 
+            requestHeadersAt = Date.now();
             logDebug("request_response", {
                 offset: rangeStart,
                 range: headers.Range || "none",

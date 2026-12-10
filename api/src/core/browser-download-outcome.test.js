@@ -89,3 +89,19 @@ test("lifecycle report rejects missing token, unknown events and empty items", (
     assert.equal(normalizeBrowserLifecycleReport({ token: "t", event: "unload", items: [{ requestId }] }), null);
     assert.equal(normalizeBrowserLifecycleReport({ token: "t", event: "hidden", items: [] }), null);
 });
+
+test("keeps zero-byte stall diagnostics within bounds", () => {
+    const report = normalizeBrowserDownloadOutcome({
+        requestId, state: "failed", errorCode: "queue.fetch.stalled",
+        diagnostic: { zeroByteStalls: 3, stalledWithHeaders: false, protocol: "h3" },
+    }, "Edge");
+    assert.equal(report.outcome.diagnostic.zeroByteStalls, 3);
+    assert.equal(report.outcome.diagnostic.stalledWithHeaders, false);
+    assert.equal(report.outcome.diagnostic.protocol, "h3");
+    const bad = normalizeBrowserDownloadOutcome({
+        requestId, state: "failed", diagnostic: { zeroByteStalls: 1e9, stalledWithHeaders: "yes", protocol: 7 },
+    }, "Edge");
+    assert.equal(bad.outcome.diagnostic.zeroByteStalls, null);
+    assert.equal(bad.outcome.diagnostic.stalledWithHeaders, null);
+    assert.equal(bad.outcome.diagnostic.protocol, null);
+});

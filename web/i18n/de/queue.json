@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "Der Batch-Download läuft. Halten Sie dieses Gerät wach; Jede fertige Datei wird automatisch in Ihrem ausgewählten Ordner gespeichert.",
     "save_started": "Speichern gestartet",
     "network_stalled_waiting": "Das Netzwerk ist vorübergehend langsam. Der Download wartet weiter auf Daten und wird automatisch fortgesetzt.",
+    "connection_suspect": "Der Download-Server sendet Daten, aber dein Browser empfängt nichts. Wechsle das Netzwerk (WLAN oder mobile Daten), deaktiviere VPN, Proxy oder Sicherheitssoftware oder nutze einen anderen Browser.",
     "eta": {
         "minutes": "noch etwa {{ value }} Min.",
         "under_minute": "noch weniger als eine Minute"

@@ -26,6 +26,7 @@
     "keep_awake_auto_save_warning": "Le téléchargement par lots est en cours. Gardez cet appareil éveillé ; chaque fichier complété sera automatiquement enregistré dans votre dossier sélectionné.",
     "save_started": "Enregistrement démarré",
     "network_stalled_waiting": "Le réseau est temporairement lent. Le téléchargement attend toujours les données et reprendra automatiquement.",
+    "connection_suspect": "Le serveur de téléchargement envoie des données, mais ton navigateur ne reçoit rien. Essaie de changer de réseau (Wi-Fi ou données mobiles), de désactiver le VPN, le proxy ou le logiciel de sécurité, ou d'utiliser un autre navigateur.",
     "eta": {
         "minutes": "environ {{ value }} min restantes",
         "under_minute": "moins d'une minute restante"

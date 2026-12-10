@@ -26,6 +26,7 @@ import {
     lowerYoutubeQuality,
     needsIosRemuxWarning,
     needsMobileLargeDownloadWarning,
+    shouldQueueTunnel,
     youtubeStorageWarning,
 } from "$lib/api/mobile-large-download";
 import OPFSProbeWorker from "$lib/storage/opfs-probe?worker";
@@ -1334,8 +1335,8 @@ const runSavingHandler = async ({
         // Server processing can wait for HLS probing or a full-file fallback.
         // Keep it in the queue so progress, cancellation and errors remain
         // visible instead of opening an unobservable blank browser tab.
-        if (selectedRequest.localProcessing === "forced"
-                || ["merge", "remux", "mute", "audio", "gif"].includes(response.type || "")) {
+        if (shouldQueueTunnel(selectedRequest.localProcessing, response.type,
+                device.is.mobile, selectedRequest.downloadMode)) {
             downloadButtonState.set("done");
 
             createSavePipeline(

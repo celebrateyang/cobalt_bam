@@ -60,3 +60,12 @@ test('offers one YouTube quality step down for the iOS merge warning', () => {
     assert.equal(lower('youtube', url, '480'), null);
     assert.equal(lower('bilibili', 'https://www.bilibili.com/video/BV1', 'max'), null);
 });
+
+test('queues phone audio tunnels so they are saved as files instead of opened in a tab', () => {
+    const queue = exports.shouldQueueTunnel;
+    assert.equal(queue(undefined, 'proxy', true, 'audio'), true);
+    assert.equal(queue(undefined, 'proxy', false, 'audio'), false);
+    assert.equal(queue(undefined, 'proxy', true, 'auto'), false);
+    assert.equal(queue('forced', 'proxy', false, 'auto'), true);
+    assert.equal(queue(undefined, 'merge', false, 'auto'), true);
+});

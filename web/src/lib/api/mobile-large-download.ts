@@ -82,3 +82,17 @@ export const lowerYoutubeQuality = (
     if (quality === "720") return "480";
     return null;
 };
+
+const QUEUED_TUNNEL_TYPES = new Set(["merge", "remux", "mute", "audio", "gif"]);
+
+// Opening a tunnel URL on a phone often plays the file in a browser tab
+// instead of saving it, so phone audio is fetched by the queue and saved
+// as a file like browser-processed video.
+export const shouldQueueTunnel = (
+    localProcessing: string | undefined,
+    responseType: string | undefined,
+    isMobile: boolean,
+    downloadMode: string | undefined,
+) => localProcessing === "forced"
+    || QUEUED_TUNNEL_TYPES.has(responseType || "")
+    || (isMobile && downloadMode === "audio");

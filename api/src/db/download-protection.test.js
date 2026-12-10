@@ -54,6 +54,8 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
     await query(`INSERT INTO users (clerk_user_id, created_at, updated_at) VALUES ('legacy', 1, 1)`);
     await api.initUserDatabase();
     const rollout = Number((await query('SELECT started_at FROM download_protection_rollout')).rows[0].started_at);
+    // Prod never runs initUserDatabase on deploy: signup must add its own columns.
+    await query('ALTER TABLE users DROP COLUMN signup_experiment, DROP COLUMN signup_points');
     const signup = (id, createdAt = rollout + 1, email = `${id}@example.com`) => api.upsertUserFromClerk({
         clerkUserId: id, primaryEmail: email, clerkCreatedAt: createdAt,
     });

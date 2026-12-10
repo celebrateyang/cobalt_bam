@@ -682,6 +682,30 @@ export const initUserDatabase = async () => {
     console.log("✅ User database initialized");
 };
 
+// initUserDatabase only runs from the manual init-users script, not on API
+// start, so the signup INSERT ensures its experiment columns itself, once per
+// process. The catalog check avoids taking an ALTER TABLE lock when they exist.
+let signupColumnsReady = null;
+const ensureSignupExperimentColumns = () => {
+    signupColumnsReady ??= (async () => {
+        const existing = await query(
+            `SELECT count(*)::int AS n FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = 'users'
+               AND column_name IN ('signup_experiment', 'signup_points');`,
+        );
+        if (Number(existing.rows[0]?.n) === 2) return;
+        await query(
+            `ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS signup_experiment TEXT,
+                ADD COLUMN IF NOT EXISTS signup_points INTEGER;`,
+        );
+    })().catch((error) => {
+        signupColumnsReady = null;
+        throw error;
+    });
+    return signupColumnsReady;
+};
+
 export const upsertUserFromClerk = async ({
     clerkUserId,
     primaryEmail,
@@ -689,6 +713,7 @@ export const upsertUserFromClerk = async ({
     avatarUrl,
     clerkCreatedAt = null,
 }) => {
+    await ensureSignupExperimentColumns();
     const client = await getClient();
     const now = Date.now();
     const referralCode = generateReferralCode();

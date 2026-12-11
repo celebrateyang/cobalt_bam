@@ -257,6 +257,8 @@ test("browser outcomes only update an exact attempt owned by the signed-in user"
     });
     assert.equal(await api.recordBrowserDownloadOutcome({ requestId: "attempt", clerkUserId: "owner", outcome: { state: "failed" } }), true);
     assert.match(calls[0][0], /request_id = \$1 AND clerk_user_id = \$2/);
+    // Direct links downloaded by the web queue (Bilibili) also keep their outcome.
+    assert.match(calls[0][0], /body_status IN \('local-processing', 'redirect'\)/);
     assert.equal(calls[0][1][0], "attempt"); assert.equal(calls[0][1][1], "owner");
     assert.deepEqual(JSON.parse(calls[0][1][2]), { state: "failed" });
     await api.completeDownloadAttempt({ requestId: "attempt", status: "success" });

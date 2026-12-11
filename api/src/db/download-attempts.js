@@ -188,12 +188,14 @@ export const recordBrowserDownloadOutcome = async ({ requestId, clerkUserId, out
     if (!isPostgresEnabled()) return false;
     // Match the exact extraction attempt and its authenticated owner. Queue IDs
     // are reused on retry and cannot safely identify a browser outcome.
+    // Redirects are included: the web queue also downloads direct links (for
+    // example Bilibili) and its outcome is the only record of a failed save.
     const result = await query(`
         UPDATE download_attempts
         SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('browserOutcome', $3::jsonb),
             updated_at = $4
         WHERE request_id = $1 AND clerk_user_id = $2
-          AND (body_status = 'local-processing' OR metadata->>'isBrowserQueued' = 'true')
+          AND (body_status IN ('local-processing', 'redirect') OR metadata->>'isBrowserQueued' = 'true')
         RETURNING id;
     `, [requestId, clerkUserId, JSON.stringify(outcome), Date.now()]);
     return result.rowCount > 0;
@@ -220,7 +222,7 @@ export const recordBrowserLifecycle = async ({ requestId, clerkUserId, entry }) 
             )),
             updated_at = $4
         WHERE request_id = $1 AND clerk_user_id = $2
-          AND (body_status = 'local-processing' OR metadata->>'isBrowserQueued' = 'true')
+          AND (body_status IN ('local-processing', 'redirect') OR metadata->>'isBrowserQueued' = 'true')
         RETURNING id;
     `, [requestId, clerkUserId, JSON.stringify(entry), Date.now(), MAX_BROWSER_LIFECYCLE_ENTRIES]);
     return result.rowCount > 0;

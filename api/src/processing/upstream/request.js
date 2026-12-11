@@ -498,7 +498,7 @@ export const requestUpstream = async ({
                             upstreamUrl: node.url,
                         };
                         console.warn(
-                            `[UPSTREAM FAILOVER] service=${service} upstream=${node.origin} region=${node.region} reason=structured_http_error http=${response.status} status=${logResultStatus(body)} elapsed_ms=${elapsedMs}`,
+                            `[UPSTREAM FAILOVER] service=${service} upstream=${node.origin} region=${node.region} reason=structured_http_error http=${response.status} status=${logResultStatus(body)} error_code=${body?.error?.code ?? "none"} elapsed_ms=${elapsedMs}`,
                         );
                         continue;
                     }

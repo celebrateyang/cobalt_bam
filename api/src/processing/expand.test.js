@@ -2,6 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { expandURL } from "./expand.js";
+import { getBilibiliVisitorCookie } from "./services/bilibili-visitor.js";
+
+// Prime the Bilibili visitor cookie so the per-test fetch mocks below only
+// see the API requests they assert on.
+{
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({ code: 0, data: { b_3: "test" } }));
+    try {
+        await getBilibiliVisitorCookie();
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
 
 const bilibiliViewResponse = {
     code: 0,

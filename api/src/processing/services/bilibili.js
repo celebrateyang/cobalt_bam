@@ -1,6 +1,7 @@
 import { genericUserAgent, env } from "../../config.js";
 import { resolveRedirectingURL } from "../url.js";
 import { requestUpstream } from "../upstream/request.js";
+import { fetchBilibiliApi } from "./bilibili-visitor.js";
 import {
     pickBilibiliRoutePlan,
     reportBilibiliRouteRequestEvent,
@@ -255,11 +256,7 @@ const fetchComVideoMeta = async (id) => {
     const url = new URL("https://api.bilibili.com/x/web-interface/view");
     setComVideoId(url, id);
 
-    const payload = await fetch(url, {
-        headers: BILIBILI_COM_HEADERS,
-    })
-        .then((response) => response.json())
-        .catch(() => null);
+    const payload = await fetchBilibiliApi(url);
 
     if (payload?.code !== 0 || !payload?.data) {
         return null;
@@ -276,14 +273,9 @@ const fetchComPlayInfo = async ({ id, cid }) => {
     url.searchParams.set("qn", "64");
     url.searchParams.set("fourk", "1");
 
-    const payload = await fetch(url, {
-        headers: {
-            ...BILIBILI_COM_HEADERS,
-            referer: `https://www.bilibili.com/video/${id}/`,
-        },
-    })
-        .then((response) => response.json())
-        .catch(() => null);
+    const payload = await fetchBilibiliApi(url, {
+        referer: `https://www.bilibili.com/video/${id}/`,
+    });
 
     if (payload?.code !== 0 || !payload?.data) {
         return null;
@@ -301,14 +293,9 @@ const fetchComProgressivePlayInfo = async ({ id, cid }) => {
     url.searchParams.set("high_quality", "1");
     url.searchParams.set("qn", "64");
 
-    const payload = await fetch(url, {
-        headers: {
-            ...BILIBILI_COM_HEADERS,
-            referer: `https://www.bilibili.com/video/${id}/`,
-        },
-    })
-        .then((response) => response.json())
-        .catch(() => null);
+    const payload = await fetchBilibiliApi(url, {
+        referer: `https://www.bilibili.com/video/${id}/`,
+    });
 
     if (payload?.code !== 0 || !payload?.data) {
         return null;

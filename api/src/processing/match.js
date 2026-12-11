@@ -41,6 +41,10 @@ import deeplearningai from "./services/deeplearningai.js";
 import suno from "./services/suno.js";
 import aparat from "./services/aparat.js";
 import { requestAparatUpstream } from "./aparat-upstream.js";
+import {
+    isBilibiliDirectRedirect,
+    shouldTryBilibiliUpstreamFallback,
+} from "./bilibili-upstream-fallback.js";
 import magnific from "./services/magnific.js";
 import xinpianchang from "./services/xinpianchang.js";
 import snapchat from "./services/snapchat.js";
@@ -400,6 +404,25 @@ export default async function({ host, patternMatch, params, authType }) {
                     preferProgressiveMp4: !isAudioOnly && !isAudioMuted,
                     forceProgressiveMp4: params.bilibiliDirectBridge === true,
                 });
+
+                // Only after local extraction fails (for example when
+                // Bilibili's risk control blocks this server): ask an upstream
+                // once and accept only a CDN redirect, never its tunnel.
+                if (shouldTryBilibiliUpstreamFallback({ result: r, params, isUpstreamServer })) {
+                    const startedAt = Date.now();
+                    const upstreamDirect = await requestUpstreamCobalt(params, {
+                        timeoutMs: 8000,
+                        maxAttempts: 2,
+                        returnFailureResponse: false,
+                    });
+                    const accepted = isBilibiliDirectRedirect(upstreamDirect?.body);
+                    console.log(
+                        `[bilibili] upstream fallback after local error=${r.error} accepted=${accepted} upstream_status=${upstreamDirect?.body?.status ?? "none"} elapsed_ms=${Date.now() - startedAt}`,
+                    );
+                    if (accepted) {
+                        return upstreamDirect;
+                    }
+                }
                 break;
 
             case "bilibili_cdn":

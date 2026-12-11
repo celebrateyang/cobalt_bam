@@ -10,16 +10,11 @@ import { buildPodcastExpandResult } from "./podcast.js";
 import { sliceCollectionFromItemKey } from "./collection-window.js";
 import { normalizeTikTokShortLinkAlias } from "./tiktok-short-link.js";
 import { expandAparat } from "./services/aparat.js";
+import { fetchBilibiliApi } from "./services/bilibili-visitor.js";
 import { requestAparatUpstream } from "./aparat-upstream.js";
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_YTDLP_TIMEOUT_MS = 35000;
-
-const BILIBILI_HEADERS = Object.freeze({
-    "user-agent": genericUserAgent,
-    referer: "https://www.bilibili.com/",
-    accept: "application/json, text/plain, */*",
-});
 
 const BILIBILI_UGC_SEASON_PAGE_EXPAND_LIMIT = 30;
 const BILIBILI_UGC_SEASON_EXPAND_LIMIT = 100;
@@ -816,12 +811,7 @@ const bilibiliView = async ({ id }) => {
         viewUrl.searchParams.set("bvid", id);
     }
 
-    return fetch(viewUrl, {
-        headers: BILIBILI_HEADERS,
-        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
-    })
-        .then((r) => r.json())
-        .catch(() => null);
+    return fetchBilibiliApi(viewUrl, { timeoutMs: DEFAULT_TIMEOUT_MS });
 };
 
 const getBilibiliPlaybackAvailability = async ({ bvid, cid, duration }) => {
@@ -834,9 +824,7 @@ const getBilibiliPlaybackAvailability = async ({ bvid, cid, duration }) => {
     playUrl.searchParams.set("qn", "64");
     playUrl.searchParams.set("fourk", "1");
 
-    const payload = await fetch(playUrl, { headers: BILIBILI_HEADERS })
-        .then((response) => response.json())
-        .catch(() => null);
+    const payload = await fetchBilibiliApi(playUrl);
     const playInfo = payload?.code === 0 ? payload?.data : null;
     if (!playInfo) return;
 
@@ -1133,14 +1121,9 @@ const bilibiliUgcSeasonFromSpace = async ({ mid, seasonId }) => {
         url.searchParams.set("page_num", String(pageNum));
         url.searchParams.set("page_size", String(pageSize));
 
-        const json = await fetch(url, {
-            headers: {
-                ...BILIBILI_HEADERS,
-                referer: `https://space.bilibili.com/${mid}`,
-            },
-        })
-            .then((r) => r.json())
-            .catch(() => null);
+        const json = await fetchBilibiliApi(url, {
+            referer: `https://space.bilibili.com/${mid}`,
+        });
 
         if (!json?.data || json?.code !== 0) break;
 
@@ -1180,14 +1163,9 @@ const bilibiliUgcSeasonFromSpace = async ({ mid, seasonId }) => {
     metaUrl.searchParams.set("page_num", "1");
     metaUrl.searchParams.set("page_size", "1");
 
-    const metaJson = await fetch(metaUrl, {
-        headers: {
-            ...BILIBILI_HEADERS,
-            referer: `https://space.bilibili.com/${mid}`,
-        },
-    })
-        .then((r) => r.json())
-        .catch(() => null);
+    const metaJson = await fetchBilibiliApi(metaUrl, {
+        referer: `https://space.bilibili.com/${mid}`,
+    });
 
     const title = metaJson?.data?.meta?.name || metaJson?.data?.meta?.title;
 
@@ -1220,15 +1198,10 @@ const bilibiliMediaList = async ({ mediaId }) => {
         listUrl.searchParams.set("pn", String(pageNum));
         listUrl.searchParams.set("ps", String(pageSize));
 
-        const json = await fetch(listUrl, {
-            headers: {
-                ...BILIBILI_HEADERS,
-                referer: `https://www.bilibili.com/list/ml${mediaId}`,
-            },
-            signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
-        })
-            .then((response) => response.json())
-            .catch(() => null);
+        const json = await fetchBilibiliApi(listUrl, {
+            referer: `https://www.bilibili.com/list/ml${mediaId}`,
+            timeoutMs: DEFAULT_TIMEOUT_MS,
+        });
 
         if (json?.code !== 0 || !json?.data) break;
 

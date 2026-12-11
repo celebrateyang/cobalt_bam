@@ -390,27 +390,10 @@ export default async function({ host, patternMatch, params, authType }) {
                 break;
 
             case "bilibili":
-                if (params.bilibiliDirectBridge === true && !isUpstreamServer) {
-                    const upstreamDirect = await requestUpstreamCobalt(params, {
-                        // api4 is an optional regional accelerator. A short,
-                        // single attempt keeps GKE local extraction as the
-                        // reliable fallback when the Shanghai node is offline.
-                        timeoutMs: 5000,
-                        bodyTimeoutMs: 1500,
-                        maxAttempts: 1,
-                        returnFailureResponse: false,
-                    });
-                    const upstreamBody = upstreamDirect?.body;
-                    if (
-                        upstreamBody?.status === "redirect" &&
-                        upstreamBody?.service === "bilibili" &&
-                        typeof upstreamBody.directUrl === "string" &&
-                        upstreamBody.directUrl.length > 0
-                    ) {
-                        return upstreamDirect;
-                    }
-                }
-
+                // Extract on this server. Bilibili's API answers the domestic
+                // upstream with HTTP 412 (risk control), so trying it first only
+                // added about 1.2 s; candidate URLs already prefer domestic CDN
+                // hosts, so users in China still download from mainland nodes.
                 r = await bilibili({
                     ...patternMatch,
                     filenameTitle: params.batch ? params.filenameTitle : undefined,

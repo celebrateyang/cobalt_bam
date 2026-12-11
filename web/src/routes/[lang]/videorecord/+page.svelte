@@ -2167,6 +2167,56 @@
         });
     };
 
+    type RecordScreenMode = "phone" | "desktop";
+    const recordModePresets: {
+        screen: RecordScreenMode;
+        ratio: string;
+        labelKey: string;
+    }[] = [
+        { screen: "phone", ratio: "9:16", labelKey: "videorecord.controls.mode_phone" },
+        { screen: "desktop", ratio: "16:9", labelKey: "videorecord.controls.mode_desktop" },
+    ];
+    let showRecordModeMenu = false;
+    let recordModeMenuEl: HTMLDivElement;
+
+    const isRecordModeActive = (
+        ratio: string,
+        fill: boolean,
+        currentRatio: string,
+        currentFill: boolean,
+        cameraOn: boolean,
+    ) => cameraOn && currentRatio === ratio && currentFill === fill;
+
+    const waitFrames = (n: number) =>
+        new Promise<void>((resolve) => {
+            const step = (left: number) => {
+                if (left <= 0) return resolve();
+                requestAnimationFrame(() => step(left - 1));
+            };
+            step(n);
+        });
+
+    const startRecordWithMode = async (ratio: string, fill: boolean) => {
+        showRecordModeMenu = false;
+        if (isRecording || isRecordingStarting || isRecordingStopping) return;
+        const ratioChanged = ratio !== aspectRatio;
+        showCameraInRecord = true;
+        cameraFillFrame = fill;
+        cameraFillFrameHydrated = true;
+        if (ratioChanged) {
+            setAspectRatio(ratio);
+            // let resize + slide re-layout settle before recording starts
+            await waitFrames(3);
+        }
+        await triggerRecordStart();
+    };
+
+    const onRecordModeOutsidePointer = (e: PointerEvent) => {
+        if (!showRecordModeMenu) return;
+        if (recordModeMenuEl?.contains(e.target as Node)) return;
+        showRecordModeMenu = false;
+    };
+
     const clamp = (v: number, min: number, max: number) =>
         Math.min(max, Math.max(min, v));
 
@@ -4496,6 +4546,7 @@
     on:pagehide={onPageHide}
     on:pointermove={onWindowPointerMove}
     on:pointerup={onWindowPointerUp}
+    on:pointerdown={onRecordModeOutsidePointer}
 />
 
 <svelte:head>
@@ -4645,21 +4696,98 @@
                 >📝</button
             >
             {#if !isRecording}
-                <button
-                    class="floating-record"
-                    on:click={triggerRecordStart}
-                    disabled={isRecordingEligibilityChecking ||
-                        isRecordingStarting ||
-                        isRecordingStopping ||
-                        recordCountdownLeft > 0}
-                    >{isRecordingEligibilityChecking || isRecordingStarting
-                        ? $t("videorecord.controls.starting")
-                        : recordCountdownLeft > 0
-                          ? $t("videorecord.controls.countdown", {
-                                value: String(recordCountdownLeft),
-                            })
-                          : $t("videorecord.controls.record")}</button
-                >
+                {@const recordBusy =
+                    isRecordingEligibilityChecking ||
+                    isRecordingStarting ||
+                    isRecordingStopping ||
+                    recordCountdownLeft > 0}
+                <div class="record-split" bind:this={recordModeMenuEl}>
+                    <button
+                        class="floating-record record-split-main"
+                        on:click={() => {
+                            showRecordModeMenu = false;
+                            void triggerRecordStart();
+                        }}
+                        disabled={recordBusy}
+                        >{isRecordingEligibilityChecking || isRecordingStarting
+                            ? $t("videorecord.controls.starting")
+                            : recordCountdownLeft > 0
+                              ? $t("videorecord.controls.countdown", {
+                                    value: String(recordCountdownLeft),
+                                })
+                              : $t("videorecord.controls.record")}</button
+                    >
+                    <button
+                        class="floating-record record-split-toggle"
+                        title={$t("videorecord.controls.record_modes")}
+                        aria-label={$t("videorecord.controls.record_modes")}
+                        aria-haspopup="menu"
+                        aria-expanded={showRecordModeMenu}
+                        disabled={recordBusy}
+                        on:click={() => (showRecordModeMenu = !showRecordModeMenu)}
+                        >▾</button
+                    >
+                    {#if showRecordModeMenu && !recordBusy}
+                        <div class="record-mode-menu" role="menu">
+                            {#each recordModePresets as preset}
+                                <div class="record-mode-group">
+                                    <div class="record-mode-group-title">
+                                        <span aria-hidden="true"
+                                            >{preset.screen === "phone"
+                                                ? "📱"
+                                                : "🖥"}</span
+                                        >
+                                        {$t(preset.labelKey)}
+                                    </div>
+                                    {#each [true, false] as fill}
+                                        <button
+                                            type="button"
+                                            role="menuitemradio"
+                                            class="record-mode-item"
+                                            class:active={isRecordModeActive(
+                                                preset.ratio,
+                                                fill,
+                                                aspectRatio,
+                                                cameraFillFrame,
+                                                showCameraInRecord,
+                                            )}
+                                            aria-checked={isRecordModeActive(
+                                                preset.ratio,
+                                                fill,
+                                                aspectRatio,
+                                                cameraFillFrame,
+                                                showCameraInRecord,
+                                            )}
+                                            on:click={() =>
+                                                void startRecordWithMode(
+                                                    preset.ratio,
+                                                    fill,
+                                                )}
+                                        >
+                                            <span
+                                                class="record-mode-thumb"
+                                                class:phone={preset.screen ===
+                                                    "phone"}
+                                                class:fill
+                                                aria-hidden="true"
+                                                ><span></span></span
+                                            >
+                                            <span class="record-mode-label"
+                                                >{fill
+                                                    ? $t(
+                                                          "videorecord.controls.camera_fill",
+                                                      )
+                                                    : $t(
+                                                          "videorecord.controls.camera_overlay",
+                                                      )}</span
+                                            >
+                                        </button>
+                                    {/each}
+                                </div>
+                            {/each}
+                        </div>
+                    {/if}
+                </div>
             {:else}
                 <button
                     class="floating-pause"
@@ -6542,6 +6670,124 @@
         font-weight: 700;
     }
 
+    .record-split {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        gap: 1px;
+    }
+
+    .record-split-main {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .record-split-toggle {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        padding: 0 9px;
+        font-size: 12px;
+    }
+
+    .record-mode-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 220px;
+        padding: 6px;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        box-shadow:
+            0 4px 16px rgba(0, 0, 0, 0.1),
+            0 12px 32px rgba(0, 0, 0, 0.08);
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .record-mode-group + .record-mode-group {
+        border-top: 1px solid #f0efee;
+        padding-top: 4px;
+    }
+
+    .record-mode-group-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px 4px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #57534e;
+    }
+
+    .record-mode-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 7px 8px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #292524;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .record-mode-item:hover {
+        background: #f5f5f4;
+    }
+
+    .record-mode-item.active {
+        border-color: #fca5a5;
+        background: #fef2f2;
+    }
+
+    .record-mode-thumb {
+        position: relative;
+        flex: 0 0 auto;
+        width: 30px;
+        height: 18px;
+        border: 1.5px solid #78716c;
+        border-radius: 3px;
+        background: #fafaf9;
+        overflow: hidden;
+    }
+
+    .record-mode-thumb.phone {
+        width: 13px;
+        height: 22px;
+        margin: 0 8px;
+    }
+
+    .record-mode-thumb > span {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #dc2626;
+    }
+
+    .record-mode-thumb.phone > span {
+        width: 5px;
+        height: 5px;
+        right: 1px;
+        bottom: 1px;
+    }
+
+    .record-mode-thumb.fill > span {
+        inset: 0;
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        background: #f87171;
+    }
+
     .floating-stop {
         height: 36px;
         border-radius: 10px;
@@ -6786,6 +7032,21 @@
             border-radius: 11px;
             padding: 0 12px;
             font-size: 14px;
+        }
+
+        .record-split-main {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .record-split-toggle {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            padding: 0 10px;
+        }
+
+        .record-mode-menu {
+            right: -8px;
         }
 
         .slides-panel {

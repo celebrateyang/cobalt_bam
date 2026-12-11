@@ -15,7 +15,12 @@
         "resume": "ทำต่อ",
         "pause": "หยุดชั่วคราว",
         "stopping": "กำลังหยุด...",
-        "stop_with_duration": "หยุด {{value}}"
+        "stop_with_duration": "หยุด {{value}}",
+        "record_modes": "โหมดการบันทึก",
+        "mode_phone": "หน้าจอมือถือ (9:16)",
+        "mode_desktop": "หน้าจอคอมพิวเตอร์ (16:9)",
+        "camera_fill": "กล้องเต็มเฟรม",
+        "camera_overlay": "กล้องหน้าต่างเล็ก"
     },
     "slides": {
         "title": "สไลด์",

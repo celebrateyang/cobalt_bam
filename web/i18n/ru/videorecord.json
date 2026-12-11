@@ -15,7 +15,12 @@
         "resume": "Продолжить",
         "pause": "Пауза",
         "stopping": "Остановка...",
-        "stop_with_duration": "Остановить {{value}}"
+        "stop_with_duration": "Остановить {{value}}",
+        "record_modes": "Режимы записи",
+        "mode_phone": "Экран телефона (9:16)",
+        "mode_desktop": "Экран компьютера (16:9)",
+        "camera_fill": "Камера на весь кадр",
+        "camera_overlay": "Камера в углу"
     },
     "slides": {
         "title": "Слайды",

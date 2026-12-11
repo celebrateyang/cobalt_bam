@@ -15,7 +15,12 @@
         "resume": "Lanjutkan",
         "pause": "Jeda",
         "stopping": "Menghentikan...",
-        "stop_with_duration": "Hentikan {{value}}"
+        "stop_with_duration": "Hentikan {{value}}",
+        "record_modes": "Mode perekaman",
+        "mode_phone": "Layar ponsel (9:16)",
+        "mode_desktop": "Layar komputer (16:9)",
+        "camera_fill": "Kamera memenuhi bingkai",
+        "camera_overlay": "Kamera di pojok"
     },
     "slides": {
         "title": "Slide",

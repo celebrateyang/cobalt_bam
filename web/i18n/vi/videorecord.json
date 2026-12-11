@@ -15,7 +15,12 @@
         "resume": "Tiếp tục",
         "pause": "Tạm dừng",
         "stopping": "Đang dừng...",
-        "stop_with_duration": "Dừng {{value}}"
+        "stop_with_duration": "Dừng {{value}}",
+        "record_modes": "Chế độ ghi",
+        "mode_phone": "Màn hình điện thoại (9:16)",
+        "mode_desktop": "Màn hình máy tính (16:9)",
+        "camera_fill": "Camera toàn khung hình",
+        "camera_overlay": "Camera ở góc"
     },
     "slides": {
         "title": "Trang trình bày",

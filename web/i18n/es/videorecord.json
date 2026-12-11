@@ -15,7 +15,12 @@
         "resume": "Reanudar",
         "pause": "Pausar",
         "stopping": "Deteniendo...",
-        "stop_with_duration": "Detener {{value}}"
+        "stop_with_duration": "Detener {{value}}",
+        "record_modes": "Modos de grabación",
+        "mode_phone": "Pantalla de móvil (9:16)",
+        "mode_desktop": "Pantalla de ordenador (16:9)",
+        "camera_fill": "Cámara a pantalla completa",
+        "camera_overlay": "Cámara en una esquina"
     },
     "slides": {
         "title": "Diapositivas",

@@ -15,7 +15,12 @@
         "resume": "Resume",
         "pause": "Pause",
         "stopping": "Stopping...",
-        "stop_with_duration": "Stop {{value}}"
+        "stop_with_duration": "Stop {{value}}",
+        "record_modes": "Recording modes",
+        "mode_phone": "Phone screen (9:16)",
+        "mode_desktop": "Desktop screen (16:9)",
+        "camera_fill": "Camera fills the frame",
+        "camera_overlay": "Camera in a corner"
     },
     "slides": {
         "title": "Slides",

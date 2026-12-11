@@ -15,7 +15,12 @@
         "resume": "Fortsetzen",
         "pause": "Pausieren",
         "stopping": "Wird gestoppt...",
-        "stop_with_duration": "Stoppen Sie {{value}}"
+        "stop_with_duration": "Stoppen Sie {{value}}",
+        "record_modes": "Aufnahmemodi",
+        "mode_phone": "Handybildschirm (9:16)",
+        "mode_desktop": "Computerbildschirm (16:9)",
+        "camera_fill": "Kamera füllt das Bild",
+        "camera_overlay": "Kamera in der Ecke"
     },
     "slides": {
         "title": "Folien",

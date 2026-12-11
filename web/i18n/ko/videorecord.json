@@ -15,7 +15,12 @@
         "resume": "재개",
         "pause": "일시정지",
         "stopping": "중지 중...",
-        "stop_with_duration": "{{value}} 중지"
+        "stop_with_duration": "{{value}} 중지",
+        "record_modes": "녹화 모드",
+        "mode_phone": "휴대폰 화면 (9:16)",
+        "mode_desktop": "컴퓨터 화면 (16:9)",
+        "camera_fill": "카메라 전체 화면",
+        "camera_overlay": "카메라 작은 창"
     },
     "slides": {
         "title": "슬라이드",

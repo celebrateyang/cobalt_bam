@@ -15,7 +15,12 @@
         "resume": "再開",
         "pause": "一時停止",
         "stopping": "停止中...",
-        "stop_with_duration": "{{value}} を停止してください"
+        "stop_with_duration": "{{value}} を停止してください",
+        "record_modes": "録画モード",
+        "mode_phone": "スマホ画面 (9:16)",
+        "mode_desktop": "PC画面 (16:9)",
+        "camera_fill": "カメラを全画面表示",
+        "camera_overlay": "カメラを小窓表示"
     },
     "slides": {
         "title": "スライド",

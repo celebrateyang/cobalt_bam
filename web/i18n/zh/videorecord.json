@@ -15,7 +15,12 @@
         "resume": "继续",
         "pause": "暂停",
         "stopping": "停止中...",
-        "stop_with_duration": "停止 {{value}}"
+        "stop_with_duration": "停止 {{value}}",
+        "record_modes": "录制模式",
+        "mode_phone": "手机屏幕 (9:16)",
+        "mode_desktop": "电脑屏幕 (16:9)",
+        "camera_fill": "摄像头充满画面",
+        "camera_overlay": "摄像头小窗"
     },
     "slides": {
         "title": "幻灯片",

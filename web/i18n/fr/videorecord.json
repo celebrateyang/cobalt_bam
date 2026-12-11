@@ -15,7 +15,12 @@
         "resume": "Reprendre",
         "pause": "Pause",
         "stopping": "Arrêt...",
-        "stop_with_duration": "Arrêter {{value}}"
+        "stop_with_duration": "Arrêter {{value}}",
+        "record_modes": "Modes d'enregistrement",
+        "mode_phone": "Écran de téléphone (9:16)",
+        "mode_desktop": "Écran d'ordinateur (16:9)",
+        "camera_fill": "Caméra en plein cadre",
+        "camera_overlay": "Caméra dans un coin"
     },
     "slides": {
         "title": "Diapositives",

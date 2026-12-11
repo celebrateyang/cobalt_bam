@@ -169,3 +169,30 @@ test("builds a direct video picker without proxy markers", () => {
     assert.equal(result.unavailableCount, 1);
     assert.equal(result.duration, 50);
 });
+
+test("article listing without fsv_item never returns a downloadable URL", () => {
+    const single = {
+        title: "Single",
+        unavailableCount: 0,
+        items: [{ kind: "mpvideo", urls: ["https://mpvideo.qpic.cn/one.mp4"], duration: 20 }],
+    };
+    const preview = buildWechatArticleResult(single, "article-id", null, { previewOnly: true });
+    assert.equal(preview.urls, undefined);
+    assert.equal(preview.directClientDownload, undefined);
+    assert.equal(preview.picker.length, 1);
+    assert.equal(preview.picker[0].url, undefined);
+    assert.equal(preview.picker[0].urlCandidates, undefined);
+    assert.equal(preview.picker[0].filename, "Single_01.mp4");
+
+    const multi = buildWechatArticleResult({
+        ...single,
+        items: [...single.items, { kind: "mpvideo", urls: ["https://mpvideo.qpic.cn/two.mp4"] }],
+    }, "article-id", null, { previewOnly: true });
+    assert.equal(multi.picker.length, 2);
+    assert.ok(multi.picker.every((item) => item.url === undefined));
+
+    const selected = buildWechatArticleResult(single, "article-id", 0);
+    assert.equal(selected.directClientDownload, true);
+    assert.equal(selected.urls, "https://mpvideo.qpic.cn/one.mp4");
+    assert.equal(selected.filename, "Single_01.mp4");
+});

@@ -71,7 +71,9 @@ export default async function({ shortUri, articleId, mpVideoId, url }) {
                     `[wechat_channels] article partial success resolved=${article.items.length} unavailable=${article.unavailableCount}`
                 );
             }
-            return buildWechatArticleResult(article, articleId || mpVideoId, selectedItemIndex);
+            return buildWechatArticleResult(article, articleId || mpVideoId, selectedItemIndex, {
+                previewOnly: !!articleId && selectedItemIndex === null,
+            });
         }
 
         const yuanbaoCookie = await readYuanbaoCookieFile();

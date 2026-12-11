@@ -404,7 +404,15 @@ const itemLabel = (item) => ({
     finder: "WeChat Channels",
 }[item.kind] || "Video");
 
-export const buildWechatArticleResult = (article, articleId, selectedItemIndex = null) => {
+// previewOnly: the request is a free article listing (no fsv_item). It must
+// never return a downloadable URL, because core/api.js skips the points charge
+// for it; the client downloads each video with a charged ?fsv_item=N request.
+export const buildWechatArticleResult = (
+    article,
+    articleId,
+    selectedItemIndex = null,
+    { previewOnly = false } = {},
+) => {
     if (!article.items.length) return { error: "fetch.empty" };
     const totalDuration = article.items.reduce(
         (sum, item) => sum + (Number(item.duration) || 0),
@@ -412,7 +420,7 @@ export const buildWechatArticleResult = (article, articleId, selectedItemIndex =
     );
     const title = safeFilenameStem(article.title || `wechat_article_${articleId}`);
 
-    if (article.items.length === 1) {
+    if (article.items.length === 1 && !previewOnly) {
         const item = article.items[0];
         const itemSuffix = Number.isInteger(selectedItemIndex)
             ? `_${String(selectedItemIndex + 1).padStart(2, "0")}`
@@ -441,8 +449,10 @@ export const buildWechatArticleResult = (article, articleId, selectedItemIndex =
             const filename = `${title}_${String(index + 1).padStart(2, "0")}.mp4`;
             return {
                 type: "video",
-                url: item.urls[0],
-                urlCandidates: item.urls.slice(1),
+                ...(previewOnly ? {} : {
+                    url: item.urls[0],
+                    urlCandidates: item.urls.slice(1),
+                }),
                 filename,
                 duration: Number(item.duration) || undefined,
                 thumb: item.cover || undefined,

@@ -264,7 +264,7 @@ test("browser outcomes only update an exact attempt owned by the signed-in user"
 });
 
 const queueFixture = ({ retained = [] } = {}) => {
-    const releases = [], finalizes = [], reports = [], automaticSaves = [], removedFiles = [];
+    const releases = [], finalizes = [], reports = [], automaticSaves = [], removedFiles = [], resumeClears = [];
     const store = { value: {} };
     const { exports: api } = load("../src/lib/state/task-manager/queue.ts", {
         "svelte/store": {
@@ -281,7 +281,7 @@ const queueFixture = ({ retained = [] } = {}) => {
         "$lib/storage/opfs": { clearFileStorage() {}, removeFromFileStorage(name) { removedFiles.push(name); } },
         "$lib/state/task-manager/current-tasks": { clearCurrentTasks() {}, removeWorkerFromQueue() {} },
         "$lib/state/task-manager/fetch-resume": {
-            clearFetchResumeStateForTask() {},
+            clearFetchResumeStateForTask: (...args) => { resumeClears.push(args); },
             isRetainedFetchFile: (_, name) => retained.includes(name),
         },
         "$lib/task-manager/download-wake-lock": { ensureDownloadWakeLock() {} },
@@ -301,8 +301,25 @@ const queueFixture = ({ retained = [] } = {}) => {
     }, { setTimeout, clearTimeout, Map, DOMException });
     api.addItem({ id: "task", state: "running", pipeline: [], pipelineResults: {},
         downloadRequestId: "exact-attempt", points: { holdId: "hold", required: 14, status: "held" } });
-    return { api, store, releases, finalizes, reports, automaticSaves, removedFiles };
+    return { api, store, releases, finalizes, reports, automaticSaves, removedFiles, resumeClears };
 };
+
+test("completing a task keeps its final file when clearing retained fetch outputs", async () => {
+    const f = queueFixture();
+    f.api.itemDone("task", { name: "output" });
+    assert.deepEqual(f.resumeClears, [["task", "output"]]);
+
+    const removed = [];
+    const { exports: resume } = load("../src/lib/state/task-manager/fetch-resume.ts", {
+        "$lib/storage/opfs": { removeFromFileStorage(name) { removed.push(name); } },
+    }, { Map });
+    // A single-step download: the fetch output is the task's final file.
+    resume.setFetchResumeState("task", 0, { fileName: "output", receivedBytes: 10, expectedSize: 10 });
+    resume.setFetchResumeState("task", 1, { fileName: "audio-track", receivedBytes: 5, expectedSize: 5 });
+    resume.clearFetchResumeStateForTask("task", "output");
+    assert.deepEqual(removed, ["audio-track"]);
+    assert.equal(resume.isRetainedFetchFile("task", "output"), false);
+});
 
 test("single completed download automatically saves once without a second points request", async () => {
     const f = queueFixture();

@@ -50,12 +50,14 @@ export const isRetainedFetchFile = (taskId: UUID, fileName: string) => {
     return false;
 };
 
-export const clearFetchResumeStateForTask = (taskId: UUID) => {
+// `keepFileName` is the task's final file: a single-step download hands its
+// fetch output straight to the queue, so deleting it would break saving.
+export const clearFetchResumeStateForTask = (taskId: UUID, keepFileName?: string) => {
     const prefix = `${taskId}:`;
     for (const [key, state] of resumeState.entries()) {
         if (!key.startsWith(prefix)) continue;
         resumeState.delete(key);
-        if (state.fileName) {
+        if (state.fileName && state.fileName !== keepFileName) {
             void removeFromFileStorage(state.fileName);
         }
     }

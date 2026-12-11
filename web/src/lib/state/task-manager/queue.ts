@@ -410,7 +410,7 @@ export function itemDone(id: UUID, file: File) {
     });
 
     schedule();
-    clearFetchResumeStateForTask(id);
+    clearFetchResumeStateForTask(id, file.name);
     void reportDownloadOutcome(get(queue)[id]?.downloadRequestId, "processed", undefined,
         withResumedBytes(get(queue)[id]?.processingDiagnostic, get(queue)[id]?.resumedBytes));
     void finalizeQueueHold(id);

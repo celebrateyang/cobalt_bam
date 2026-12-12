@@ -43,7 +43,12 @@
         "font_size": "Ukuran font"
     },
     "camera": {
-        "drag_overlay": "Seret hamparan kamera"
+        "drag_overlay": "Seret hamparan kamera",
+        "adjust": "Atur bingkai kamera",
+        "zoom_title": "Bingkai kamera",
+        "zoom_wider": "Lebih luas",
+        "zoom_closer": "Lebih dekat",
+        "zoom_reset": "Atur ulang"
     },
     "shortcuts": {
         "whiteboard_title": "Papan Tulis",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "Perekaman sedang berlangsung. Meninggalkan halaman ini dapat mengganggu perekaman dan kehilangan data ekspor.",
+        "camera_unavailable": "Kamera tidak tersedia. Periksa izin kamera.",
         "pagehide_autostop": "Halaman dipindahkan ke latar belakang. Perekaman telah dihentikan secara otomatis untuk melindungi integritas file.",
         "whiteboard_temporarily_unavailable": "Bingkai papan tulis untuk sementara tidak tersedia. Menunggu pemulihan...",
         "whiteboard_load_failed": "Papan tulis gagal dimuat. Silakan segarkan dan coba lagi.",

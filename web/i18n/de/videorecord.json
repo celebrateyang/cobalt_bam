@@ -43,7 +43,12 @@
         "font_size": "Schriftgröße"
     },
     "camera": {
-        "drag_overlay": "Kamera-Overlay ziehen"
+        "drag_overlay": "Kamera-Overlay ziehen",
+        "adjust": "Kamerabild anpassen",
+        "zoom_title": "Kamerabild",
+        "zoom_wider": "Weiter",
+        "zoom_closer": "Näher",
+        "zoom_reset": "Zurücksetzen"
     },
     "shortcuts": {
         "whiteboard_title": "Whiteboard",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "Die Aufnahme läuft. Das Verlassen dieser Seite kann zu einer Unterbrechung der Aufzeichnung und zum Verlust von Exportdaten führen.",
+        "camera_unavailable": "Kamera nicht verfügbar. Bitte die Kameraberechtigung prüfen.",
         "pagehide_autostop": "Seite in den Hintergrund verschoben. Die Aufnahme wurde zum Schutz der Dateiintegrität automatisch gestoppt.",
         "whiteboard_temporarily_unavailable": "Der Whiteboard-Rahmen ist vorübergehend nicht verfügbar. Warten auf Genesung...",
         "whiteboard_load_failed": "Whiteboard konnte nicht geladen werden. Bitte aktualisieren Sie und versuchen Sie es erneut.",

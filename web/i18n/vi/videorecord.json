@@ -43,7 +43,12 @@
         "font_size": "Cỡ chữ"
     },
     "camera": {
-        "drag_overlay": "Kéo lớp phủ camera"
+        "drag_overlay": "Kéo lớp phủ camera",
+        "adjust": "Điều chỉnh khung hình camera",
+        "zoom_title": "Khung hình camera",
+        "zoom_wider": "Rộng hơn",
+        "zoom_closer": "Gần hơn",
+        "zoom_reset": "Đặt lại"
     },
     "shortcuts": {
         "whiteboard_title": "Bảng trắng",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "Quá trình ghi đang được tiến hành. Việc rời khỏi trang này có thể làm gián đoạn quá trình ghi và mất dữ liệu xuất.",
+        "camera_unavailable": "Không thể mở camera. Hãy kiểm tra quyền truy cập camera.",
         "pagehide_autostop": "Trang đã chuyển sang nền. Quá trình ghi đã được tự động dừng để bảo vệ tính toàn vẹn của tệp.",
         "whiteboard_temporarily_unavailable": "Khung bảng trắng tạm thời không có sẵn. Đang chờ phục hồi...",
         "whiteboard_load_failed": "Bảng trắng không tải được. Vui lòng làm mới và thử lại.",

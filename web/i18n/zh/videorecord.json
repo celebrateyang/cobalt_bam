@@ -43,7 +43,12 @@
         "font_size": "字号"
     },
     "camera": {
-        "drag_overlay": "拖动摄像头画面"
+        "drag_overlay": "拖动摄像头画面",
+        "adjust": "调整摄像头画面",
+        "zoom_title": "画面大小",
+        "zoom_wider": "拍远",
+        "zoom_closer": "拍近",
+        "zoom_reset": "重置"
     },
     "shortcuts": {
         "whiteboard_title": "白板",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "录制进行中，离开页面会中断并可能丢失导出。",
+        "camera_unavailable": "无法打开摄像头，请检查摄像头权限。",
         "pagehide_autostop": "页面进入后台，已自动停止录制以保护文件完整性。",
         "whiteboard_temporarily_unavailable": "白板画面暂不可用，正在等待恢复...",
         "whiteboard_load_failed": "白板加载失败，请刷新页面重试。",

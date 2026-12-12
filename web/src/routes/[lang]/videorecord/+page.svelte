@@ -320,7 +320,8 @@
     let cameraFillFrame = false;
     let cameraFillFrameHydrated = false;
     let cameraFillZoom = 1;
-    const cameraFillZoomMin = 1;
+    // < 1 shows more of the camera (blurred fill around it), > 1 crops in
+    const cameraFillZoomMin = 0.5;
     const cameraFillZoomMax = 2;
     const cameraFillZoomStep = 0.1;
     type CameraCaptureProfile = "desktop" | "phone";
@@ -331,7 +332,11 @@
     let cameraStream: MediaStream | null = null;
     let cameraVideoEl: HTMLVideoElement | null = null;
     let cameraRenderRaf = 0;
-    let cameraPreviewEl: HTMLVideoElement | null = null;
+    let cameraPreviewCanvasEl: HTMLCanvasElement | null = null;
+    let cameraPreviewRaf = 0;
+    let showCameraAdjust = false;
+    let cameraAdjustEl: HTMLDivElement;
+    let cameraBackdropCanvas: HTMLCanvasElement | null = null;
     let cameraOverlayStyle = "display:none;";
     let showCameraPreview = false;
     let bridgeCompositeCanvas: HTMLCanvasElement | null = null;
@@ -441,8 +446,12 @@
             ? "phone"
             : "desktop";
 
-    const shouldEnablePortraitFillZoom = () =>
-        cameraFillFrame && isPortraitFillAspectRatio(aspectRatio);
+    const shouldEnablePortraitFillZoom = () => cameraFillFrame;
+
+    const isTouchDevice = () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(pointer: coarse)").matches &&
+        (navigator.maxTouchPoints ?? 0) > 0;
 
     const sanitizeCameraFillZoom = (value: number) => {
         const rounded = Math.round(value / cameraFillZoomStep) * cameraFillZoomStep;
@@ -457,6 +466,20 @@
     const buildCameraVideoConstraints = (
         profile: CameraCaptureProfile,
     ): MediaTrackConstraints => {
+        if (profile === "phone" && !isTouchDevice()) {
+            // Desktop webcams ignore a 9:16 request and return 16:9, so a
+            // portrait cover crop keeps only ~32% of the width. Prefer a
+            // native (uncropped) 4:3 mode, which is taller where the sensor
+            // offers it; resizeMode "none" stops the browser from cropping
+            // a 16:9 sensor down to 4:3 and losing width.
+            return {
+                facingMode: "user",
+                aspectRatio: { ideal: 4 / 3 },
+                width: { ideal: 1280 },
+                height: { ideal: 960 },
+                resizeMode: "none",
+            } as MediaTrackConstraints;
+        }
         if (profile === "phone") {
             return {
                 facingMode: "user",
@@ -496,29 +519,31 @@
         if (canApplyZoom) {
             const capMin = Number(zoomCapability.min);
             const capMax = Number(zoomCapability.max);
-            const min = Number.isFinite(capMin)
-                ? Math.max(cameraFillZoomMin, capMin)
-                : cameraFillZoomMin;
-            const max = Number.isFinite(capMax)
-                ? Math.min(cameraFillZoomMax, capMax)
-                : cameraFillZoomMax;
-            const target =
-                min <= max
-                    ? Math.min(max, Math.max(min, requestedZoom))
-                    : requestedZoom;
+            const min = Number.isFinite(capMin) ? capMin : 1;
+            const max = Number.isFinite(capMax) ? capMax : 1;
+            const hardwareCovers =
+                requestedZoom !== 1 &&
+                requestedZoom >= min - 0.001 &&
+                requestedZoom <= max + 0.001;
+            // Either the camera zooms to exactly what was asked, or it goes
+            // back to its neutral zoom and the crop/blur is done digitally.
+            const target = hardwareCovers
+                ? requestedZoom
+                : Math.min(max, Math.max(min, 1));
 
             try {
                 await track.applyConstraints({
                     advanced: [{ zoom: target } as any],
                 });
-                cameraZoomMode =
-                    wantsPortraitFillZoom && target > 1 ? "hardware" : "none";
-                return;
+                if (hardwareCovers) {
+                    cameraZoomMode = "hardware";
+                    return;
+                }
             } catch {}
         }
 
         cameraZoomMode =
-            wantsPortraitFillZoom && requestedZoom > 1 ? "digital" : "none";
+            wantsPortraitFillZoom && requestedZoom !== 1 ? "digital" : "none";
     };
 
     const ensureCameraStream = async () => {
@@ -981,6 +1006,13 @@
         sy: number;
         sw: number;
         sh: number;
+        // where the crop lands inside the target box (fractions 0..1);
+        // smaller than the box when zoomed out past the camera's edges
+        ox: number;
+        oy: number;
+        ow: number;
+        oh: number;
+        backdrop: boolean;
     };
 
     const resolveCameraCoverCrop = (
@@ -1007,11 +1039,17 @@
             sh = srcW / dstRatio;
         }
 
-        const safeZoom = Math.max(1, zoom);
-        if (safeZoom > 1) {
-            sw = Math.max(1, sw / safeZoom);
-            sh = Math.max(1, sh / safeZoom);
-        }
+        const safeZoom =
+            Number.isFinite(zoom) && zoom > 0 ? Math.max(0.25, zoom) : 1;
+        // Window of the source that maps onto the whole target box.
+        const winW = sw / safeZoom;
+        const winH = sh / safeZoom;
+        // Zooming out can ask for more than the camera has: show what
+        // exists and leave the rest of the box for the blurred backdrop.
+        sw = Math.max(1, Math.min(srcW, winW));
+        sh = Math.max(1, Math.min(srcH, winH));
+        const ow = Math.min(1, sw / winW);
+        const oh = Math.min(1, sh / winH);
 
         const maxSx = Math.max(0, srcW - sw);
         const maxSy = Math.max(0, srcH - sh);
@@ -1026,6 +1064,11 @@
             sy: Math.max(0, Math.min(maxSy, sy)),
             sw: Math.max(1, Math.round(sw)),
             sh: Math.max(1, Math.round(sh)),
+            ox: (1 - ow) / 2,
+            oy: (1 - oh) * anchorY,
+            ow,
+            oh,
+            backdrop: ow < 0.999 || oh < 0.999,
         };
     };
 
@@ -1053,23 +1096,16 @@
             zoom,
         );
 
+        c.save();
         if (mirrored) {
-            c.save();
             c.translate(dx + targetW, dy);
             c.scale(-1, 1);
-            c.drawImage(
-                videoEl,
-                crop.sx,
-                crop.sy,
-                crop.sw,
-                crop.sh,
-                0,
-                0,
-                targetW,
-                targetH,
-            );
-            c.restore();
-            return;
+        } else {
+            c.translate(dx, dy);
+        }
+
+        if (crop.backdrop) {
+            drawCameraBackdrop(c, videoEl, sourceW, sourceH, targetW, targetH);
         }
 
         c.drawImage(
@@ -1078,11 +1114,133 @@
             crop.sy,
             crop.sw,
             crop.sh,
-            dx,
-            dy,
+            crop.ox * targetW,
+            crop.oy * targetH,
+            crop.ow * targetW,
+            crop.oh * targetH,
+        );
+        c.restore();
+    };
+
+    // Blurred, slightly darkened cover fill behind a zoomed-out camera.
+    // Drawn by shrinking the frame onto a tiny canvas and scaling it back
+    // up, which blurs it on every browser (ctx.filter is not universal).
+    const drawCameraBackdrop = (
+        c: CanvasRenderingContext2D,
+        videoEl: HTMLVideoElement,
+        sourceW: number,
+        sourceH: number,
+        targetW: number,
+        targetH: number,
+    ) => {
+        const smallW = Math.max(4, Math.round(targetW / 24));
+        const smallH = Math.max(4, Math.round(targetH / 24));
+        if (!cameraBackdropCanvas) {
+            cameraBackdropCanvas = document.createElement("canvas");
+        }
+        const small = cameraBackdropCanvas;
+        if (small.width !== smallW) small.width = smallW;
+        if (small.height !== smallH) small.height = smallH;
+        const sctx = small.getContext("2d");
+        if (!sctx) return;
+        const cover = resolveCameraCoverCrop(
+            sourceW,
+            sourceH,
             targetW,
             targetH,
+            "desktop",
+            1,
         );
+        sctx.imageSmoothingEnabled = true;
+        sctx.drawImage(
+            videoEl,
+            cover.sx,
+            cover.sy,
+            cover.sw,
+            cover.sh,
+            0,
+            0,
+            smallW,
+            smallH,
+        );
+        c.imageSmoothingEnabled = true;
+        c.drawImage(small, 0, 0, smallW, smallH, 0, 0, targetW, targetH);
+        c.fillStyle = "rgba(0,0,0,0.22)";
+        c.fillRect(0, 0, targetW, targetH);
+    };
+
+    // DOM preview of the camera, drawn with the same crop as the recording.
+    const drawCameraPreviewFrame = () => {
+        cameraPreviewRaf = 0;
+        const canvas = cameraPreviewCanvasEl;
+        if (!canvas || !cameraVideoEl) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const w = Math.max(1, Math.round(rect.width * dpr));
+            const h = Math.max(1, Math.round(rect.height * dpr));
+            if (canvas.width !== w) canvas.width = w;
+            if (canvas.height !== h) canvas.height = h;
+            const pctx = canvas.getContext("2d");
+            if (pctx) {
+                pctx.fillStyle = "#000";
+                pctx.fillRect(0, 0, w, h);
+                drawCameraVideoCover(
+                    pctx,
+                    cameraVideoEl,
+                    0,
+                    0,
+                    w,
+                    h,
+                    cameraMirror,
+                    cameraFillFrame
+                        ? (cameraCaptureProfile ??
+                              getTargetCameraCaptureProfile())
+                        : "desktop",
+                    cameraFillFrame ? getCameraDigitalZoomFactor() : 1,
+                );
+            }
+        }
+        cameraPreviewRaf = requestAnimationFrame(drawCameraPreviewFrame);
+    };
+
+    const isCameraPreviewBusy = () =>
+        isRecording ||
+        isRecordingStarting ||
+        isRecordingStopping ||
+        recordCountdownLeft > 0;
+
+    const openCameraAdjust = async () => {
+        if (showCameraAdjust) {
+            closeCameraAdjust();
+            return;
+        }
+        showCameraAdjust = true;
+        if (!isCameraPreviewBusy()) {
+            try {
+                await ensureCameraStream();
+                clampCameraOverlayIntoSlide();
+            } catch {
+                setExportNotice(
+                    "error",
+                    "videorecord.notice.camera_unavailable",
+                );
+                showCameraAdjust = false;
+            }
+        }
+    };
+
+    const closeCameraAdjust = () => {
+        if (!showCameraAdjust) return;
+        showCameraAdjust = false;
+        // turn the camera light off again if no recording needs it
+        if (!isCameraPreviewBusy()) stopCameraStream();
+    };
+
+    const onCameraAdjustOutsidePointer = (e: PointerEvent) => {
+        if (!showCameraAdjust) return;
+        if (cameraAdjustEl?.contains(e.target as Node)) return;
+        closeCameraAdjust();
     };
 
     const getCameraDigitalZoomFactor = () => {
@@ -3931,17 +4089,23 @@
         scheduleProjectAutosave();
     }
 
-    $: if (cameraPreviewEl) {
-        if (cameraStream) {
-            if (cameraPreviewEl.srcObject !== cameraStream) {
-                cameraPreviewEl.srcObject = cameraStream;
-            }
-            if (cameraPreviewEl.paused) {
-                void cameraPreviewEl.play().catch(() => {});
-            }
-        } else if (cameraPreviewEl.srcObject) {
-            cameraPreviewEl.srcObject = null;
-        }
+    $: if (cameraPreviewCanvasEl && cameraVideoEl && !cameraPreviewRaf) {
+        cameraPreviewRaf = requestAnimationFrame(drawCameraPreviewFrame);
+    }
+
+    let cameraZoomApplyTimer: ReturnType<typeof setTimeout> | null = null;
+    $: if (cameraStream) {
+        cameraFillZoom;
+        cameraFillFrame;
+        if (cameraZoomApplyTimer) clearTimeout(cameraZoomApplyTimer);
+        cameraZoomApplyTimer = setTimeout(() => {
+            cameraZoomApplyTimer = null;
+            void applyCameraTrackZoomPreference();
+        }, 150);
+    }
+
+    $: if (showCameraAdjust && (!showCameraInRecord || !cameraFillFrame)) {
+        closeCameraAdjust();
     }
 
     $: {
@@ -3986,8 +4150,11 @@
         cameraFillFrame;
         cameraOffsetX;
         cameraOffsetY;
+        showCameraAdjust;
         cameraOverlayStyle =
-            isRecording && showCameraInRecord && !!cameraStream
+            (isRecording || showCameraAdjust) &&
+            showCameraInRecord &&
+            !!cameraStream
                 ? getCameraOverlayStyle()
                 : "display:none;";
     }
@@ -4546,7 +4713,10 @@
     on:pagehide={onPageHide}
     on:pointermove={onWindowPointerMove}
     on:pointerup={onWindowPointerUp}
-    on:pointerdown={onRecordModeOutsidePointer}
+    on:pointerdown={(e) => {
+        onRecordModeOutsidePointer(e);
+        onCameraAdjustOutsidePointer(e);
+    }}
 />
 
 <svelte:head>
@@ -4641,7 +4811,7 @@
             ></div>
         {/if}
 
-        {#if isRecording && showCameraInRecord && cameraStream}
+        {#if (isRecording || showCameraAdjust) && showCameraInRecord && cameraStream}
             <div
                 class="camera-overlay"
                 class:full={cameraFillFrame}
@@ -4652,13 +4822,7 @@
                 tabindex="-1"
                 on:pointerdown={startDragCameraOverlay}
             >
-                <video
-                    bind:this={cameraPreviewEl}
-                    autoplay
-                    muted
-                    playsinline
-                    style={`transform:${cameraMirror ? "scaleX(-1)" : "none"};`}
-                ></video>
+                <canvas bind:this={cameraPreviewCanvasEl}></canvas>
             </div>
         {/if}
 
@@ -4687,6 +4851,48 @@
                 on:click={() => (showSettings = true)}
                 >⚙</button
             >
+            {#if showCameraInRecord && cameraFillFrame}
+                <div class="camera-adjust" bind:this={cameraAdjustEl}>
+                    <button
+                        class="floating-btn"
+                        class:active={showCameraAdjust}
+                        title={$t("videorecord.camera.adjust")}
+                        aria-label={$t("videorecord.camera.adjust")}
+                        aria-expanded={showCameraAdjust}
+                        on:click={() => void openCameraAdjust()}
+                        >🎥</button
+                    >
+                    {#if showCameraAdjust}
+                        <div class="camera-adjust-panel">
+                            <div class="camera-adjust-head">
+                                <span>{$t("videorecord.camera.zoom_title")}</span>
+                                <span class="camera-adjust-value"
+                                    >{cameraFillZoom.toFixed(1)}x</span
+                                >
+                            </div>
+                            <input
+                                type="range"
+                                min={cameraFillZoomMin}
+                                max={cameraFillZoomMax}
+                                step={cameraFillZoomStep}
+                                bind:value={cameraFillZoom}
+                                aria-label={$t("videorecord.camera.zoom_title")}
+                            />
+                            <div class="camera-adjust-ends">
+                                <span>{$t("videorecord.camera.zoom_wider")}</span>
+                                <button
+                                    type="button"
+                                    class="camera-adjust-reset"
+                                    disabled={cameraFillZoom === 1}
+                                    on:click={() => (cameraFillZoom = 1)}
+                                    >{$t("videorecord.camera.zoom_reset")}</button
+                                >
+                                <span>{$t("videorecord.camera.zoom_closer")}</span>
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            {/if}
             <button
                 class="floating-btn floating-teleprompter-btn"
                 class:active={showTeleprompter}
@@ -5192,17 +5398,13 @@
             </label>
             {#if showCameraInRecord && shouldEnablePortraitFillZoom()}
                 <label class="slider-row">
-                    <span>Camera zoom (portrait fill)</span>
+                    <span>{$t("videorecord.camera.zoom_title")}</span>
                     <input
                         type="range"
                         min={cameraFillZoomMin}
                         max={cameraFillZoomMax}
                         step={cameraFillZoomStep}
                         bind:value={cameraFillZoom}
-                        disabled={isRecording ||
-                            isRecordingStarting ||
-                            isRecordingStopping ||
-                            recordCountdownLeft > 0}
                     />
                     <span>{cameraFillZoom.toFixed(1)}x</span>
                 </label>
@@ -6358,12 +6560,11 @@
         pointer-events: none;
     }
 
-    .camera-overlay video {
+    .camera-overlay canvas {
+        display: block;
         width: 100%;
         height: 100%;
-        object-fit: cover;
         pointer-events: none;
-        transform-origin: center;
     }
 
     .countdown-overlay {
@@ -6668,6 +6869,71 @@
         background: #dc2626;
         color: #fff;
         font-weight: 700;
+    }
+
+    .camera-adjust {
+        position: relative;
+    }
+
+    .floating-btn.active {
+        border-color: #fca5a5;
+        background: #fef2f2;
+    }
+
+    .camera-adjust-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 240px;
+        padding: 10px 12px;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        box-shadow:
+            0 4px 16px rgba(0, 0, 0, 0.1),
+            0 12px 32px rgba(0, 0, 0, 0.08);
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .camera-adjust-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 700;
+        color: #292524;
+    }
+
+    .camera-adjust-value {
+        color: #dc2626;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .camera-adjust-panel input[type="range"] {
+        width: 100%;
+    }
+
+    .camera-adjust-ends {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #78716c;
+    }
+
+    .camera-adjust-reset {
+        padding: 2px 8px;
+        border: 1px solid #e7e5e4;
+        border-radius: 6px;
+        background: #fafaf9;
+        color: #57534e;
+        font-size: 12px;
+    }
+
+    .camera-adjust-reset:disabled {
+        opacity: 0.45;
     }
 
     .record-split {

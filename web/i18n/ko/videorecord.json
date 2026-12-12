@@ -43,7 +43,12 @@
         "font_size": "글꼴 크기"
     },
     "camera": {
-        "drag_overlay": "카메라 오버레이 드래그"
+        "drag_overlay": "카메라 오버레이 드래그",
+        "adjust": "카메라 화면 조절",
+        "zoom_title": "화면 크기",
+        "zoom_wider": "넓게",
+        "zoom_closer": "가깝게",
+        "zoom_reset": "초기화"
     },
     "shortcuts": {
         "whiteboard_title": "희고 매끄러운 칠판",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "녹음이 진행 중입니다. 이 페이지를 나가면 녹음이 중단되고 내보내기 데이터가 손실될 수 있습니다.",
+        "camera_unavailable": "카메라를 사용할 수 없습니다. 카메라 권한을 확인하세요.",
         "pagehide_autostop": "페이지가 배경으로 이동되었습니다. 파일 무결성을 보호하기 위해 녹음이 자동으로 중지되었습니다.",
         "whiteboard_temporarily_unavailable": "화이트보드 프레임을 일시적으로 사용할 수 없습니다. 회복을 기다리는 중...",
         "whiteboard_load_failed": "화이트보드를 로드하지 못했습니다. 새로고침한 후 다시 시도해 주세요.",

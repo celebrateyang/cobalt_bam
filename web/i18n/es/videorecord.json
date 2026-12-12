@@ -43,7 +43,12 @@
         "font_size": "Tamaño de fuente"
     },
     "camera": {
-        "drag_overlay": "Arrastrar superposición de cámara"
+        "drag_overlay": "Arrastrar superposición de cámara",
+        "adjust": "Ajustar el encuadre de la cámara",
+        "zoom_title": "Encuadre de la cámara",
+        "zoom_wider": "Más amplio",
+        "zoom_closer": "Más cerca",
+        "zoom_reset": "Restablecer"
     },
     "shortcuts": {
         "whiteboard_title": "Pizarra",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "La grabación está en curso. Salir de esta página puede interrumpir la grabación y perder datos de exportación.",
+        "camera_unavailable": "La cámara no está disponible. Revisa el permiso de la cámara.",
         "pagehide_autostop": "La página pasó al fondo. La grabación se ha detenido automáticamente para proteger la integridad del archivo.",
         "whiteboard_temporarily_unavailable": "El marco de pizarra no está disponible temporalmente. Esperando la recuperación...",
         "whiteboard_load_failed": "La pizarra no se pudo cargar. Actualice e inténtelo de nuevo.",

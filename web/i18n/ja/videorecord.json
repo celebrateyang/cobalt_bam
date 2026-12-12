@@ -43,7 +43,12 @@
         "font_size": "フォントサイズ"
     },
     "camera": {
-        "drag_overlay": "カメラオーバーレイをドラッグします"
+        "drag_overlay": "カメラオーバーレイをドラッグします",
+        "adjust": "カメラの画角を調整",
+        "zoom_title": "画角",
+        "zoom_wider": "広く",
+        "zoom_closer": "近く",
+        "zoom_reset": "リセット"
     },
     "shortcuts": {
         "whiteboard_title": "ホワイトボード",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "録音中です。このページを離れると、記録が中断され、エクスポート データが失われる可能性があります。",
+        "camera_unavailable": "カメラを使用できません。カメラの権限を確認してください。",
         "pagehide_autostop": "ページが背景に移動されました。ファイルの整合性を保護するために、録音は自動的に停止されました。",
         "whiteboard_temporarily_unavailable": "ホワイトボードフレームは一時的に利用できなくなります。回復を待っています...",
         "whiteboard_load_failed": "ホワイトボードの読み込みに失敗しました。更新してもう一度お試しください。",

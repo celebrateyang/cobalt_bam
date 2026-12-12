@@ -43,7 +43,12 @@
         "font_size": "Taille de la police"
     },
     "camera": {
-        "drag_overlay": "Faites glisser la superposition de la caméra"
+        "drag_overlay": "Faites glisser la superposition de la caméra",
+        "adjust": "Ajuster le cadrage de la caméra",
+        "zoom_title": "Cadrage de la caméra",
+        "zoom_wider": "Plus large",
+        "zoom_closer": "Plus près",
+        "zoom_reset": "Réinitialiser"
     },
     "shortcuts": {
         "whiteboard_title": "Tableau blanc",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "L'enregistrement est en cours. Quitter cette page peut interrompre l'enregistrement et perdre les données d'exportation.",
+        "camera_unavailable": "Caméra indisponible. Vérifiez l'autorisation de la caméra.",
         "pagehide_autostop": "Page déplacée en arrière-plan. L'enregistrement a été automatiquement arrêté pour protéger l'intégrité du fichier.",
         "whiteboard_temporarily_unavailable": "Le cadre du tableau blanc est temporairement indisponible. En attendant la guérison...",
         "whiteboard_load_failed": "Le tableau blanc n'a pas pu être chargé. Veuillez actualiser et réessayer.",

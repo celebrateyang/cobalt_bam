@@ -43,7 +43,12 @@
         "font_size": "Font size"
     },
     "camera": {
-        "drag_overlay": "Drag camera overlay"
+        "drag_overlay": "Drag camera overlay",
+        "adjust": "Adjust camera framing",
+        "zoom_title": "Camera framing",
+        "zoom_wider": "Wider",
+        "zoom_closer": "Closer",
+        "zoom_reset": "Reset"
     },
     "shortcuts": {
         "whiteboard_title": "Whiteboard",
@@ -132,6 +137,7 @@
     },
     "notice": {
         "before_unload": "Recording is in progress. Leaving this page may interrupt recording and lose export data.",
+        "camera_unavailable": "Camera unavailable. Check the camera permission.",
         "pagehide_autostop": "Page moved to background. Recording has been auto-stopped to protect file integrity.",
         "whiteboard_temporarily_unavailable": "Whiteboard frame is temporarily unavailable. Waiting for recovery...",
         "whiteboard_load_failed": "Whiteboard failed to load. Please refresh and try again.",

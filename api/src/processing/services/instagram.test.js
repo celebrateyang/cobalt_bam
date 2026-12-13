@@ -8,7 +8,7 @@ import { refreshUpstreamPool } from "../upstream/pool.js";
 import { loadFromFile } from "../cookie/manager.js";
 
 const setup = async (t, upstream = false) => {
-    const keys = ["apiURL", "upstreamURLs", "upstreamGlobalURLs", "upstreamCnURLs"];
+    const keys = ["apiURL", "upstreamURLs", "upstreamGlobalURLs", "upstreamCnURLs", "instagramUpstreamURLs"];
     const previous = Object.fromEntries(keys.map((key) => [key, env[key]]));
     const role = process.env.IS_UPSTREAM_SERVER;
     const originalFetch = globalThis.fetch;
@@ -20,7 +20,7 @@ const setup = async (t, upstream = false) => {
         refreshUpstreamPool();
     });
     env.apiURL = "http://localhost:9000/";
-    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = [];
+    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = env.instagramUpstreamURLs = [];
     refreshUpstreamPool();
     env.upstreamGlobalURLs = ["https://api7.example.com"];
     refreshUpstreamPool();
@@ -148,4 +148,48 @@ test("main API reports a retryable timeout when every upstream times out", async
         return new Response("");
     };
     assert.deepEqual(await instagram({ postId: "example" }), { error: "upstream.timeout" });
+});
+
+test("a signed-in cookie reads non-embeddable posts from the web media info API", async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "ig-cookie-"));
+    const cookiePath = join(dir, "cookies.json");
+    await writeFile(cookiePath, JSON.stringify({
+        instagram: ["sessionid=valid-session-value-00000000000000; csrftoken=abcdefghijklmnopqrstuvwxyz012345"],
+    }));
+    await loadFromFile(cookiePath);
+    t.after(async () => {
+        await writeFile(cookiePath, "{}");
+        await loadFromFile(cookiePath);
+    });
+
+    await setup(t, true);
+    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = [];
+    refreshUpstreamPool();
+    const module = await import(`./instagram.js?test=webinfo-${Date.now()}`);
+    module.resetBenchedCookies();
+
+    const video = { width: 720, height: 1280, url: "https://cdn.example/reel.mp4" };
+    const webInfoCalls = [];
+    globalThis.fetch = async (url, options = {}) => {
+        const parsed = new URL(url);
+        const withCookie = /sessionid=/.test(String(options.headers?.cookie || ""));
+        if (parsed.pathname === "/api/v1/oembed/") return Response.json({ media_id: "123_456" });
+        if (parsed.hostname === "www.instagram.com" && parsed.pathname === "/api/v1/media/123_456/info/") {
+            webInfoCalls.push({ withCookie, csrf: options.headers?.["x-csrftoken"] });
+            return withCookie
+                ? Response.json({ items: [{ video_versions: [video], video_duration: 12 }], status: "ok" })
+                : Response.json({ message: "login_required" }, { status: 401 });
+        }
+        if (parsed.hostname === "i.instagram.com") {
+            // The mobile API rejects a web cookie (and anonymous calls).
+            return Response.json({ message: "We're sorry, but something went wrong.", status: "fail" });
+        }
+        if (parsed.pathname.startsWith("/graphql")) return Response.json({ data: null }, { status: 401 });
+        return new Response("<html></html>");
+    };
+
+    const result = await module.default({ postId: "example" });
+    assert.equal(result.urls, video.url);
+    assert.equal(result.filename, "instagram_example.mp4");
+    assert.deepEqual(webInfoCalls, [{ withCookie: true, csrf: "abcdefghijklmnopqrstuvwxyz012345" }]);
 });

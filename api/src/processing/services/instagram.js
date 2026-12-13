@@ -408,6 +408,22 @@ export default function instagram(obj) {
         return mediaId;
     }
 
+    // The web app's own media info API. With a signed-in web cookie it returns
+    // posts that refuse embedding, which the mobile API answers with "something
+    // went wrong" when given a web cookie (seen 2026-12-13).
+    async function requestWebMediaInfo(mediaId, cookie) {
+        const mediaInfo = await request(
+            `https://www.instagram.com/api/v1/media/${mediaId}/info/`,
+            cookie
+        ).catch(() => null);
+        log(
+            "web media info result",
+            mediaInfo ? `status=${mediaInfo?.status || "?"}` : "request_failed",
+            `has_item=${mediaInfo?.items?.[0] ? "yes" : "no"}`
+        );
+        return mediaInfo?.items?.[0];
+    }
+
     async function requestMobileApi(mediaId, { cookie, token } = {}) {
         const label = token ? "mobile api bearer" : cookie ? "mobile api cookie" : "mobile api anon";
         const res = await fetchLogged(label, `https://i.instagram.com/api/v1/media/${mediaId}/info/`, {
@@ -940,8 +956,10 @@ export default function instagram(obj) {
                 // mobile api (bearer)
                 if (media_id && token) data = await requestMobileApi(media_id, { token });
 
-                // mobile api (no cookie, cookie)
+                // mobile api (no cookie), then the web media info api and the
+                // mobile api with the session cookie
                 if (media_id && !hasData(data)) data = await requestMobileApi(media_id);
+                if (media_id && sessionCookie() && !hasData(data)) data = await requestWebMediaInfo(media_id, sessionCookie());
                 if (media_id && sessionCookie() && !hasData(data)) data = await requestMobileApi(media_id, { cookie: sessionCookie() });
             }
 

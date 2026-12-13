@@ -10,6 +10,11 @@ import { closeRequest } from "./shared.js";
 import { decryptStream, encryptStream } from "../misc/crypto.js";
 import { hashHmac } from "../security/secrets.js";
 import { zip } from "../misc/utils.js";
+import {
+    YOUTUBE_REFRESH_REUSE_MS,
+    getRefreshedYoutubeUrl,
+    recordRefreshedYoutubeUrl,
+} from "./youtube-url-refresh.js";
 
 // optional dependency
 const freebind = env.freebindCIDR && await import('freebind').catch(() => {});
@@ -253,7 +258,10 @@ export function createInternalStream(url, obj = {}, isSubtitles) {
         dispatcher,
         isHLS: obj.isHLS,
         genericDownload: obj.genericDownload,
-        transplant: obj.transplant
+        transplant: obj.transplant,
+        // The URL stored in the public tunnel, which identifies the track
+        // across browser range requests (see youtube-url-refresh.js).
+        originUrl: obj.originUrl,
     });
 
     // FFmpeg checks HLS segment extensions against the URL path. Keep a
@@ -322,12 +330,34 @@ const transplantInternalTunnels = function(tunnelUrls, transplantUrls, transplan
         itunnel.urlCandidates = normalizedCandidates.length > 1
             ? normalizedCandidates
             : undefined;
+        if (itunnel.service === 'youtube' && itunnel.originUrl) {
+            recordRefreshedYoutubeUrl(itunnel.originUrl, url, itunnel.urlCandidates);
+        }
         index += 1;
         // console.log(`[transplantInternalTunnels] Successfully updated tunnel ${id} URL`);
     }
     
     // console.log(`[transplantInternalTunnels] Transplant completed`);
 }
+
+// Another range request of the same track may have refreshed it moments ago.
+// Switching to that URL is free; yt-dlp runs only when the current URL is
+// already the newest one and still fails.
+const reuseRecentYoutubeRefresh = (urls, now = Date.now()) => {
+    let reused = false;
+    for (const tun of [urls].flat()) {
+        if (typeof tun !== 'string') continue;
+        const itunnel = getInternalTunnel(getInternalTunnelId(tun));
+        if (!itunnel?.originUrl) continue;
+        const refreshed = getRefreshedYoutubeUrl(itunnel.originUrl, now);
+        if (!refreshed || itunnel.url === refreshed.url) continue;
+        if (now - refreshed.refreshedAt > YOUTUBE_REFRESH_REUSE_MS) continue;
+        itunnel.url = refreshed.url;
+        itunnel.urlCandidates = refreshed.candidates;
+        reused = true;
+    }
+    return reused;
+};
 
 const transplantTunnel = async function (dispatcher) {
     // console.log(`[transplant] Starting transplant for service: ${this.service}`);
@@ -343,7 +373,21 @@ const transplantTunnel = async function (dispatcher) {
     let finished;
     this.pendingTransplant = new Promise(r => finished = r);
 
+    const isYoutube = this.service === 'youtube';
+    const traceId = this.originalRequest?.traceId || 'n/a';
+    const startedAt = Date.now();
+    const logRefresh = (event, extra = '') => {
+        if (!isYoutube) return;
+        console.log(`[YOUTUBE REFRESH] trace_id=${traceId} event=${event} elapsed_ms=${Date.now() - startedAt}${extra}`);
+    };
+
     try {
+        if (isYoutube && reuseRecentYoutubeRefresh(this.urls)) {
+            logRefresh('reused_recent_refresh');
+            return;
+        }
+        logRefresh('extract_start');
+
         // console.log(`[transplant] Loading service handler: ${this.service}`);
         const handler = await import(`../processing/services/${this.service}.js`);
         
@@ -374,6 +418,7 @@ const transplantTunnel = async function (dispatcher) {
 
         if (!response.urls) {
             // console.log(`[transplant] No URLs in response, aborting transplant`);
+            logRefresh('no_urls', ` error=${response.error || 'n/a'}`);
             return;
         }
 
@@ -420,6 +465,7 @@ const transplantTunnel = async function (dispatcher) {
         const streamIndex = Number(this.originalRequest?.__streamIndex);
         if (Number.isInteger(streamIndex) && streamIndex >= 0) {
             if (streamIndex >= response.urls.length && response.urls.length > 1) {
+                logRefresh('stream_index_missing', ` stream_index=${streamIndex} urls=${response.urls.length}`);
                 return;
             }
 
@@ -436,14 +482,22 @@ const transplantTunnel = async function (dispatcher) {
         
         if (tunnels.length !== response.urls.length) {
             // console.log(`[transplant] Tunnel/URL count mismatch, aborting transplant`);
+            logRefresh('count_mismatch', ` tunnels=${tunnels.length} urls=${response.urls.length}`);
             return;
         }
 
         // console.log(`[transplant] Transplanting internal tunnels...`);
         transplantInternalTunnels(tunnels, response.urls, response.urlCandidates);
+        if (isYoutube) {
+            const counts = tunnels
+                .map(tun => getRefreshedYoutubeUrl(getInternalTunnel(getInternalTunnelId(tun))?.originUrl)?.refreshCount)
+                .filter(Boolean);
+            logRefresh('refreshed', ` refresh_count=${counts.length ? Math.max(...counts) : 'n/a'}`);
+        }
         // console.log(`[transplant] Transplant completed successfully`);
     }
     catch (error) {
+        logRefresh('error', ` message=${JSON.stringify(String(error?.message || error))}`);
         console.log(`[transplant] Error during transplant:`, error);
     }
     finally {
@@ -477,6 +531,16 @@ const buildIndexedOriginalRequest = (originalRequest, index, total) =>
             __streamCount: total,
         }
         : undefined;
+
+// The URL stored in a YouTube tunnel may have been refreshed by an earlier
+// range request; start from the refreshed one while it is valid.
+const resolveStoredUrl = (service, storedUrl, storedCandidates) => {
+    if (service === 'youtube' && typeof storedUrl === 'string') {
+        const refreshed = getRefreshedYoutubeUrl(storedUrl);
+        if (refreshed) return { url: refreshed.url, candidates: refreshed.candidates };
+    }
+    return { url: storedUrl, candidates: storedCandidates };
+};
 
 function wrapStream(streamInfo) {
     const url = streamInfo.urls;
@@ -566,19 +630,24 @@ function wrapStream(streamInfo) {
     } else if (!useDirectFfmpegInputs) {
         // For other types, use internal streams as before
         if (typeof url === 'string') {
-            const selected = pickRandomCandidateUrl(url, streamInfo.urlCandidates);
+            const stored = resolveStoredUrl(streamInfo.service, url, streamInfo.urlCandidates);
+            const selected = pickRandomCandidateUrl(stored.url, stored.candidates);
             streamInfo.urls = createInternalStream(selected.url, {
                 ...streamInfo,
                 urlCandidates: selected.candidates,
+                originUrl: url,
             });
         } else if (Array.isArray(url)) {
             for (const idx in streamInfo.urls) {
-                const selected = pickRandomCandidateUrl(
-                    streamInfo.urls[idx],
+                const originUrl = streamInfo.urls[idx];
+                const stored = resolveStoredUrl(
+                    streamInfo.service,
+                    originUrl,
                     Array.isArray(streamInfo.urlCandidates)
                         ? streamInfo.urlCandidates[idx]
                         : undefined,
                 );
+                const selected = pickRandomCandidateUrl(stored.url, stored.candidates);
                 streamInfo.urls[idx] = createInternalStream(
                     selected.url,
                     {
@@ -589,6 +658,7 @@ function wrapStream(streamInfo) {
                             streamInfo.urls.length,
                         ),
                         urlCandidates: selected.candidates,
+                        originUrl,
                     },
                 );
             }

@@ -55,6 +55,7 @@
             pointsInsufficient: number;
             tooLong: number;
             invalidLink: number;
+            queuedAbandoned?: number;
             successRate: number | null;
             topErrors: { code: string; count: number }[];
         };
@@ -255,7 +256,8 @@
                     {index ? ", " : ""}{item.code} x{item.count}
                 {/each}
                 | points blocked {selected.youtube.pointsInsufficient}, too long {selected.youtube.tooLong},
-                invalid link {selected.youtube.invalidLink}, cancelled {selected.youtube.cancelled}
+                invalid link {selected.youtube.invalidLink}, cancelled {selected.youtube.cancelled},
+                left while queued {selected.youtube.queuedAbandoned ?? 0}
             </div>
         {/if}
 

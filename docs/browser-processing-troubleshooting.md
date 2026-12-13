@@ -75,9 +75,30 @@ current window without saving; `--dry-run` prints it from a pod).
   `error.api.points.insufficient`; these users wanted the result).
 - "Points still 20" is not used: protected downloads are charged 0 points, so
   most new users who succeeded still have 20 points.
+- A queued attempt whose page lifecycle reports only ever show `waiting` is
+  `queued_abandoned` (the user left while an earlier task was running; the
+  browser queue runs one task at a time), shown as "left while queued" and not
+  counted as a failure. When a queue task is replayed with the same `queueId`,
+  older attempts without an outcome are dropped (the outcome is saved on the
+  newest one).
 - YouTube success rate covers all users' attempts submitted in the window:
   succeeded / (succeeded + failed). Attempts recorded before 2026-12-04 have no
   hold link, so some appear as `unconfirmed` failures.
+
+## YouTube URL refresh per chunk (2026-12-12)
+
+The browser fetches each YouTube track as many `/tunnel` range requests, and
+each request rebuilds its stream from the URL stored at extraction time. When
+googlevideo answered 403, the refreshed URL was forgotten after that request,
+so every later 8 MB chunk ran yt-dlp again (about 4 s each; on api7 one 4K
+download ran 1041 extractions in 2 h 50 min). The newest refreshed URL is now
+kept per stored URL (`api/src/stream/youtube-url-refresh.js`), and a request
+that hits 403 within 30 s of another refresh switches to that URL without
+running yt-dlp. Upstream logs always print `[YOUTUBE 403] where=probe|chunk`
+and `[YOUTUBE REFRESH] trace_id=... event=extract_start|refreshed|reused_recent_refresh|no_urls|error`;
+many `refreshed` lines for one trace mean googlevideo keeps rejecting fresh
+URLs from that node. The cause of the 403s was not confirmed: the same video
+downloaded without any refresh on 2026-12-13.
 
 ## Corrupted LibAV assets (2026-12-04)
 

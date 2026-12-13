@@ -32,8 +32,17 @@ const holdExpired = (attempt, now) => {
         && Number(attempt.hold_released_at) >= expiresAt;
 };
 
+// The browser queue runs one task at a time. A task whose page lifecycle reports
+// show it only ever waiting never started: the user left while an earlier task
+// was still running (2026-12-12: 7 of 17 "unconfirmed" YouTube attempts).
+const onlyEverQueued = (attempt) => {
+    const lifecycle = attempt.metadata?.browserLifecycle;
+    return Array.isArray(lifecycle) && lifecycle.length > 0
+        && lifecycle.every((entry) => entry?.queueState === "waiting");
+};
+
 // One of: processed, delivered, browser_failed, expired, cancelled, in_progress,
-// unconfirmed, points_insufficient, too_long, invalid_link, api_failed.
+// queued_abandoned, unconfirmed, points_insufficient, too_long, invalid_link, api_failed.
 export const classifyAttempt = (attempt, now = Date.now()) => {
     if (attempt.status !== "success") {
         const code = attempt.error_code || "";
@@ -49,7 +58,26 @@ export const classifyAttempt = (attempt, now = Date.now()) => {
     if (state === "expired" || holdExpired(attempt, now)) return "expired";
     if (!isBrowserQueued(attempt)) return "delivered";
     if (attempt.hold_status === "held") return "in_progress";
+    if (onlyEverQueued(attempt)) return "queued_abandoned";
     return "unconfirmed";
+};
+
+// A retried or replayed queue task records a new attempt with the same queueId,
+// and its browser outcome is saved on the newest one only. Older attempts that
+// would otherwise count as "unconfirmed" are dropped; settled ones are kept.
+export const dropReplayedAttempts = (attempts, now = Date.now()) => {
+    const newestByQueue = new Map();
+    for (const attempt of attempts) {
+        const queueId = attempt.metadata?.queueId;
+        if (!queueId) continue;
+        const current = newestByQueue.get(queueId);
+        if (!current || Number(attempt.submitted_at) > Number(current.submitted_at)) newestByQueue.set(queueId, attempt);
+    }
+    return attempts.filter((attempt) => {
+        const queueId = attempt.metadata?.queueId;
+        if (!queueId || newestByQueue.get(queueId) === attempt) return true;
+        return classifyAttempt(attempt, now) !== "unconfirmed";
+    });
 };
 
 const failureCode = (attempt) => attempt.metadata?.browserOutcome?.errorCode || attempt.error_code || null;
@@ -96,13 +124,13 @@ const categorizeUser = (user, groups) => {
 
 const emptyYoutubeStats = () => ({
     attempts: 0, succeeded: 0, failed: 0, inProgress: 0, cancelled: 0,
-    pointsInsufficient: 0, tooLong: 0, invalidLink: 0, successRate: null, topErrors: [],
+    pointsInsufficient: 0, tooLong: 0, invalidLink: 0, queuedAbandoned: 0, successRate: null, topErrors: [],
 });
 
 export const buildYoutubeStats = (attempts, now = Date.now()) => {
     const stats = emptyYoutubeStats();
     const errors = {};
-    for (const attempt of attempts) {
+    for (const attempt of dropReplayedAttempts(attempts, now)) {
         if (attempt.service !== "youtube") continue;
         stats.attempts += 1;
         const cls = classifyAttempt(attempt, now);
@@ -116,6 +144,7 @@ export const buildYoutubeStats = (attempts, now = Date.now()) => {
         else if (cls === "points_insufficient") stats.pointsInsufficient += 1;
         else if (cls === "too_long") stats.tooLong += 1;
         else if (cls === "invalid_link") stats.invalidLink += 1;
+        else if (cls === "queued_abandoned") stats.queuedAbandoned += 1;
     }
     const settled = stats.succeeded + stats.failed;
     stats.successRate = settled ? Math.round((stats.succeeded / settled) * 1000) / 1000 : null;
@@ -126,7 +155,7 @@ export const buildYoutubeStats = (attempts, now = Date.now()) => {
 
 export const buildDownloadProblemReport = ({ users, attempts, windowAttempts, windowStart, windowEnd, now = Date.now() }) => {
     const byUser = new Map(users.map((user) => [Number(user.id), { user, attempts: [] }]));
-    for (const attempt of attempts) byUser.get(Number(attempt.user_id))?.attempts.push(attempt);
+    for (const attempt of dropReplayedAttempts(attempts, now)) byUser.get(Number(attempt.user_id))?.attempts.push(attempt);
 
     const flagged = [];
     const counts = { download_failed: 0, repeated_failure: 0, paywall: 0 };

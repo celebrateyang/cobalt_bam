@@ -168,7 +168,7 @@ async function* readChunks(streamInfo, size, start = 0n, end = size - 1n) {
             forbiddenRetries += 1;
             chunksSinceTransplant = 0;
             if (forbiddenRetries > 4) throw new Error("youtube_chunk_forbidden");
-            tunnelDebugWarn(`[readChunks] Chunk forbidden; refreshing stream attempt=${forbiddenRetries} offset=${read}`);
+            console.warn(`[YOUTUBE 403] itunnel=${streamInfo.internalTunnelId || "unknown"} where=chunk attempt=${forbiddenRetries} offset=${read} size=${size}`);
             await streamInfo.transplant(streamInfo.dispatcher);
             continue;
         }
@@ -399,7 +399,7 @@ async function handleChunkedStream(streamInfo, res) {
             // originalRequest. Refresh during the initial probe too, before
             // readChunks has a chance to handle an expired media URL.
             if (responseStatus === 403 && streamInfo.transplant && attempts > 0) {
-                tunnelDebugWarn(`[handleYoutubeStream] Probe forbidden; refreshing stream attempts_left=${attempts}`);
+                console.warn(`[YOUTUBE 403] itunnel=${streamInfo.internalTunnelId || "unknown"} where=probe attempts_left=${attempts}`);
                 await streamInfo.transplant(streamInfo.dispatcher);
                 continue;
             }

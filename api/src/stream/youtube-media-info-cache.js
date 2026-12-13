@@ -10,7 +10,8 @@ const EXPIRY_MARGIN_MS = 60 * 1000;
 
 const entries = new Map();
 
-const ttlFor = (url, now) => {
+// Milliseconds a signed googlevideo URL stays usable, from its `expire` parameter.
+export const signedUrlTtlMs = (url, now = Date.now()) => {
     let expireSeconds;
     try {
         expireSeconds = Number(new URL(url).searchParams.get("expire"));
@@ -34,7 +35,7 @@ export const getYoutubeMediaInfo = (url, now = Date.now()) => {
 export const setYoutubeMediaInfo = (url, info, now = Date.now()) => {
     if (typeof url !== "string" || !url) return;
     if (typeof info?.finalUrl !== "string" || typeof info.size !== "bigint" || info.size <= 0n) return;
-    const ttl = Math.min(ttlFor(url, now), ttlFor(info.finalUrl, now));
+    const ttl = Math.min(signedUrlTtlMs(url, now), signedUrlTtlMs(info.finalUrl, now));
     if (!(ttl > 0)) return;
     entries.delete(url);
     entries.set(url, {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
     buildDownloadProblemReport,
+    dropReplayedAttempts,
     buildYoutubeStats,
     classifyAttempt,
     getReportWindow,
@@ -33,6 +34,8 @@ test("attempts are classified from browser outcome, hold settlement and API erro
         [{ hold_status: "released", hold_expires_at: now - 10, hold_released_at: now - 5 }, "expired"],
         [{ hold_status: "held", hold_expires_at: now + HOUR }, "in_progress"],
         [{}, "unconfirmed"],
+        [{ metadata: { browserLifecycle: [{ queueState: "waiting" }, { queueState: "waiting", event: "pagehide" }] } }, "queued_abandoned"],
+        [{ metadata: { browserLifecycle: [{ queueState: "waiting" }, { queueState: "running" }] } }, "unconfirmed"],
         [{ body_status: "redirect" }, "delivered"],
         [{ status: "failed", error_code: "error.api.points.insufficient" }, "points_insufficient"],
         [{ status: "failed", error_code: "error.api.content.too_long" }, "too_long"],
@@ -126,4 +129,25 @@ test("youtube success rate counts settled downloads only", () => {
     assert.equal(stats.pointsInsufficient, 1);
     assert.equal(stats.successRate, 0.75);
     assert.deepEqual(stats.topErrors, [{ code: "queue.fetch.crashed", count: 1 }]);
+});
+
+test("replayed queue tasks count once and tasks left in the queue are not failures", () => {
+    const older = attempt({ submitted_at: now - 5 * HOUR, metadata: { queueId: "q1" } });
+    const newer = attempt({ submitted_at: now - 5 * HOUR + 1000, metadata: { queueId: "q1", browserOutcome: { state: "processed" } } });
+    const failedRetry = attempt({ submitted_at: now - 4 * HOUR, metadata: { queueId: "q2", browserOutcome: { state: "failed" } } });
+    const retrySuccess = attempt({ submitted_at: now - 4 * HOUR + 1000, metadata: { queueId: "q2", browserOutcome: { state: "processed" } } });
+    const waiting = attempt({ metadata: { queueId: "q3", browserLifecycle: [{ queueState: "waiting", event: "pagehide" }] } });
+    assert.deepEqual(dropReplayedAttempts([older, newer, failedRetry, retrySuccess, waiting], now),
+        [newer, failedRetry, retrySuccess, waiting]);
+
+    const stats = buildYoutubeStats([older, newer, waiting], now);
+    assert.equal(stats.attempts, 2);
+    assert.equal(stats.failed, 0);
+    assert.equal(stats.queuedAbandoned, 1);
+    assert.equal(stats.successRate, 1);
+
+    const report = buildDownloadProblemReport({
+        users: [user({})], attempts: [older, newer], windowAttempts: [], windowStart: 0, windowEnd: now, now,
+    });
+    assert.equal(report.users.length, 0);
 });

@@ -131,6 +131,10 @@ spec:
             {{- end }}
             {{- end }}
             {{- with .Values.instagram }}
+            {{- if .upstreamUrls }}
+            - name: INSTAGRAM_UPSTREAM_URLS
+              value: {{ .upstreamUrls | quote }}
+            {{- end }}
             {{- if .upstreamUrl }}
             - name: INSTAGRAM_UPSTREAM_URL
               value: {{ .upstreamUrl | quote }}

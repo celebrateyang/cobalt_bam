@@ -4,13 +4,19 @@
 // WeChat Channels (api2), e.g. every 6 hours from Windows Task Scheduler:
 //   pnpm -C api yuanbao:probe [--dry-run] [--no-refresh] [--test-mail]
 // Exit code: 0 ok, 1 cookie expired/missing, 2 other failure.
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import dotenv from "dotenv";
 
+import {
+    defaultProbeStateDir,
+    deliverProbeNotice,
+    nextProbeState as nextSharedProbeState,
+    readProbeState,
+    saveProbeRun,
+    sendProbeMail,
+} from "./probe-alerts.js";
 import { getYuanbaoParseResult } from "./resolve-wechat-channel.js";
 import {
     applySetCookies,
@@ -38,37 +44,8 @@ export const classifyProbeError = (error) => {
     return "error";
 };
 
-// Returns the next persisted state and which mail (if any) to send.
-// `alertOpen` stays set from the first alert until a successful probe, so the
-// recovery mail goes out once and only after something was reported.
-export const nextProbeState = (previous = {}, status, now = new Date()) => {
-    const at = now.toISOString();
-    const sameStatus = previous.status === status;
-    const state = {
-        status,
-        since: sameStatus && previous.since ? previous.since : at,
-        consecutive: sameStatus ? (previous.consecutive || 0) + 1 : 1,
-        alerted: sameStatus ? Boolean(previous.alerted) : false,
-        alertOpen: Boolean(previous.alertOpen),
-        lastCheckedAt: at,
-        lastOkAt: status === "ok" ? at : previous.lastOkAt || null,
-        lastRefreshedAt: previous.lastRefreshedAt || null,
-    };
-
-    if (status === "ok") {
-        state.alerted = false;
-        if (state.alertOpen) {
-            state.alertOpen = false;
-            return { state, notify: "recovered" };
-        }
-        return { state, notify: null };
-    }
-
-    if (!state.alerted && state.consecutive >= (ALERT_THRESHOLDS[status] || 1)) {
-        return { state, notify: "alert" };
-    }
-    return { state, notify: null };
-};
+export const nextProbeState = (previous = {}, status, now = new Date()) =>
+    nextSharedProbeState(previous, status, now, ALERT_THRESHOLDS);
 
 const describe = {
     expired: "The Yuanbao login cookie is invalid or missing (HTTP 401/403). WeChat Channels downloads are failing.",
@@ -140,45 +117,17 @@ export const runProbe = async ({ url, cookieFile, refresh = true, write = true }
     return { refreshed: write };
 };
 
-const sendMail = async ({ subject, text }) => {
-    const user = process.env.YUANBAO_PROBE_SMTP_USER;
-    const pass = process.env.YUANBAO_PROBE_SMTP_PASS;
-    if (!user || !pass) {
-        throw new Error("YUANBAO_PROBE_SMTP_USER / YUANBAO_PROBE_SMTP_PASS are not set");
-    }
+const mailTo = () => process.env.YUANBAO_PROBE_MAIL_TO;
 
-    const { default: nodemailer } = await import("nodemailer");
-    const transport = nodemailer.createTransport({
-        host: process.env.YUANBAO_PROBE_SMTP_HOST || "smtp.gmail.com",
-        port: Number(process.env.YUANBAO_PROBE_SMTP_PORT || 465),
-        secure: true,
-        auth: { user, pass: pass.replace(/\s+/g, "") },
-    });
-    await transport.sendMail({
-        from: user,
-        to: process.env.YUANBAO_PROBE_MAIL_TO || user,
-        subject,
-        text,
-    });
-};
-
-const stateDir = () => process.env.YUANBAO_PROBE_STATE_DIR
-    || join(homedir(), ".codex", "task-artifacts", "yuanbao-probe");
-
-const readState = async (file) => {
-    try {
-        return JSON.parse(await readFile(file, "utf8"));
-    } catch {
-        return {};
-    }
-};
+const stateDir = () => process.env.YUANBAO_PROBE_STATE_DIR || defaultProbeStateDir("yuanbao-probe");
 
 const main = async (args) => {
     dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
     const dryRun = args.includes("--dry-run");
     if (args.includes("--test-mail")) {
-        await sendMail({
+        await sendProbeMail({
+            to: mailTo(),
             subject: "[freesavevideo] Yuanbao probe test mail",
             text: "If you can read this, Yuanbao cookie alerts will reach you.",
         });
@@ -190,7 +139,7 @@ const main = async (args) => {
     const cookieFile = resolveYuanbaoCookieFile();
     const dir = stateDir();
     const stateFile = join(dir, "state.json");
-    const previous = await readState(stateFile);
+    const previous = await readProbeState(stateFile);
 
     let status = "ok";
     let detail = "";
@@ -210,20 +159,13 @@ const main = async (args) => {
     const { state, notify } = nextProbeState(previous, status);
     if (result.refreshed) state.lastRefreshedAt = state.lastCheckedAt;
 
-    let mailError = "";
-    if (notify && !dryRun) {
-        try {
-            await sendMail(buildMail(notify, state, detail));
-            if (notify === "alert") {
-                state.alerted = true;
-                state.alertOpen = true;
-            }
-        } catch (error) {
-            // Leave alerted unset so the next run retries the mail.
-            mailError = error?.message || String(error);
-            if (notify === "recovered") state.alertOpen = true;
-        }
-    }
+    const mailError = await deliverProbeNotice({
+        notify,
+        state,
+        mail: notify && buildMail(notify, state, detail),
+        dryRun,
+        to: mailTo(),
+    });
 
     const line = [
         state.lastCheckedAt,
@@ -237,11 +179,7 @@ const main = async (args) => {
     ].filter(Boolean).join(" ");
     console.log(`[yuanbao-probe] ${line}`);
 
-    if (!dryRun) {
-        await mkdir(dir, { recursive: true });
-        await writeFile(stateFile, `${JSON.stringify(state, null, 2)}\n`, "utf8");
-        await appendFile(join(dir, "probe.log"), `${line}\n`, "utf8");
-    }
+    if (!dryRun) await saveProbeRun(dir, state, line);
 
     if (status === "ok") return 0;
     return status === "expired" ? 1 : 2;

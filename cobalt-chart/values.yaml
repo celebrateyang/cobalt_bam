@@ -38,13 +38,17 @@ upstream:
   healthCheckIntervalMs: 600000
 
 instagram:
+  # Instagram extraction uses only these upstream nodes (comma-separated; each
+  # must also be in upstream.urls/globalUrls/cnUrls). GKE then stops using its
+  # own Instagram login, so the session is kept on one machine (api7).
+  upstreamUrls: "https://api7.freesavevideo.online"
   # 亚马逊服务器
   # upstreamUrl: "http://api1.freesavevideo.online:9000"
   # 笔记本服务器
   # upstreamUrl: "https://api2.freesavevideo.online"
   # 台式机服务器
-    upstreamUrl: "https://api3.freesavevideo.online"
-    upstreamTimeoutMs: 12000
+  upstreamUrl: "https://api3.freesavevideo.online"
+  upstreamTimeoutMs: 12000
 
 douyin:
   # Route large files through upstream fallback to avoid CDN mid-stream closes.

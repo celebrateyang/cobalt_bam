@@ -3,7 +3,7 @@ import { resolveRedirectingURL } from "../url.js";
 import { env, genericUserAgent } from "../../config.js";
 import { createStream } from "../../stream/manage.js";
 import { getCookie, updateCookie } from "../cookie/manager.js";
-import { requestInstagramUpstream } from "../upstream/instagram.js";
+import { pinnedInstagramOrigins, requestInstagramUpstream } from "../upstream/instagram.js";
 import {
     getInstagramUpstreamPicker,
     isInstagramUpstreamMedia,
@@ -112,6 +112,13 @@ const postQuery = {
 // cookie fallbacks past the main API's upstream timeout. Detect the redirect
 // without following it and skip that cookie for a while.
 const COOKIE_BENCH_MS = 15 * 60 * 1000;
+const PINNED_UPSTREAM_TIMEOUT_MS = 20000;
+
+// With INSTAGRAM_UPSTREAM_URLS set, the main server leaves logins to the
+// pinned upstream: using the same session from GKE's datacenter IP as well is
+// what gets it revoked. Upstream nodes keep using their own cookies.
+const usesLocalLogin = () =>
+    /^(1|true)$/i.test(String(process.env.IS_UPSTREAM_SERVER || "").trim()) || !pinnedInstagramOrigins();
 const benchedCookies = new Map();
 
 export const isCookieBenched = (cookie, now = Date.now()) => {
@@ -182,12 +189,17 @@ export default function instagram(obj) {
 
     let upstreamTimedOut = false;
     const requestUpstreamCobalt = async (postUrl) => {
-        const timeoutMs =
+        const configuredTimeoutMs =
             typeof env.upstreamTimeoutMs === "number" &&
             Number.isFinite(env.upstreamTimeoutMs) &&
             env.upstreamTimeoutMs > 0
                 ? env.upstreamTimeoutMs
                 : 12000;
+        // A pinned node has no other node to race against, so give its slower
+        // session fallbacks (cookie GraphQL, mobile API, embed) time to finish.
+        const timeoutMs = pinnedInstagramOrigins()
+            ? Math.max(configuredTimeoutMs, PINNED_UPSTREAM_TIMEOUT_MS)
+            : configuredTimeoutMs;
 
         try {
             const start = Date.now();
@@ -883,12 +895,12 @@ export default function instagram(obj) {
             `dispatcher=${dispatcher ? "yes" : "no"}`
         );
         try {
-            const storedCookie = getCookie('instagram');
+            const storedCookie = usesLocalLogin() ? getCookie('instagram') : undefined;
             // Re-checked before each fallback: a redirect mid-request benches it.
             const sessionCookie = () => (isCookieBenched(storedCookie) ? null : storedCookie);
             const cookie = sessionCookie();
 
-            const bearer = getCookie('instagram_bearer');
+            const bearer = usesLocalLogin() ? getCookie('instagram_bearer') : undefined;
             const token = bearer?.values()?.token;
 
             log(
@@ -991,6 +1003,22 @@ export default function instagram(obj) {
     }
 
     async function getStory(username, id) {
+        // Stories need a login; with a pinned upstream that login lives there.
+        if (!usesLocalLogin()) {
+            const upstream = await requestUpstreamCobalt(
+                `https://www.instagram.com/stories/${encodeURIComponent(username)}/${encodeURIComponent(id)}/`
+            );
+            if (upstream?.picker) return upstream;
+            if (!upstream?.url) return { error: upstreamTimedOut ? "upstream.timeout" : "fetch.empty" };
+            if (upstream.isPhoto) return { urls: upstream.url, filename: upstream.filename, isPhoto: true };
+            return {
+                urls: upstream.url,
+                filename: upstream.filename || `instagram_${id}.mp4`,
+                audioFilename: `instagram_${id}_audio`,
+                duration: upstream.duration,
+            };
+        }
+
         const cookie = getCookie('instagram');
         if (!cookie) return { error: "link.unsupported" };
 

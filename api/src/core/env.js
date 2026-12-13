@@ -121,6 +121,10 @@ export const loadEnvs = (env = process.env) => {
         upstreamCircuitCooldownMs: parsePositiveInt(env.UPSTREAM_CIRCUIT_COOLDOWN_MS, 60000),
         upstreamHealthCheckIntervalMs: parsePositiveInt(env.UPSTREAM_HEALTH_CHECK_INTERVAL_MS, 600000),
         instagramUpstreamURL: env.INSTAGRAM_UPSTREAM_URL || parseUpstreamURLs(env)[0],
+        // When set, Instagram extraction uses only these upstream nodes (they
+        // must also be in the upstream pool) and the main server stops using
+        // its own Instagram login, so one session lives on one machine.
+        instagramUpstreamURLs: parseURLList(env.INSTAGRAM_UPSTREAM_URLS),
         instagramUpstreamApiKey: env.INSTAGRAM_UPSTREAM_API_KEY || env.UPSTREAM_API_KEY,
         instagramUpstreamTimeoutMs: parsePositiveInt(
             env.INSTAGRAM_UPSTREAM_TIMEOUT_MS ?? env.UPSTREAM_TIMEOUT_MS,

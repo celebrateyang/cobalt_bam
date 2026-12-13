@@ -7,7 +7,7 @@ import { getInstagramUpstreamPicker, isInstagramUpstreamMedia } from "./instagra
 import instagram from "../services/instagram.js";
 
 const setup = (t) => {
-    const keys = ["apiURL", "upstreamURLs", "upstreamGlobalURLs", "upstreamCnURLs"];
+    const keys = ["apiURL", "upstreamURLs", "upstreamGlobalURLs", "upstreamCnURLs", "instagramUpstreamURLs"];
     const previous = Object.fromEntries(keys.map((key) => [key, env[key]]));
     const originalFetch = globalThis.fetch;
     t.after(() => {
@@ -15,7 +15,7 @@ const setup = (t) => {
         globalThis.fetch = originalFetch;
         refreshUpstreamPool();
     });
-    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = [];
+    env.upstreamURLs = env.upstreamGlobalURLs = env.upstreamCnURLs = env.instagramUpstreamURLs = [];
     refreshUpstreamPool();
     env.apiURL = "http://localhost:9000/";
     env.upstreamGlobalURLs = [3, 5, 7].map((n) => `https://api${n}.freesavevideo.online`);
@@ -175,4 +175,58 @@ test("upstream tunnels that are not single images are still rejected", () => {
     assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url, filename: "a.jpg" }), true);
     assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url, filename: "a.mp4" }), false);
     assert.equal(isInstagramUpstreamMedia({ status: "tunnel", url: "https://cdn.example/a.jpg", filename: "a.jpg" }), false);
+});
+
+test("INSTAGRAM_UPSTREAM_URLS pins extraction to the listed node only", async (t) => {
+    const nodes = setup(t);
+    const previousRole = process.env.IS_UPSTREAM_SERVER;
+    t.after(() => { process.env.IS_UPSTREAM_SERVER = previousRole ?? ""; });
+    process.env.IS_UPSTREAM_SERVER = "false";
+    env.instagramUpstreamURLs = ["https://api7.freesavevideo.online/"];
+    const called = [];
+    globalThis.fetch = async (url) => {
+        called.push(new URL(url).origin);
+        return Response.json({ status: "redirect", url: "https://cdn.example/video.mp4" });
+    };
+    const result = await requestInstagramUpstream({ payload });
+    assert.equal(result.upstreamOrigin, nodes[2]);
+    assert.deepEqual(called, [nodes[2]]);
+});
+
+test("a pinned node outside the pool, or the server itself, leaves nothing to call", async (t) => {
+    setup(t);
+    const called = [];
+    globalThis.fetch = async (url) => {
+        called.push(new URL(url).origin);
+        return Response.json({ status: "redirect", url: "https://cdn.example/video.mp4" });
+    };
+    env.instagramUpstreamURLs = ["https://api9.freesavevideo.online"];
+    assert.equal(await requestInstagramUpstream({ payload }), null);
+
+    // On api7 itself (API_URL is api2, the same machine) the pin must not
+    // chain to api3/api5 or loop back to itself through api7.
+    const previousRole = process.env.IS_UPSTREAM_SERVER;
+    t.after(() => { process.env.IS_UPSTREAM_SERVER = previousRole ?? ""; });
+    process.env.IS_UPSTREAM_SERVER = "true";
+    env.instagramUpstreamURLs = ["https://api7.freesavevideo.online"];
+    env.apiURL = "https://api2.freesavevideo.online/";
+    assert.equal(await requestInstagramUpstream({ payload }), null);
+    assert.deepEqual(called, []);
+});
+
+test("with a pinned upstream, stories are forwarded there instead of using a local login", async (t) => {
+    const nodes = setup(t);
+    env.instagramUpstreamURLs = [nodes[2]];
+    const previousRole = process.env.IS_UPSTREAM_SERVER;
+    t.after(() => { process.env.IS_UPSTREAM_SERVER = previousRole ?? ""; });
+    process.env.IS_UPSTREAM_SERVER = "false";
+    const bodies = [];
+    globalThis.fetch = async (url, options) => {
+        assert.equal(new URL(url).origin, nodes[2]);
+        bodies.push(JSON.parse(options.body));
+        return Response.json({ status: "redirect", url: "https://cdn.example/story.mp4", filename: "story.mp4" });
+    };
+    const result = await instagram({ username: "someone", storyId: "123" });
+    assert.equal(result.urls, "https://cdn.example/story.mp4");
+    assert.equal(bodies[0].url, "https://www.instagram.com/stories/someone/123/");
 });

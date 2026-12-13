@@ -206,6 +206,7 @@ sudo service nscd start
 | `UPSTREAM_CIRCUIT_FAILURES` | `3` | `3` | consecutive node-level failures before an upstream is temporarily removed from selection. |
 | `UPSTREAM_CIRCUIT_COOLDOWN_MS` | `60000` | `120000` | cooldown before a failed upstream node can be tried again. |
 | `UPSTREAM_HEALTH_CHECK_INTERVAL_MS` | `600000` | `600000` | active upstream `/health` polling interval on the main API. Set to 600000 for 10 minutes. |
+| `INSTAGRAM_UPSTREAM_URLS` | not used | `https://api7.example.com` | comma-separated upstream nodes Instagram posts and stories are sent to; each must also be in the upstream pool. on a main server, it also stops using its own `instagram`/`instagram_bearer` login, so one session is used from one machine. on an upstream node (`IS_UPSTREAM_SERVER=true`), it stops Instagram from being handed on to other nodes. |
 | `INSTAGRAM_UPSTREAM_URL` | not used | `https://example.ngrok-free.app/` | fallback cobalt instance used when instagram/bilibili/douyin extraction fails locally (e.g. WAF/rate-limits), and optionally for Instagram creator sync (Discover/admin). |
 | `INSTAGRAM_UPSTREAM_API_KEY` | not used | `11111111-1111-1111-1111-111111111111` | optional `Api-Key` value (sent as `Authorization: Api-Key ...`) for `INSTAGRAM_UPSTREAM_URL`. |
 | `INSTAGRAM_UPSTREAM_TIMEOUT_MS` | `12000` | `8000` | request timeout (ms) for upstream fallback. |

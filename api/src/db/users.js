@@ -13,6 +13,7 @@ import { nanoid } from "nanoid";
 import { generateClipboardPersonalCode } from "../core/clipboard-personal.js";
 import { evaluateMembershipFeatureEligibility } from "../core/membership-features.js";
 import { createDownloadProtectionStarter, calculateDownloadCharge } from "../core/download-protection.js";
+import { resolveSignupCredits } from "../core/signup-credit-experiment.js";
 
 const generateReferralCode = () => nanoid(10);
 const isUniqueViolation = (error) =>
@@ -295,6 +296,12 @@ export const initUserDatabase = async () => {
     );
     await query(
         `CREATE INDEX IF NOT EXISTS idx_users_last_seen_at ON users(last_seen_at DESC);`,
+    );
+    // Signup credit A/B test: group label and credits granted at account creation.
+    await query(
+        `ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS signup_experiment TEXT,
+            ADD COLUMN IF NOT EXISTS signup_points INTEGER;`,
     );
 
     await initFeedbackDatabase();
@@ -675,6 +682,30 @@ export const initUserDatabase = async () => {
     console.log("✅ User database initialized");
 };
 
+// initUserDatabase only runs from the manual init-users script, not on API
+// start, so the signup INSERT ensures its experiment columns itself, once per
+// process. The catalog check avoids taking an ALTER TABLE lock when they exist.
+let signupColumnsReady = null;
+const ensureSignupExperimentColumns = () => {
+    signupColumnsReady ??= (async () => {
+        const existing = await query(
+            `SELECT count(*)::int AS n FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = 'users'
+               AND column_name IN ('signup_experiment', 'signup_points');`,
+        );
+        if (Number(existing.rows[0]?.n) === 2) return;
+        await query(
+            `ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS signup_experiment TEXT,
+                ADD COLUMN IF NOT EXISTS signup_points INTEGER;`,
+        );
+    })().catch((error) => {
+        signupColumnsReady = null;
+        throw error;
+    });
+    return signupColumnsReady;
+};
+
 export const upsertUserFromClerk = async ({
     clerkUserId,
     primaryEmail,
@@ -682,6 +713,7 @@ export const upsertUserFromClerk = async ({
     avatarUrl,
     clerkCreatedAt = null,
 }) => {
+    await ensureSignupExperimentColumns();
     const client = await getClient();
     const now = Date.now();
     const referralCode = generateReferralCode();
@@ -783,12 +815,20 @@ export const upsertUserFromClerk = async ({
                 signup_blocked_at,
                 created_at,
                 updated_at,
-                download_protection_eligible
+                download_protection_eligible,
+                signup_experiment,
+                signup_points
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
                 NOT $9 AND $14::bigint IS NOT NULL AND
-                $14::bigint >= (SELECT started_at FROM download_protection_rollout WHERE singleton = TRUE))
+                $14::bigint >= (SELECT started_at FROM download_protection_rollout WHERE singleton = TRUE),
+                $15, $8)
             RETURNING *;
         `;
+
+        const signupCredits = resolveSignupCredits({
+            clerkUserId,
+            blocked: blockDuplicateSignup,
+        });
 
         let lastError;
         for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -803,7 +843,7 @@ export const upsertUserFromClerk = async ({
                     normalizedAvatarUrl,
                     now,
                     attemptReferralCode,
-                    blockDuplicateSignup ? 0 : 20,
+                    signupCredits.points,
                     blockDuplicateSignup,
                     blockDuplicateSignup ? "duplicate_normalized_email" : null,
                     blockDuplicateSignup ? now : null,
@@ -811,6 +851,7 @@ export const upsertUserFromClerk = async ({
                     now,
                     Number.isFinite(Number(clerkCreatedAt)) && clerkCreatedAt != null
                         ? Number(clerkCreatedAt) : null,
+                    signupCredits.experimentGroup,
                 ]);
 
                 await client.query("COMMIT");

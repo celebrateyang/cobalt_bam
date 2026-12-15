@@ -238,7 +238,8 @@ xFollowProofs:
 signupCreditExperiment:
   # Signup credit A/B test (api/src/core/signup-credit-experiment.js): when
   # enabled, half of new accounts get 6 signup credits instead of 20.
-  enabled: false
+  # Live since 2026-12-15.
+  enabled: true
 
 downloadProblemReport:
   enabled: true

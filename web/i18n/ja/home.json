@@ -7,7 +7,7 @@
         "promotion_post": "サイトへのリンクを含む80語以上の紹介記事：承認後に300ポイント。",
         "promotion_video": "サイトを紹介する1分以上の動画：承認後に500ポイント。",
         "promotion_review": "アカウントページからリンクやプロフィールを提出してください。管理者の承認後に付与されます。",
-        "desktop": "パソコン版 Chrome 対応",
+        "desktop": "パソコン版 Chrome・Edge 対応",
         "no_ads": "広告なし",
         "free_options": "無料で使う方法あり",
         "free_plugin": "無料ブラウザー拡張機能",
@@ -154,7 +154,9 @@
         "title": "Webページから直接ダウンロード",
         "description": "Taobaoなどのサイトで動画や画像を見つけたら、拡張機能で検出してワンクリックで保存できます。",
         "install": "Chrome拡張機能をインストール",
-        "installed": "Chrome拡張機能はインストール済み",
+        "add_chrome": "Chrome に追加",
+        "add_edge": "Edge に追加",
+        "installed": "拡張機能はインストール済み",
         "checking": "拡張機能を確認中..."
     },
     "feedback": {

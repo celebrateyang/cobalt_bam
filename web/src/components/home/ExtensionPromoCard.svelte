@@ -7,12 +7,15 @@
     import {
         detectFreeSaveVideoExtensionInstalled,
         isChromiumLike,
+        isEdgeBrowser,
         openFreeSaveVideoExtensionStore,
     } from "$lib/extension/freesavevideo";
 
     let extensionStatus: "checking" | "installed" | "missing" = "checking";
+    let edgeBrowser = false;
 
     onMount(() => {
+        edgeBrowser = isEdgeBrowser();
         if (!isChromiumLike()) {
             extensionStatus = "missing";
             return;
@@ -28,7 +31,7 @@
             ? $t("home.extension.installed")
             : extensionStatus === "checking"
               ? $t("home.extension.checking")
-              : $t("home.extension.install");
+              : $t(edgeBrowser ? "home.extension.add_edge" : "home.extension.add_chrome");
 </script>
 
 <button

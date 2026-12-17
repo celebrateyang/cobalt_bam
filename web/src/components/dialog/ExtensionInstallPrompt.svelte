@@ -1,17 +1,27 @@
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
-    import { FREESAVEVIDEO_EXTENSION_STORE_URL } from "$lib/extension/freesavevideo";
+    import { onMount } from "svelte";
+    import {
+        getFreeSaveVideoExtensionStoreUrl,
+        getPreferredExtensionStoreBrowser,
+        type ExtensionStoreBrowser,
+    } from "$lib/extension/freesavevideo";
 
     export let titleKey: string;
     export let bodyKey: string;
-    export let onInstall: () => void;
+    export let onInstall: (browser: ExtensionStoreBrowser) => void;
+
+    let preferredBrowser: ExtensionStoreBrowser = "chrome";
+    onMount(() => {
+        preferredBrowser = getPreferredExtensionStoreBrowser();
+    });
     export let onDismiss: () => void;
 </script>
 
 <div class="extension-prompt">
     <a
         class="extension-product"
-        href={FREESAVEVIDEO_EXTENSION_STORE_URL}
+        href={getFreeSaveVideoExtensionStoreUrl(preferredBrowser)}
         target="_blank"
         rel="noopener noreferrer"
     >
@@ -27,11 +37,11 @@
         </div>
     </div>
     <div class="extension-prompt-actions">
-        <button type="button" class="install-button chrome" on:click={onInstall}>
+        <button type="button" class="install-button chrome" on:click={() => onInstall("chrome")}>
             <span class="browser-icon chrome-icon"></span>
             {$t("dialog.tiktok_download.extension.chrome")}
         </button>
-        <button type="button" class="install-button edge" on:click={onInstall}>
+        <button type="button" class="install-button edge" on:click={() => onInstall("edge")}>
             <span class="browser-icon edge-icon"></span>
             {$t("dialog.tiktok_download.extension.edge")}
         </button>

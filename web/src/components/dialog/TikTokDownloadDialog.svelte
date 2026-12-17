@@ -10,6 +10,7 @@
         isChromiumLike,
         openFreeSaveVideoExtensionStore,
         sendExternalExtensionMessage,
+        type ExtensionStoreBrowser,
     } from "$lib/extension/freesavevideo";
 
     import DialogContainer from "$components/dialog/DialogContainer.svelte";
@@ -156,10 +157,10 @@
         }
     };
 
-    const openExtensionStore = () => {
+    const openExtensionStore = (browser?: ExtensionStoreBrowser) => {
         extensionStoreOpened = true;
         startExtensionInstallPolling();
-        openFreeSaveVideoExtensionStore();
+        openFreeSaveVideoExtensionStore(browser);
     };
 
     const maybeRetryAfterExtensionInstall = () => {

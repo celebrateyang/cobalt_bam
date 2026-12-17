@@ -10,9 +10,11 @@
     import { downloadAmazonMp4 } from "@freesavevideo/amazon-direct/runner";
     import {
         detectFreeSaveVideoExtensionInstalled,
-        FREESAVEVIDEO_EXTENSION_STORE_URL,
+        getFreeSaveVideoExtensionStoreUrl,
         isChromiumLike,
+        isEdgeBrowser,
         openFreeSaveVideoExtensionStore,
+        type ExtensionStoreBrowser,
     } from "$lib/extension/freesavevideo";
 
     import DialogContainer from "$components/dialog/DialogContainer.svelte";
@@ -178,10 +180,10 @@
         }, 1500);
     };
 
-    const openExtensionStore = () => {
+    const openExtensionStore = (browser?: ExtensionStoreBrowser) => {
         extensionStoreOpened = true;
         startExtensionInstallPolling();
-        openFreeSaveVideoExtensionStore();
+        openFreeSaveVideoExtensionStore(browser);
     };
 
     const isExpectedResponse = (response: Response) => {
@@ -541,7 +543,7 @@
         </header>
 
         {#if showExtensionInstallLink}
-            <a class="media-notice install-link" href={FREESAVEVIDEO_EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer">{$t("home.extension.install")}</a>
+            <a class="media-notice install-link" href={getFreeSaveVideoExtensionStoreUrl()} target="_blank" rel="noopener noreferrer">{$t(isEdgeBrowser() ? "home.extension.add_edge" : "home.extension.add_chrome")}</a>
         {:else if noticeText}
             <p class="media-notice" role="note">{noticeText}</p>
         {/if}

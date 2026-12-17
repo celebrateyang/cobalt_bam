@@ -1,6 +1,25 @@
 export const FREESAVEVIDEO_EXTENSION_ID = "pcpbaaiagdihbnbpbcdkeofheepadcid";
+export const FREESAVEVIDEO_EDGE_EXTENSION_ID = "eeaemlajahjnejfellnhljndadajokgj";
 export const FREESAVEVIDEO_EXTENSION_STORE_URL =
     "https://chromewebstore.google.com/detail/freesavevideo-downloader/pcpbaaiagdihbnbpbcdkeofheepadcid";
+export const FREESAVEVIDEO_EDGE_EXTENSION_STORE_URL =
+    "https://microsoftedge.microsoft.com/addons/detail/freesavevideo-downloader/eeaemlajahjnejfellnhljndadajokgj";
+
+export type ExtensionStoreBrowser = "chrome" | "edge";
+
+export const isEdgeBrowser = () => {
+    if (typeof navigator === "undefined") return false;
+    return /\bEdg(?:A|iOS)?\//.test(navigator.userAgent || "");
+};
+
+export const getPreferredExtensionStoreBrowser = (): ExtensionStoreBrowser =>
+    isEdgeBrowser() ? "edge" : "chrome";
+
+export const getFreeSaveVideoExtensionStoreUrl = (
+    browser: ExtensionStoreBrowser = getPreferredExtensionStoreBrowser(),
+) => browser === "edge"
+    ? FREESAVEVIDEO_EDGE_EXTENSION_STORE_URL
+    : FREESAVEVIDEO_EXTENSION_STORE_URL;
 
 export const isChromiumLike = () => {
     if (typeof navigator === "undefined") return false;
@@ -9,7 +28,21 @@ export const isChromiumLike = () => {
         !/\b(?:OPR|Opera|SamsungBrowser|CriOS|FxiOS)\//.test(ua);
 };
 
-export const sendExternalExtensionMessage = <T,>(message: Record<string, unknown>) =>
+// Chrome Web Store and Edge Add-ons builds have different IDs; try the
+// one matching this browser first, then the other.
+const getExtensionIds = () => isEdgeBrowser()
+    ? [FREESAVEVIDEO_EDGE_EXTENSION_ID, FREESAVEVIDEO_EXTENSION_ID]
+    : [FREESAVEVIDEO_EXTENSION_ID, FREESAVEVIDEO_EDGE_EXTENSION_ID];
+
+export const sendExternalExtensionMessage = async <T,>(message: Record<string, unknown>) => {
+    for (const extensionId of getExtensionIds()) {
+        const response = await sendExternalExtensionMessageTo<T>(extensionId, message);
+        if (response !== null) return response;
+    }
+    return null;
+};
+
+const sendExternalExtensionMessageTo = <T,>(extensionId: string, message: Record<string, unknown>) =>
     new Promise<T | null>((resolve) => {
         const runtime = (globalThis as typeof globalThis & {
             chrome?: {
@@ -30,7 +63,7 @@ export const sendExternalExtensionMessage = <T,>(message: Record<string, unknown
         }
 
         try {
-            runtime.sendMessage(FREESAVEVIDEO_EXTENSION_ID, message, (response?: T) => {
+            runtime.sendMessage(extensionId, message, (response?: T) => {
                 if (runtime.lastError) {
                     resolve(null);
                     return;
@@ -97,7 +130,7 @@ export const detectFreeSaveVideoExtensionInstalled = async () => (
     await detectExtensionInstalledExternally()
 );
 
-export const openFreeSaveVideoExtensionStore = () => {
+export const openFreeSaveVideoExtensionStore = (browser?: ExtensionStoreBrowser) => {
     if (typeof window === "undefined") return;
-    window.open(FREESAVEVIDEO_EXTENSION_STORE_URL, "_blank", "noopener,noreferrer");
+    window.open(getFreeSaveVideoExtensionStoreUrl(browser), "_blank", "noopener,noreferrer");
 };

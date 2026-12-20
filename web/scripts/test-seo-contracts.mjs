@@ -357,8 +357,8 @@ test('Aparat has real English and Persian pages without inventing Persian app ro
     assert.equal(routing.isLangPrefixedPath(path), true);
     assert.deepEqual(indexing.getLocalizedRoute(path), { lang: 'fa', path: '/download/aparat-video-downloader' });
     assert.equal(indexing.getLocalizedRoute('/fa/download/youtube-download'), null);
-    // Index focus: the Persian page stays reachable but consolidates into English.
-    assert.equal(indexing.shouldNoindexLocalizedPath('/download/aparat-video-downloader', 'fa'), true);
+    // Aparat is an Iranian platform, so its Persian page keeps its own indexing.
+    assert.equal(indexing.shouldNoindexLocalizedPath('/download/aparat-video-downloader', 'fa'), false);
     assert.equal(indexing.shouldNoindexLocalizedPath('/download/aparat-video-downloader', 'en'), false);
 });
 
@@ -605,6 +605,26 @@ test('both root redirect implementations preserve queries and avoid shared langu
         assert.equal(response.headers.get('cache-control'), 'private, no-store');
         assert.equal(serverHeaders['Cache-Control'], 'private, no-store');
     }
+});
+
+test('language and legacy redirects in hooks keep the query string', async () => {
+    const { handle } = load('src/hooks.server.ts');
+    const run = async (path) => {
+        const url = new URL(`https://freesavevideo.online${path}`);
+        const request = new Request(url, { headers: { 'accept-language': 'en' } });
+        try {
+            await handle({ event: { url, request }, resolve: () => new Response('') });
+        } catch (error) {
+            return error;
+        }
+        assert.fail(`${path} did not redirect`);
+    };
+    const lang = await run('/download?utm_source=chatgpt.com&x=1');
+    assert.equal(lang.status, 302);
+    assert.equal(lang.location, '/en/download?utm_source=chatgpt.com&x=1');
+    const legacy = await run('/en/about?utm_source=chatgpt.com');
+    assert.equal(legacy.status, 308);
+    assert.equal(legacy.location, '/en/about/general?utm_source=chatgpt.com');
 });
 
 test('alternative articles replace the combined URL with independent indexable pages', async () => {
@@ -1109,7 +1129,7 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     const xml = await response.text();
     assert(xml.includes('<loc>https://freesavevideo.online/en/download/google-drive-video-downloader</loc>'));
     assert(!xml.includes('/zh/download/google-drive-video-downloader'));
-    const hubs = ['/en', '/en/download', '/de/download', '/es/download', '/ja/download'];
+    const hubs = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/es/download', '/ja/download'];
     for (const path of hubs) assert(xml.includes(`<loc>https://freesavevideo.online${path}</loc>`));
     const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader', 'cctv-video-downloader', 'ok-ru-video-downloader', 'niconico-video-downloader', 'kugou-music-downloader', 'podcast-downloader'];
     const expected = new Set(hubs);
@@ -1121,6 +1141,7 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     expected.add('/zh/download/kugou-music-downloader');
     expected.add('/ru/download/ok-ru-video-downloader');
     expected.add('/ja/download/niconico-video-downloader');
+    expected.add('/fa/download/aparat-video-downloader');
     const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
     assert.equal(new Set(locations).size, locations.length);
     assert.deepEqual(new Set(locations.map(location => new URL(location).pathname)), expected);
@@ -1132,6 +1153,7 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     for (const path of alternates) assert(expected.has(path), `hreflang points at non-indexable ${path}`);
     // Index-focus policy: translations noindex unless they are allowlisted hubs.
     assert.equal(shouldNoindexLocalizedPath('/', 'zh'), true);
+    for (const lang of ['de', 'es', 'fr']) assert.equal(shouldNoindexLocalizedPath('/', lang), false, lang);
     assert.equal(shouldNoindexLocalizedPath('/download/youtube-download', 'de'), true);
     assert.equal(shouldNoindexLocalizedPath('/download', 'es'), false);
     assert.equal(shouldNoindexLocalizedPath('/download', 'fr'), true);

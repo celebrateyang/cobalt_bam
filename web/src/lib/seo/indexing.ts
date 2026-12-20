@@ -16,9 +16,16 @@ const isPathOrDescendant = (path: string, base: string): boolean =>
 // ~140 crawled or discovered URLs were left out by Google's quality selection.
 // Concentrate indexing on English pages plus the localized pages that already
 // earned impressions. Translations stay reachable for users (noindex,follow).
+//
+// 2026-12-20: ChatGPT referrals fell ~30-60% once Bing/OpenAI dropped the
+// noindexed homepages and the Persian Aparat page, which had been earning
+// ChatGPT landings. Re-open the de/es/fr homepages and the Persian Aparat page.
 export const indexableLocalizedPaths: Readonly<Record<string, readonly string[]>> = {
-    de: ['/download'],
-    es: ['/download'],
+    de: ['/', '/download'],
+    es: ['/', '/download'],
+    fr: ['/'],
+    // Aparat is an Iranian platform: the Persian page is its primary market page.
+    fa: ['/download/aparat-video-downloader'],
     // Niconico is a Japanese-market platform, so its Japanese page keeps indexing.
     ja: ['/download', '/download/niconico-video-downloader'],
     // OK.ru (Odnoklassniki) is a Russian-market platform.

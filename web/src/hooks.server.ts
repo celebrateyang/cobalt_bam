@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit';
+import { building } from '$app/environment';
 import { agentDiscoveryLinkHeader } from '$lib/seo/agent-discovery';
 
 import { getPreferredLanguage, getRequestCountry, isLangPrefixedPath } from '$lib/seo/language-routing';
@@ -28,12 +29,15 @@ export const handle: Handle = async ({ event, resolve }) => {
     const pathname = event.url.pathname;
     const localizedRoute = getLocalizedRoute(pathname);
     const documentLanguage = localizedRoute?.lang ?? 'en';
+    // Keep utm_source and other parameters across redirects so analytics keeps
+    // the visit's source. Prerendering forbids reading url.search (and has none).
+    const search = building ? '' : event.url.search;
     const isNavigationRequest =
         event.request.method === 'GET' || event.request.method === 'HEAD';
 
     if (isNavigationRequest) {
         const legacyRedirectTarget = getLegacyRedirectTarget(pathname);
-        if (legacyRedirectTarget) throw redirect(308, legacyRedirectTarget);
+        if (legacyRedirectTarget) throw redirect(308, `${legacyRedirectTarget}${search}`);
     }
 
     if (
@@ -46,7 +50,7 @@ export const handle: Handle = async ({ event, resolve }) => {
             acceptLanguage: event.request.headers.get('accept-language'),
             country: getRequestCountry(event.request),
             userAgent: event.request.headers.get('user-agent'),
-        })}${pathname}`);
+        })}${pathname}${search}`);
     }
 
     const response = await resolve(event, {

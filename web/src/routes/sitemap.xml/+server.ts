@@ -16,7 +16,7 @@ const lastModified = {
 // Index-focus sitemap (2026-11-30): only URLs that stay indexable under
 // `shouldNoindexLocalizedPath` - English pages plus the localized hubs that
 // already earned impressions. Translated variants are noindex,follow.
-const hubPaths = ['/en', '/en/download', '/de/download', '/es/download', '/ja/download'];
+const hubPaths = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/es/download', '/ja/download'];
 // Dedicated pages reviewed in the November 2026 landing-page traffic analysis.
 const featuredLandingSlugs = [
     'suno-downloader',

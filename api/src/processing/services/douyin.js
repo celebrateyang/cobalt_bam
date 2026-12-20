@@ -495,13 +495,17 @@ const fetchWebAwemeDetail = async (videoId) => {
 // a browser cookie or X-Bogus signature.
 // Douyin reports item-level visibility in filter_detail.filter_reason (for
 // example "author_secret" with the notice "作品暂时无法查看"). Only reasons
-// that are clearly the author's privacy setting or a deletion short-circuit
-// extraction; unknown reasons keep the existing fallback chain.
+// that are clearly the author's privacy setting, a deletion or paid content
+// short-circuit extraction; unknown reasons keep the existing fallback chain.
+// Paid (charge) items, e.g. "base_charge_demotion_incompatibility" on a
+// creator's paid-membership course, only expose a short preview to unpaid
+// viewers on every endpoint and upstream, so retrying them just stalls.
 export const getDouyinFilterError = (filterReason) => {
     const reason = String(filterReason || "").toLowerCase();
     if (!reason) return null;
     if (/secret|self_see|friend|private/.test(reason)) return "content.video.private";
     if (/delete/.test(reason)) return "content.video.unavailable";
+    if (/charge|paid/.test(reason)) return "content.platform_restricted";
     return null;
 };
 
@@ -1894,6 +1898,10 @@ export default async function(obj) {
                     filterReasons,
                     upstream: isUpstreamServer,
                 });
+                const shareFilterError = filterReasons
+                    .map((reason) => getDouyinFilterError(reason))
+                    .find(Boolean);
+                if (shareFilterError) return { error: shareFilterError };
             }
 
             const discover = await tryResolveViaDiscover(videoId, "no_item_list");

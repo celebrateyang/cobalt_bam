@@ -208,6 +208,7 @@ test("Douyin filter reasons map only known privacy and deletion states", async (
     assert.equal(getDouyinFilterError("author_secret"), "content.video.private");
     assert.equal(getDouyinFilterError("status_self_see"), "content.video.private");
     assert.equal(getDouyinFilterError("status_deleted"), "content.video.unavailable");
+    assert.equal(getDouyinFilterError("base_charge_demotion_incompatibility"), "content.platform_restricted");
     assert.equal(getDouyinFilterError("some_new_reason"), null);
     assert.equal(getDouyinFilterError(null), null);
 });

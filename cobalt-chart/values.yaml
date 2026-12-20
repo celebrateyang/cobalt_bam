@@ -37,6 +37,12 @@ upstream:
   circuitCooldownMs: 60000
   healthCheckIntervalMs: 600000
 
+twitter:
+  # The Twitter/X upstream fallback uses only these upstream nodes
+  # (comma-separated; each must also be in upstream.urls/globalUrls/cnUrls).
+  # Sensitive media needs a logged-in X cookie, kept on one machine (api7).
+  upstreamUrls: "https://api7.freesavevideo.online"
+
 instagram:
   # Instagram extraction uses only these upstream nodes (comma-separated; each
   # must also be in upstream.urls/globalUrls/cnUrls). GKE then stops using its

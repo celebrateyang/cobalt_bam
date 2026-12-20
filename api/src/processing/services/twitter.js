@@ -149,6 +149,17 @@ const parseCard = (cardOuter) => {
     return [card.media_entities[mediaId]];
 };
 
+// Logged-out GraphQL hides sensitive or age-restricted media behind a
+// tombstone. Besides the older NsfwLoggedOut reason and "Age-restricted"
+// text, X now returns { tombstone: { __typename: "BlurredMediaTombstone" } }
+// with no reason or text; all of these need a logged-in cookie.
+export const isLoginRequiredTombstone = (tweetResult) => {
+    const reason = tweetResult?.reason ?? tweetResult?.result?.reason;
+    return reason === "NsfwLoggedOut"
+        || tweetResult?.tombstone?.__typename === "BlurredMediaTombstone"
+        || Boolean(tweetResult?.tombstone?.text?.text?.startsWith('Age-restricted'));
+};
+
 const extractGraphqlMedia = async (thread, dispatcher, id, guestToken, cookie) => {
     const addInsn = thread?.data?.threaded_conversation_with_injections_v2?.instructions?.find(
         insn => insn.type === 'TimelineAddEntries'
@@ -168,13 +179,26 @@ const extractGraphqlMedia = async (thread, dispatcher, id, guestToken, cookie) =
         const reason = tweetResult?.result?.reason;
         if (reason === 'Protected') {
             return { error: "content.post.private" };
-        } else if (reason === "NsfwLoggedOut" || tweetResult?.tombstone?.text?.text?.startsWith('Age-restricted')) {
+        } else if (isLoginRequiredTombstone(tweetResult)) {
             if (!cookie) {
                 return { error: "content.post.age" };
             }
 
-            const tweet = await requestTweet(dispatcher, id, guestToken, cookie).then(t => t.json());
-            return extractGraphqlMedia(tweet, dispatcher, id, guestToken);
+            const res = await requestTweet(dispatcher, id, guestToken, cookie);
+            const tweet = await res.json().catch(() => null);
+            const media = await extractGraphqlMedia(tweet, dispatcher, id, guestToken);
+            if (!media || media.error === "fetch.empty") {
+                // An expired cookie answers 401 "Could not authenticate you";
+                // report the age restriction instead of a generic empty fetch.
+                console.warn("[twitter] logged-in retry for sensitive post failed", {
+                    id,
+                    status: res.status,
+                    tombstone: tweetResult?.tombstone?.__typename,
+                    errors: tweet?.errors?.map(e => e?.message).filter(Boolean),
+                });
+                return { error: "content.post.age" };
+            }
+            return media;
         }
     }
 

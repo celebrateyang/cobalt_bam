@@ -126,6 +126,10 @@ export const loadEnvs = (env = process.env) => {
         // its own Instagram login, so one session lives on one machine.
         instagramUpstreamURLs: parseURLList(env.INSTAGRAM_UPSTREAM_URLS),
         instagramUpstreamApiKey: env.INSTAGRAM_UPSTREAM_API_KEY || env.UPSTREAM_API_KEY,
+        // When set, the Twitter/X upstream fallback goes only to these nodes
+        // (they must also be in the upstream pool), so the logged-in X cookie
+        // that sensitive media needs is kept on one machine.
+        twitterUpstreamURLs: parseURLList(env.TWITTER_UPSTREAM_URLS),
         instagramUpstreamTimeoutMs: parsePositiveInt(
             env.INSTAGRAM_UPSTREAM_TIMEOUT_MS ?? env.UPSTREAM_TIMEOUT_MS,
             12000,

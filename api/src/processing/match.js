@@ -75,6 +75,10 @@ const twitterUpstreamFallbackErrors = new Set([
     "content.post.unavailable",
     "fetch.empty",
 ]);
+// TWITTER_UPSTREAM_URLS pins the Twitter fallback to the node(s) holding the
+// logged-in X cookie; undefined lets every eligible global node be used.
+export const twitterUpstreamOrigins = () =>
+    env.twitterUpstreamURLs?.length ? env.twitterUpstreamURLs : undefined;
 const tiktokUpstreamFallbackErrors = new Set([
     "fetch.fail",
     "fetch.empty",
@@ -884,7 +888,9 @@ export default async function({ host, patternMatch, params, authType }) {
             console.log(
                 `[twitter] local error=${r.error}, trying upstream fallback`
             );
-            const upstream = await requestUpstreamCobalt(params);
+            const upstream = await requestUpstreamCobalt(params, {
+                allowedUpstreamOrigins: twitterUpstreamOrigins(),
+            });
             if (upstream) {
                 console.log(
                     `[twitter] upstream fallback success status=${upstream?.body?.status || "unknown"}`

@@ -690,25 +690,28 @@ const parseDouyinShareData = (html) => {
     return null;
 };
 
-const fetchDouyinMixItems = async (mixId) => {
+const toDouyinMixItem = (aweme) => {
+    const awemeId = aweme?.aweme_id ? String(aweme.aweme_id) : null;
+    if (!awemeId) return null;
+
+    return {
+        itemKey: `douyin:video:${awemeId}`,
+        url: `https://www.douyin.com/video/${awemeId}`,
+        title: buildDouyinItemTitle(aweme),
+        duration: toSecondsMaybeMs(aweme?.video?.duration ?? aweme?.duration),
+        episode: getDouyinCurrentEpisode(aweme),
+    };
+};
+
+const paginateDouyinMix = async (buildUrl, referer) => {
     const items = [];
     let cursor = 0;
 
     for (let page = 0; page < 100; page++) {
-        const url = new URL("https://m.douyin.com/aweme/v1/mix/aweme/");
-        url.searchParams.set("mix_id", String(mixId));
-        url.searchParams.set("cursor", String(cursor));
-        url.searchParams.set("count", "20");
-        url.searchParams.set("device_type", "");
-        url.searchParams.set("device_platform", "web");
-        url.searchParams.set("version_code", "280500");
-        url.searchParams.set("version_name", "28.5.0");
-        url.searchParams.set("aid", "1128");
-
-        const json = await fetch(url, {
+        const json = await fetch(buildUrl(cursor), {
             headers: {
                 "user-agent": DOUYIN_MOBILE_UA,
-                referer: "https://m.douyin.com/",
+                referer,
                 accept: "application/json, text/plain, */*",
             },
             signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
@@ -722,34 +725,64 @@ const fetchDouyinMixItems = async (mixId) => {
 
         const list = Array.isArray(json.aweme_list) ? json.aweme_list : [];
         for (const aweme of list) {
-            const awemeId = aweme?.aweme_id ? String(aweme.aweme_id) : null;
-            if (!awemeId) continue;
-
-            items.push({
-                itemKey: `douyin:video:${awemeId}`,
-                url: `https://www.douyin.com/video/${awemeId}`,
-                title: buildDouyinItemTitle(aweme),
-                duration: toSecondsMaybeMs(aweme?.video?.duration ?? aweme?.duration),
-            });
+            const item = toDouyinMixItem(aweme);
+            if (item) items.push(item);
         }
 
-        if (json.has_more !== 1) {
+        // m.douyin.com returns has_more as 0/1, iesdouyin.com as a boolean.
+        if (json.has_more !== 1 && json.has_more !== true) {
             break;
         }
 
-        const nextCursor =
-            typeof json.cursor === "number" && Number.isFinite(json.cursor)
-                ? json.cursor
-                : null;
-
-        if (nextCursor == null || nextCursor === cursor) {
+        const nextCursor = Number(json.cursor);
+        if (!Number.isFinite(nextCursor) || nextCursor <= cursor) {
             break;
         }
 
         cursor = nextCursor;
     }
 
-    return uniqBy(items, (i) => i.url);
+    return items;
+};
+
+// iesdouyin.com returns every public episode. m.douyin.com silently drops
+// some of them (mix 7371853399949576230: 7 of 19 episodes, cursor still
+// advancing by the page size), so it is only a supplement and a fallback.
+const fetchDouyinMixItemsIes = (mixId) =>
+    paginateDouyinMix((cursor) => {
+        const url = new URL("https://www.iesdouyin.com/web/api/mix/item/list/");
+        url.searchParams.set("mix_id", String(mixId));
+        url.searchParams.set("cursor", String(cursor));
+        url.searchParams.set("count", "20");
+        return url;
+    }, "https://www.iesdouyin.com/");
+
+const fetchDouyinMixItemsMobile = (mixId) =>
+    paginateDouyinMix((cursor) => {
+        const url = new URL("https://m.douyin.com/aweme/v1/mix/aweme/");
+        url.searchParams.set("mix_id", String(mixId));
+        url.searchParams.set("cursor", String(cursor));
+        url.searchParams.set("count", "20");
+        url.searchParams.set("device_type", "");
+        url.searchParams.set("device_platform", "web");
+        url.searchParams.set("version_code", "280500");
+        url.searchParams.set("version_name", "28.5.0");
+        url.searchParams.set("aid", "1128");
+        return url;
+    }, "https://m.douyin.com/");
+
+const fetchDouyinMixItems = async (mixId) => {
+    const [iesItems, mobileItems] = await Promise.all([
+        fetchDouyinMixItemsIes(mixId).catch(() => []),
+        fetchDouyinMixItemsMobile(mixId).catch(() => []),
+    ]);
+
+    const merged = uniqBy([...iesItems, ...mobileItems], (i) => i.url);
+    if (merged.length > 1 && merged.every((i) => i.episode)) {
+        merged.sort((a, b) => a.episode - b.episode);
+    }
+
+    return merged.map(({ episode, ...item }) => item);
 };
 
 const fetchDouyinMixTitle = async (mixId) => {

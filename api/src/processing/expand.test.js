@@ -131,6 +131,58 @@ test("a Douyin short link that redirects to a mix expands the collection", async
     }
 });
 
+test("a Douyin mix lists the episodes the mobile mix API drops", async () => {
+    const originalFetch = globalThis.fetch;
+    const aweme = (id, episode) => ({
+        aweme_id: id,
+        desc: `Episode ${episode}`,
+        mix_info: { statis: { current_episode: episode } },
+    });
+    globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname.includes("/aweme/v1/mix/detail/")) {
+            return { json: async () => ({ status_code: 0, mix_info: { mix_name: "Mix" } }) };
+        }
+        if (url.hostname === "www.iesdouyin.com") {
+            const firstPage = url.searchParams.get("cursor") === "0";
+            return {
+                json: async () => ({
+                    status_code: 0,
+                    has_more: firstPage,
+                    cursor: firstPage ? 2 : 4,
+                    aweme_list: firstPage
+                        ? [aweme("101", 1), aweme("102", 2)]
+                        : [aweme("103", 3)],
+                }),
+            };
+        }
+        if (url.hostname === "m.douyin.com") {
+            return {
+                json: async () => ({
+                    status_code: 0,
+                    has_more: 0,
+                    cursor: 15,
+                    aweme_list: [aweme("104", 4), aweme("101", 1)],
+                }),
+            };
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+    };
+
+    try {
+        const result = await expandURL("https://www.douyin.com/collection/7371853399949576230/");
+        assert.equal(result.kind, "douyin-mix");
+        assert.deepEqual(
+            result.items.map((item) => item.url),
+            ["101", "102", "103", "104"].map((id) => `https://www.douyin.com/video/${id}`),
+        );
+        assert.equal(result.items[0].title, "\u7b2c1\u96c6  Episode 1");
+        assert.equal("episode" in result.items[0], false);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
 test("a tt.site share expands through the equivalent TikTok short URL", async (t) => {
     const requests = [];
     t.mock.method(globalThis, "fetch", async (input) => {

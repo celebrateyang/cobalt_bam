@@ -1,4 +1,5 @@
 {
+    "feature.music_timestamp": "歌曲与章节",
     "eyebrow": "会员专享",
     "title": "会员可使用{{feature}}",
     "reason.membership_required": "开通会员后即可正式使用此功能。",

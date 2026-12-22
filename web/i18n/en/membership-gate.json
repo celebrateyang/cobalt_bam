@@ -1,4 +1,5 @@
 {
+    "feature.music_timestamp": "Songs & chapters",
     "eyebrow": "member access",
     "title": "{{feature}} is included with membership",
     "reason.membership_required": "Join as a member to start using this feature.",

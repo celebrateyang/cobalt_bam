@@ -220,6 +220,7 @@ export default async function(obj) {
             }
         }
 
+        if (obj.chaptersOnly) return { duration: videoInfo.duration, description: videoInfo.title };
         if (!videoInfo.url) throw new Error("No video URL found in page data");
 
     } catch (e) {

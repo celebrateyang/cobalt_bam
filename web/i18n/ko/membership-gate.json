@@ -1,4 +1,5 @@
 {
+    "feature.music_timestamp": "곡 및 챕터",
     "eyebrow": "회원 전용",
     "title": "{{feature}}은(는) 멤버십에 포함됩니다",
     "reason.membership_required": "이 기능을 사용하려면 멤버십에 가입하세요.",

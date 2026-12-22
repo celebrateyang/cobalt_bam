@@ -51,6 +51,14 @@
         <h2>{$t("membership-gate.title", { feature: featureLabel })}</h2>
         <p class="summary">{$t(reasonKey)}</p>
 
+        {#if feature === "music_timestamp"}
+            <div class="benefits">
+                <div class="benefit"><IconCheck size={19} /><span>{$t("timestamps.read")}</span></div>
+                <div class="benefit"><IconCheck size={19} /><span>{$t("timestamps.apply")}</span></div>
+                <div class="benefit"><IconCheck size={19} /><span>{$t("timestamps.mark")}</span></div>
+            </div>
+            <p class="usage-note">{$t("timestamps.about")}</p>
+        {:else}
         <div class="benefits">
             <div class="benefit">
                 <IconCheck size={19} />
@@ -67,6 +75,7 @@
         </div>
 
         <p class="usage-note">{$t(usageNoteKey)}</p>
+        {/if}
 
         <div class="actions">
             <button class="button elevated" on:click={close}>

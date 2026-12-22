@@ -5,6 +5,7 @@ export const membershipFeatures = [
     "ai_video_studio",
     "video_recording",
     "random_chat",
+    "music_timestamp",
 ] as const;
 
 export type MembershipFeature = (typeof membershipFeatures)[number];

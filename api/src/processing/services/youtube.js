@@ -805,7 +805,7 @@ const buildFilenameAttributes = ({
     };
 };
 
-const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles = false, androidFallback = false }) => {
+const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles = false, chapters = false, androidFallback = false }) => {
     const runnerStartedAt = Date.now();
     const runner = await resolveYtDlpCommand();
     const runnerWaitMs = Date.now() - runnerStartedAt;
@@ -818,7 +818,7 @@ const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles 
         if (Number.isFinite(parsed) && parsed > 0) return parsed;
         return DEFAULT_TIMEOUT_MS;
     })();
-    const timeoutMs = subtitles ? Math.min(configuredTimeout, 20000) : configuredTimeout;
+    const timeoutMs = subtitles || chapters ? Math.min(configuredTimeout, 20000) : configuredTimeout;
     const forceIpv4 = (() => {
         const raw = String(process.env.YTDLP_FORCE_IPV4 || "true").trim().toLowerCase();
         return !["0", "false", "no", "off"].includes(raw);
@@ -836,7 +836,8 @@ const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles 
         "--retries", "2",
         "--socket-timeout", "15",
         ...(androidFallback ? ["--extractor-args", "youtube:player_client=android"] : []),
-        ...(subtitles ? ["--simulate", "--ignore-no-formats-error", "--write-subs", "--write-auto-subs"] : []),
+        ...(subtitles || chapters ? ["--simulate", "--ignore-no-formats-error"] : []),
+        ...(subtitles ? ["--write-subs", "--write-auto-subs"] : []),
     ];
 
     if (forceIpv4) {
@@ -897,6 +898,12 @@ const runYtDlp = async ({ id, requestClientIp, cookieHeader, traceId, subtitles 
             await rm(cookieBundle.tempDir, { recursive: true, force: true }).catch(() => {});
         }
     }
+};
+
+export const youtubeChapterMetadata = async (id) => {
+    const { info } = await runYtDlp({ id, chapters: true });
+    if (!info || info.is_live || info.availability === "private") return null;
+    return { duration: info.duration, chapters: info.chapters, description: info.description };
 };
 
 export const youtubeSubtitleMetadata = async (id) => {

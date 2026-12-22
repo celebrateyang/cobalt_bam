@@ -1,45 +1,155 @@
 <script lang="ts">
-    import IconClock from '@tabler/icons-svelte/IconClock.svelte';
     import IconCopy from '@tabler/icons-svelte/IconCopy.svelte';
     import IconCheck from '@tabler/icons-svelte/IconCheck.svelte';
+    import IconLink from '@tabler/icons-svelte/IconLink.svelte';
+    import IconX from '@tabler/icons-svelte/IconX.svelte';
+    import IconClock from '@tabler/icons-svelte/IconClock.svelte';
+    import IconMusic from '@tabler/icons-svelte/IconMusic.svelte';
+    import ChapterEditor from './ChapterEditor.svelte';
+    import { metadataTracks, trackTimeline, type Track } from '$lib/music-timestamps.js';
+    import { requireMembershipFeature } from '$lib/membership/gate';
+    import { clerkUser } from '$lib/state/clerk';
+    import { readChapters } from '$lib/api/music-timestamps';
+    import IconAdjustments from '@tabler/icons-svelte/IconAdjustments.svelte';
+    import IconSparkles from '@tabler/icons-svelte/IconSparkles.svelte';
+    import IconPencil from '@tabler/icons-svelte/IconPencil.svelte';
+    import IconMessage from '@tabler/icons-svelte/IconMessage.svelte';
+    import IconChevronLeft from '@tabler/icons-svelte/IconChevronLeft.svelte';
+    import IconChevronRight from '@tabler/icons-svelte/IconChevronRight.svelte';
     import { t } from '$lib/i18n/translations';
     import api from '$lib/api/api';
-    import { formatTime, generate, shareUrl } from '$lib/timestamps.js';
+    import { formatTime, generate, shareUrl, detectPlatform, platforms, smartStep,
+        paginate, parseDuration, validBudget } from '$lib/timestamps.js';
     import env from '$lib/env';
 
     export let data: { lang: string };
+    let platform = platforms[data.lang === 'zh' ? 0 : 2];
+    let budget = platform.budget;
+    const chineseNames: Record<string, string> = { douyin: '抖音', kuaishou: '快手', bilibili: '哔哩哔哩' };
     let link = '';
     let duration = '5:00';
-    let step = 30;
+    let songs = false;
+    let checking = false;
+    let owner = '';
+    let tracks: Track[] = [];
+    let songDuration = '';
+    let draft = '';
+    let smart = true;
+    let fixed = 30;
+    let opening = '';
     let lines = false;
     let credit = true;
     let busy = false;
-    let failed = false;
-    let edited: string | undefined;
-    let copied = '';
-    let manualCopy = '';
+    let failure = '';
     let revision = 0;
+    let edited: string | undefined;
+    let editing = false;
+    let part = 0;
+    let manualCopy = '';
+    let completed = new Set<number>();
+    let hover: number | null = null;
+    let source: HTMLInputElement;
 
-    $: generated = generate(duration, step, lines);
-    $: comment = edited ?? generated.text;
-    $: output = comment.trim() + (credit ? '\nFreeSaveVideo' : '');
-    $: if (output !== copied) copied = '';
+    $: label = (key: string) => String($t('timestamps.' + key));
+    $: step = smart ? smartStep(duration, budget, opening, credit) : fixed;
+    $: if (owner && owner !== $clerkUser?.id) {
+        owner = '';
+        tracks = [];
+        songDuration = '';
+        draft = '';
+        switchMode(false);
+    }
+    $: generated = songs ? trackTimeline(tracks, songDuration) : generate(duration, step, lines);
+    $: body = songs ? generated.text : edited ?? generated.text;
+    $: result = paginate(body, opening, credit, budget, songs);
+    $: error = result.error || (songs || edited === undefined ? generated.error : '');
+    $: if (result) {
+        part = 0;
+        completed = new Set();
+    }
+    $: output = result.parts[part] ?? '';
+    $: copied = completed.has(part);
     $: if (output !== manualCopy) manualCopy = '';
+    $: seconds = parseDuration(songs ? songDuration : duration);
+    $: marks = Array.from(body.matchAll(songs
+        ? /^(\d{1,4}:[0-5]\d(?::[0-5]\d)?)/gm
+        : /(?:^|\s)(\d{1,4}:[0-5]\d(?::[0-5]\d)?)/g), m => parseDuration(m[1]));
+    $: ratio = validBudget(budget) ? output.length / budget : 0;
+    $: visibleMarks = marks.filter(n => n < seconds);
+    $: current = hover === null || !visibleMarks.length ? null :
+        visibleMarks.reduce((a, b) => Math.abs(a - Number(hover)) <= Math.abs(b - Number(hover)) ? a : b);
+
+    function choose(p: typeof platform) {
+        platform = p;
+        budget = p.budget;
+    }
+
+    function switchMode(value: boolean) {
+        revision++;
+        failure = '';
+        editing = false;
+        songs = value;
+    }
+
+    async function openSongs() {
+        if (songs || checking) return;
+        checking = true;
+        try {
+            if (await requireMembershipFeature('music_timestamp') && $clerkUser?.id) {
+                owner = $clerkUser.id;
+                switchMode(true);
+            }
+        } finally {
+            checking = false;
+        }
+    }
+
+    function updateLink(text: string) {
+        link = text;
+        revision++;
+        failure = '';
+        const detected = detectPlatform(text);
+        if (detected && platform !== detected) choose(detected);
+    }
+
+    async function paste() {
+        try { updateLink(await navigator.clipboard.readText()); }
+        catch { failure = 'pasteFail'; source.focus(); }
+    }
 
     async function lookup() {
         const url = shareUrl(link);
-        if (!url) { failed = true; return; }
-        const current = revision;
+        if (busy) return;
+        if (!url || !detectPlatform(url)) { failure = songs ? 'unsupported' : 'failure'; return; }
+        const currentRevision = revision;
         busy = true;
-        failed = false;
+        failure = '';
         try {
+            if (songs) {
+                const info = await readChapters(url);
+                if (revision !== currentRevision) return;
+                if (!info) { switchMode(false); return; }
+                const rows = metadataTracks(info);
+                if (!rows.length) {
+                    if (!tracks.length) songDuration = info.duration ? formatTime(info.duration) : '';
+                    failure = 'none';
+                    return;
+                }
+                if (rows.length > 1000) { failure = 'limit'; return; }
+                if (tracks.length && !confirm(label('replace'))) return;
+                songDuration = info.duration ? formatTime(info.duration) : '';
+                tracks = rows;
+                return;
+            }
             const response = await api.duration(url);
-            if (revision !== current) return;
+            if (revision !== currentRevision) return;
             if (response.status === 'ok' && Number.isSafeInteger(response.duration) && response.duration > 0) {
                 duration = formatTime(response.duration);
-            } else failed = true;
-        } catch {
-            if (revision === current) failed = true;
+            } else failure = 'failure';
+        } catch (err) {
+            if (revision === currentRevision) failure = songs
+                ? err instanceof Error && err.message === 'unsupported' ? 'unsupported' : 'loadError'
+                : 'failure';
         } finally {
             busy = false;
         }
@@ -47,9 +157,13 @@
 
     async function copy() {
         const text = output;
+        if (!text) return;
+        const index = part;
+        const pages = result;
         try {
             await navigator.clipboard.writeText(text);
-            copied = text;
+            if (pages !== result) return;
+            completed = new Set(completed).add(index);
             manualCopy = '';
         } catch {
             manualCopy = text;
@@ -60,104 +174,333 @@
         node.focus();
         node.select();
     }
+
+    function keyboardScroll(node: HTMLElement) {
+        const observer = new ResizeObserver(() => {
+            node.tabIndex = node.scrollHeight > node.clientHeight ? 0 : -1;
+        });
+        observer.observe(node);
+        return { destroy: () => observer.disconnect() };
+    }
 </script>
 
 <svelte:head>
-    <title>{$t('timestamps.title')} | FreeSaveVideo</title>
-    <meta name="description" content={$t('timestamps.intro')} />
+    <title>{label('title')} | FreeSaveVideo</title>
+    <meta name="description" content={label('intro')} />
     <link rel="canonical" href={`https://${env.HOST || 'freesavevideo.online'}/${data.lang}/tools/timestamp-generator`} />
 </svelte:head>
 
 <main tabindex="-1" data-first-focus data-focus-ring-hidden>
     <header>
-        <h1><IconClock size={32} />{$t('timestamps.title')}</h1>
-        <p>{$t('timestamps.intro')}</p>
-        <small>{data.lang === 'zh' ? '抖音 · 快手 · YouTube · 哔哩哔哩' : 'Douyin · Kuaishou · YouTube · Bilibili'} · TikTok · Vimeo · Dailymotion · Instagram</small>
+        <h1>{label('title')}</h1>
+        <p>{label(songs ? 'about' : 'intro')}</p>
+        <div class="tabs modes">
+            <button aria-pressed={!songs} disabled={checking} on:click={() => switchMode(false)}>
+                <IconClock size={17} />{label('regular')}
+            </button>
+            <button aria-pressed={songs} disabled={checking} on:click={openSongs}>
+                <IconMusic size={17} />{label('songs')}<strong>{checking ? '…' : 'PRO'}</strong>
+            </button>
+        </div>
+        <form on:submit|preventDefault={lookup} class:compact={data.lang === 'zh'}>
+            <IconLink size={21} />
+            <input id="link" bind:this={source} value={link} placeholder={label('url')} aria-label={label('url')}
+                on:input={e => updateLink(e.currentTarget.value)} />
+            {#if link}
+                <button type="button" aria-label={label('clear')} on:click={() => updateLink('')}><IconX size={18} /></button>
+            {:else}
+                <button type="button" class="paste" on:click={paste}>{label('paste')}</button>
+            {/if}
+            <button class="primary" disabled={busy || !link.trim()}>{busy ? '…' : label(songs ? 'read' : 'fetch')}</button>
+        </form>
+        {#if failure}<p role="alert">{label(failure)}</p>{/if}
     </header>
-    <div class="panels">
-        <section>
-            <form on:submit|preventDefault={lookup}>
-                <label for="link">{$t('timestamps.url')}</label>
-                <div class="row">
-                    <input id="link" type="text" dir="ltr" placeholder="https://…" bind:value={link}
-                        on:input={() => { revision++; failed = false; }} />
-                    <button disabled={busy || !link.trim()}>{busy ? '…' : $t('timestamps.fetch')}</button>
-                </div>
-                {#if failed}<p role="alert">{$t('timestamps.failure')}</p>{/if}
-            </form>
-            <label for="duration">{$t('timestamps.duration')} <small>MM:SS / HH:MM:SS</small></label>
-            <input id="duration" dir="ltr" bind:value={duration} placeholder="5:00"
-                on:input={() => { revision++; failed = false; }} />
-            <label for="step">{$t('timestamps.step')}</label>
-            <div class="row presets">
-                {#each [5, 10, 30, 60] as preset}
-                    <button aria-pressed={step === preset} on:click={() => step = preset}>{preset}</button>
-                {/each}
-                <input id="step" type="number" min="1" step="1" bind:value={step} />
-            </div>
-            <label class="toggle"><input type="checkbox" bind:checked={lines} />{$t('timestamps.lines')}</label>
-            {#if generated.error}<p role="alert">{$t('timestamps.' + generated.error)}</p>{/if}
+
+    <div class="platforms" role="group" aria-label={label('platform')}>
+        {#each platforms as p}
+            <button aria-pressed={p.id === platform.id} on:click={() => choose(p)}>
+                <img alt="" src={`/platforms/${p.id === 'douyin' ? 'tiktok' : p.id}.svg`} width="17" height="17" />
+                {data.lang === 'zh' ? chineseNames[p.id] ?? p.name : p.name}
+            </button>
+        {/each}
+    </div>
+
+    <div class="timeline">
+        <div class="summary">
+            <strong><IconClock size={17} /> {seconds ? formatTime(seconds) : '—'}</strong>
+            <span>{label('points')} <b>{marks.length}</b></span>
+            {#if !songs && edited === undefined && !generated.error}
+                <span>{smart ? label('smart') : label('fixed')} <b>{step} {label('seconds')}</b></span>
+            {/if}
+        </div>
+        <div class="scale" aria-hidden="true"
+            on:pointermove={e => hover = seconds * (e.clientX - e.currentTarget.getBoundingClientRect().left) / e.currentTarget.clientWidth}
+            on:pointerleave={() => hover = null}>
+            {#each visibleMarks as mark}
+                <i style:left={100 * mark / seconds + '%'} class:active={current === mark}></i>
+            {/each}
+            {#if current !== null}
+                <output style:left={`clamp(32px, ${100 * current / seconds}%, 100% - 32px)`}>{formatTime(current)}</output>
+            {/if}
+        </div>
+        <div class="axis">
+            {#each [0, 1, 2, 3, 4] as n}<span>{formatTime(Math.floor(seconds * n / 4))}</span>{/each}
+        </div>
+    </div>
+
+    {#if songs}
+        <section class="music">
+            <h2><IconMusic size={22}/>{label('songs')}</h2>
+            <ChapterEditor bind:tracks bind:duration={songDuration} bind:draft />
         </section>
-        <section>
-            <div class="row heading">
-                <label for="preview">{$t('timestamps.preview')}</label>
-                {#if edited !== undefined}
-                    <button disabled={!!generated.error} on:click={() => edited = undefined}>{$t('timestamps.reset')}</button>
+    {/if}
+    <div class="panels">
+        <section class="controls">
+            <h2><IconAdjustments size={22} />{label('settings')}</h2>
+            <div class="pair">
+                <label>{label('duration')}
+                    {#if songs}
+                    <input id="duration" dir="ltr" bind:value={songDuration} placeholder="MM:SS / HH:MM:SS"
+                        on:input={() => { revision++; failure = ''; }} />
+                    {:else}
+                    <input id="duration" dir="ltr" bind:value={duration} placeholder="MM:SS / HH:MM:SS"
+                        on:input={() => { revision++; failure = ''; }} />
+                    {/if}
+                </label>
+                <label>{label('budget')}
+                    <input id="budget" type="number" min="30" max="10000" bind:value={budget} />
+                </label>
+            </div>
+            <small>{label('budgetHint')}</small>
+            {#if !songs}
+            <div class="modes">
+                <button aria-pressed={smart} on:click={() => smart = true}><IconSparkles size={17} />{label('smart')}</button>
+                <button aria-pressed={!smart} on:click={() => smart = false}>{label('fixed')}</button>
+            </div>
+            {#if !smart}
+                <label for="step">{label('step')}</label>
+                <div class="presets">
+                    {#each [5, 10, 30, 60] as n}
+                        <button aria-pressed={fixed === n} on:click={() => fixed = n}>{n}</button>
+                    {/each}
+                    <input id="step" type="number" min="1" step="1" bind:value={fixed} />
+                </div>
+            {/if}
+            {/if}
+            <div class="heading">
+                <label for="opening">{label('opening')}</label>
+                {#if !opening}
+                    <button class="text" on:click={() => opening = label('example')}>{label('template')}</button>
                 {/if}
             </div>
-            <textarea id="preview" rows="6" spellcheck="false" value={comment}
-                on:input={(event) => edited = event.currentTarget.value}></textarea>
-            <label class="toggle"><input type="checkbox" bind:checked={credit} />{$t('timestamps.credit')}</label>
-            {#if credit}<small>FreeSaveVideo</small>{/if}
-            <button class="primary" disabled={!comment.trim()} on:click={copy}>
-                {#if copied}<IconCheck size={19} />{:else}<IconCopy size={19} />{/if}
-                {$t(copied ? 'timestamps.copied' : 'timestamps.copy')}
+            <input id="opening" bind:value={opening} placeholder={label('example')} maxlength="10000" />
+            {#if !songs}
+                <label class="toggle">{label('lines')}<input type="checkbox" bind:checked={lines} disabled={edited !== undefined} /></label>
+            {/if}
+            <label class="toggle">{label('credit')}<input type="checkbox" bind:checked={credit} /></label>
+        </section>
+
+        <section class="preview">
+            <div class="heading">
+                <h2><IconMessage size={22} />{label('previewTitle')}</h2>
+                {#if !songs}
+                <button class="text" on:click={() => editing = !editing}>
+                    <IconPencil size={16} />{editing ? label('done') : label('edit')}
+                </button>
+                {/if}
+            </div>
+            {#if !songs && edited !== undefined}
+                <div class="heading note">
+                    <small>{label('edited')}</small>
+                    <button class="text" disabled={!!generated.error} on:click={() => { edited = undefined; editing = false; }}>{label('reset')}</button>
+                </div>
+            {/if}
+            {#if songs && !output}
+                {#if !error}<p>{label('empty')}</p>{/if}
+            {:else if editing}
+                <textarea id="preview" aria-label={label('preview')} value={body} rows="6" spellcheck="false"
+                    on:input={e => edited = e.currentTarget.value}></textarea>
+            {:else}
+                {#key output}
+                    <div class="comment" dir="auto" use:keyboardScroll role="region" aria-label={label('previewTitle')}>
+                        {#each output.split(/(\b\d{1,4}:[0-5]\d(?::[0-5]\d)?)/g) as token, index}{#if index % 2}<b>{token}</b>{:else}{token}{/if}{/each}
+                    </div>
+                {/key}
+            {/if}
+            {#if error}<p role="alert">{label(error)}</p>{/if}
+            {#if result.parts.length > 1}
+                <div class="pages">
+                    <span>{label('parts')}</span>
+                    <button aria-label={label('prev')} disabled={!part} on:click={() => part--}><IconChevronLeft size={18}/></button>
+                    <b aria-live="polite">{part + 1} / {result.parts.length}</b>
+                    <button aria-label={label('next')} disabled={part + 1 === result.parts.length} on:click={() => part++}><IconChevronRight size={18}/></button>
+                </div>
+            {/if}
+            {#if validBudget(budget) && !error}
+                <div class="heading meter"><span>{label('remaining')} <b>{budget - output.length}</b></span><b>{output.length} / {budget}</b></div>
+                <div class="track"><div class:warn={ratio >= .9} class:full={ratio >= 1} style:width={100 * ratio + '%'}></div></div>
+            {/if}
+            <button class="primary copy" disabled={!output} on:click={copy}>
+                {#if copied}<IconCheck size={20} />{:else}<IconCopy size={20} />{/if}
+                {label(copied ? 'copied' : result.parts.length > 1 ? 'copyPart' : 'copy')}
+                {#if result.parts.length > 1}{part + 1}/{result.parts.length}{/if}
             </button>
-            <p role="status">{$t(manualCopy ? 'timestamps.fallback' : 'timestamps.hint')}</p>
+            <small role="status">{label(manualCopy ? 'fallback' : 'hint')}</small>
             {#if manualCopy}
-                <textarea readonly aria-label={$t('timestamps.fallback')} value={manualCopy} use:selectText></textarea>
+                <textarea readonly aria-label={label('fallback')} value={manualCopy} use:selectText></textarea>
             {/if}
         </section>
     </div>
 </main>
 
 <style>
-    main { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 80px; }
-    header { margin-bottom: 22px; display: grid; gap: 10px; }
-    h1, .row, .toggle, .primary { display: flex; align-items: center; gap: 10px; }
-    h1 { font-size: clamp(23px, 4vw, 32px); line-height: 1.2; margin: 0; }
-    p, small { margin: 0; color: var(--secondary); line-height: 1.5; font-weight: 400; }
-    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    section, form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-    section { padding: 22px; background: var(--button); border: 1px solid var(--button-stroke); border-radius: 20px; }
-    label { font-weight: 600; line-height: 1.4; }
-    label small { display: inline-block; }
-    form, .presets { margin-bottom: 8px; }
-    input:not([type=checkbox]), textarea, button {
-        font: inherit; color: inherit; background: var(--button-elevated); border: 1px solid var(--button-stroke);
-        padding: 10px 12px; border-radius: 12px; min-width: 0; min-height: 44px;
+    main {
+        --edge: color-mix(in srgb, var(--text) 13%, transparent);
+        --ink: var(--accent-strong);
+        --tint: rgba(var(--accent-rgb), .11);
+        width: min(100%, 1040px);
+        padding: 16px 10px 48px;
+        color: var(--text);
+        font-size: 15px;
+        line-height: 1.45;
+        background: radial-gradient(ellipse 60% 240px at 50% 0, var(--tint), transparent);
+        font-variant-numeric: tabular-nums;
     }
-    input:not([type=checkbox]), textarea { flex: 1; font-size: 16px; width: 100%; box-sizing: border-box; }
-    #duration { flex: none; }
-    #link { flex-basis: 80px; }
-    .presets { gap: 6px; }
-    .presets button { flex: 1; padding-inline: 4px; }
-    #step { flex: 2; min-width: 65px; }
-    .toggle { cursor: pointer; font-weight: 400; }
-    input[type=checkbox] { appearance: auto; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
-    textarea { resize: vertical; min-height: 150px; line-height: 1.8; font-family: monospace; }
-    button { cursor: pointer; font-weight: 600; }
-    button:disabled { opacity: .55; cursor: default; }
-    button:hover:enabled, button[aria-pressed=true] { border-color: var(--accent); background: rgba(var(--accent-rgb), .15); }
-    .primary { justify-content: center; background: #2855cc; color: white; }
-    .primary:hover:enabled { background: #2045a8; }
-    .heading { justify-content: space-between; }
-    section p { font-size: 14px; }
-    [role=alert] { color: var(--red, #c84941); }
-    :is(input, textarea, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    @media (max-width: 820px) {
-        .panels { grid-template-columns: 1fr; }
-        main { padding-top: 16px; }
-        section { padding: 16px; }
+    main, main * { box-sizing: border-box; }
+    main { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main * { font-family: inherit; }
+    header { text-align: center; margin: 8px auto 18px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.035em; line-height: 1.25; font-weight: 750; }
+    p, small, .meter { color: var(--muted-strong); }
+    header p { margin-top: 8px; }
+    small, .meter { font-size: 13px; }
+    h2, form, button, .heading, .toggle, .summary, .summary strong, .pages, .axis {
+        display: flex; align-items: center; gap: 8px;
+    }
+    h2 { font-size: 19px; line-height: 1.3; letter-spacing: -.02em; }
+    h2 :global(svg), form > :global(svg) { color: var(--ink); }
+    main :global(svg) { flex: none; }
+    button, input, textarea { color: inherit; font: inherit; min-width: 0; border-radius: 12px; }
+    input:not([type=checkbox]), textarea {
+        width: 100%; background: var(--background); border: 1px solid var(--edge); padding: 10px 12px; font-size: 16px;
+    }
+    button { border: 1px solid transparent; box-shadow: none; background: transparent; justify-content: center; padding: 7px 10px;
+        cursor: pointer; font-weight: 550; font-size: 14px; transition: background .16s, transform .16s; }
+    button:enabled:hover { background: var(--button-hover); }
+    button:enabled:active { transform: scale(.98); }
+    button:disabled { opacity: .5; cursor: default; }
+    main :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none !important; }
+    .primary { background: #4a771d; color: #fff; padding: 11px 20px; font-weight: 650; font-size: 16px; }
+    .primary:enabled:hover { background: #395f13; }
+    :global([data-theme=dark]) .primary { background: #9bcc50; color: #132004; }
+    :global([data-theme=dark]) .primary:enabled:hover { background: #addd62; }
+    form { padding: 6px 6px 6px 18px; max-width: 840px; margin: 22px auto 0; border: 1px solid var(--edge);
+        border-radius: 18px; background: var(--background); box-shadow: 0 5px 20px #22360c0c; }
+    form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+    #link { flex: 1; padding: 8px 3px; border: none; outline: none; }
+    .paste { color: var(--ink); }
+    .platforms { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+    .platforms button { border-radius: 24px; gap: 6px; font-size: 13px; border-color: var(--edge); }
+    .platforms img { object-fit: contain; }
+    :global([data-theme=dark]) .platforms img { filter: brightness(0) invert(1); }
+    button[aria-pressed=true], button[aria-pressed=true]:hover { background: var(--tint); color: var(--ink); border-color: rgba(var(--accent-rgb), .5); }
+    .timeline { padding: 18px 26px 14px; border-radius: 20px; background: linear-gradient(112deg,#1c331d,#2d4b24 60%,#192d1a); color: #f9fff1; }
+    .summary { flex-wrap: wrap; gap: 10px 20px; font-size: 13px; }
+    .summary strong { font-size: 18px; margin-right: auto; }
+    .summary span { color: #c7d5c3; }
+    .summary b, .summary :global(svg) { color: #c3f57e; }
+    .scale { position: relative; height: 32px; margin: 14px 0 7px; background: repeating-linear-gradient(to right,#d6f1b555 0 1px,transparent 1px 1%) bottom / 100% 35% no-repeat; border-bottom: 1px solid #a5cc8344; }
+    .scale i { position: absolute; bottom: 0; width: 2px; height: 72%; background: #b4e965; border-radius: 4px; }
+    .scale i:nth-child(5n+1), .scale i.active { height: 100%; }
+    .scale i.active { background: white; }
+    output { position: absolute; bottom: 100%; transform: translateX(-50%); background: #c3f57e; color: #19300e; font-size: 12px; font-weight: 700; padding: 3px 6px; border-radius: 6px; }
+    .axis { justify-content: space-between; font-size: 12px; color: #d6e5cd; }
+    .panels { margin-top: 18px; display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 18px; }
+    section { min-width: 0; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--edge);
+        padding: 23px; background: var(--background); border-radius: 20px; box-shadow: 0 6px 24px #15250a08; }
+    .controls h2 { margin-bottom: 5px; }
+    .pair, .modes, .presets { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .pair label { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    label { font-size: 14px; font-weight: 550; }
+    .controls small { margin-top: -6px; }
+    .modes { background: var(--button); border-radius: 14px; padding: 4px; gap: 4px; margin: 2px 0; }
+    .modes button { min-height: 38px; padding: 6px; }
+    .tabs.modes { max-width: 480px; margin: 18px auto 0; }
+    .tabs strong { font-size: 10px; padding: 2px 5px; color: #f3ffd9; background: #405e22; border-radius: 6px; }
+    .music { margin-top: 18px; }
+    @media (max-width: 535px) {
+        .tabs.modes { grid-template-columns: .9fr 1.1fr; }
+        .tabs.modes button { font-size: 13px; gap: 4px; overflow-wrap: anywhere; }
+        .tabs :global(svg) { display: none; }
+    }
+    .modes button[aria-pressed=true] { background: var(--background); box-shadow: 0 2px 6px #0001; border-color: var(--button-stroke); }
+    .presets { grid-template-columns: repeat(4,1fr) 1.6fr; gap: 6px; margin-top: -6px; }
+    .presets button, .pages button { border-color: var(--edge); padding: 6px; }
+    #step { padding-inline: 6px; }
+    .heading, .toggle { justify-content: space-between; }
+    .heading { flex-wrap: wrap; }
+    .text { font-size: 13px; color: var(--ink); padding: 3px 0; }
+    .text:enabled:hover { background: transparent; text-decoration: underline; }
+    #opening { margin: -6px 0 3px; }
+    .toggle { cursor: pointer; font-weight: 450; }
+    .toggle input { margin: 0; appearance: none; cursor: pointer; width: 38px; height: 22px; flex: none; padding: 3px;
+        background: var(--input-border); border: none; border-radius: 20px; }
+    .toggle input:checked { background: var(--accent-strong); }
+    .toggle input::before { content: ''; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; transition: transform .16s; }
+    .toggle input:checked::before { transform: translateX(16px); }
+    .toggle input:disabled { opacity: .45; cursor: default; }
+    .comment, textarea { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--button); padding: 16px; border-radius: 14px;
+        line-height: 2; font-size: 16px; min-height: 160px; max-height: 335px; flex: 1 0 160px; overflow-y: auto; user-select: text; }
+    .comment { flex-basis: auto; line-height: 1.8; scrollbar-width: thin; scrollbar-color: var(--input-border) transparent; }
+    .comment::-webkit-scrollbar { display: block; width: 6px; }
+    .comment::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 5px; }
+    .comment, .comment b, input, textarea { -webkit-user-select: text; user-select: text; }
+    .comment b { font-weight: 600; color: var(--ink); white-space: nowrap; margin-right: .28em; }
+    textarea { resize: vertical; }
+    .note small { flex: 1 1 180px; }
+    .meter { margin-top: auto; }
+    .track { background: var(--button-elevated); border-radius: 8px; height: 6px; margin-top: -5px; overflow: hidden; }
+    .track div { height: 100%; background: var(--accent); border-radius: inherit; }
+    .track .warn { background: var(--orange); }
+    .track .full { background: #d45642; }
+    .pages { font-size: 14px; }
+    .pages span:first-child { margin-right: auto; }
+    .pages b { flex: none; }
+    .copy { width: 100%; min-height: 48px; margin-top: 4px; }
+    .preview > small { text-align: center; }
+    [role=alert] { color: #bc402f; font-size: 14px; }
+    :global([data-theme=dark]) [role=alert] { color: #ffa68f; }
+    @media (max-width: 880px) {
+        .panels { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+        main { padding: 8px 0 24px; max-width: 650px; }
+        section, .timeline { padding: 16px; }
+        .platforms { gap: 3px; margin-bottom: 12px; }
+        .platforms button { padding: 6px 8px; }
+        .summary { gap: 6px 12px; }
+    }
+    @media (max-width: 535px) {
+        header { margin-bottom: 12px; }
+        header p { font-size: 14px; }
+        form { padding: 5px 5px 5px 10px; gap: 4px; margin-top: 16px; }
+        form button { padding: 8px; font-size: 13px; max-width: 34%; overflow-wrap: anywhere; }
+        form:not(.compact) { flex-wrap: wrap; padding: 7px; }
+        form:not(.compact) .primary { width: 100%; max-width: none; }
+        form:not(.compact) #link { flex-basis: 50%; font-size: 15px; }
+        .paste { font-size: 12px; padding: 4px; }
+        .platforms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+        .platforms button { font-size: 11px; padding: 7px 1px; gap: 3px; }
+        .platforms img { width: 14px; height: 14px; }
+        .timeline { padding: 12px 15px; }
+        .scale { height: 23px; }
+        .summary { font-size: 12px; }
+        .summary strong { font-size: 15px; }
+        .axis { font-size: 11px; }
+        .axis span:nth-child(even) { display: none; }
+        .preview { padding-bottom: 14px; }
+        .copy { position: sticky; bottom: calc(var(--sidebar-height-mobile) + 10px); box-shadow: 0 0 0 6px var(--background); }
+    }
+    @media (max-width: 460px) {
+        .platforms button { flex-direction: column; border-radius: 12px; overflow-wrap: anywhere; }
     }
 </style>

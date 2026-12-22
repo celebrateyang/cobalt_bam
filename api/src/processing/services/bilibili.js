@@ -265,6 +265,32 @@ const fetchComVideoMeta = async (id) => {
     return payload.data;
 };
 
+export async function bilibiliChapterMetadata({ comId, comShortLink, partId }) {
+    if (comShortLink) {
+        const resolved = await resolveRedirectingURL(`https://b23.tv/${comShortLink}`);
+        comId = resolved?.comId;
+        partId ??= resolved?.partId;
+    }
+    if (!comId) return null;
+    const meta = await fetchComVideoMeta(comId);
+    const page = getComSelectedPage(meta, partId);
+    if (!meta || (partId && !page)) return null;
+    const url = new URL("https://api.bilibili.com/x/player/wbi/v2");
+    setComVideoId(url, comId);
+    url.searchParams.set("cid", page?.cid || meta.cid);
+    const player = await fetchBilibiliApi(url).catch(() => null);
+    const points = player?.data?.view_points ?? player?.data?.view_point;
+    const multipart = meta.pages?.length > 1;
+    return {
+        duration: getComDurationSeconds(meta, partId),
+        // A shared description can refer to other parts with unrelated clocks.
+        description: multipart ? "" : meta.desc,
+        chapters: Array.isArray(points) && points.length
+            ? points.map(p => ({ start_time: p.from, title: p.content }))
+            : multipart && page?.part ? [{ start_time: 0, title: page.part }] : [],
+    };
+}
+
 const fetchComPlayInfo = async ({ id, cid }) => {
     const url = new URL("https://api.bilibili.com/x/player/playurl");
     setComVideoId(url, id, 'avid');

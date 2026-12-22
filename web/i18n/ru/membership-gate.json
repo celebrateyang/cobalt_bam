@@ -1,4 +1,5 @@
 {
+    "feature.music_timestamp": "Песни и главы",
     "eyebrow": "доступ для участников",
     "title": "{{feature}} входит в подписку",
     "reason.membership_required": "Оформите подписку, чтобы пользоваться этой функцией.",

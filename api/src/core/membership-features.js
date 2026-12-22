@@ -2,6 +2,7 @@ export const MEMBERSHIP_FEATURE_ENTITLEMENTS = Object.freeze([
     "ai_video_studio",
     "video_recording",
     "random_chat",
+    "music_timestamp",
 ]);
 
 const membershipFeatureSet = new Set(MEMBERSHIP_FEATURE_ENTITLEMENTS);
@@ -35,7 +36,8 @@ export const evaluateMembershipFeatureEligibility = ({ feature, membership }) =>
     const entitlements = Array.isArray(membership.entitlements)
         ? membership.entitlements
         : [];
-    const eligible = entitlements.includes(normalizedFeature);
+    // Included with every active plan, including subscriptions issued before launch.
+    const eligible = normalizedFeature === "music_timestamp" || entitlements.includes(normalizedFeature);
 
     return {
         supported: true,

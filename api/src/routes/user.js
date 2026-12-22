@@ -1,4 +1,6 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
+import { createMusicTimestampsHandler } from "./music-timestamps.js";
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { getXFollowStorage, createXFollowKey } from '../ai-video/x-follow-storage.js';
@@ -1617,6 +1619,14 @@ if (!isClerkApiConfigured) {
                 });
             }
         });
+
+        router.post("/music-timestamps",
+            rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false,
+                keyGenerator: req => getAuth(req).userId || "anonymous" }),
+            createMusicTimestampsHandler({
+                getAuth, ensureUser: ensureLocalUserByClerkId, eligibility: getMembershipFeatureEligibility,
+            }),
+        );
 
         router.get("/features/:feature/eligibility", async (req, res) => {
             try {

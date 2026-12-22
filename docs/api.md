@@ -5,6 +5,21 @@ this document provides info about methods and acceptable variables for all cobal
 > it [here](https://github.com/imputnet/cobalt/blob/7/docs/api.md)
 <!-- TODO: authorization -->
 
+## POST: `/user/music-timestamps`
+
+Send a Clerk bearer token and JSON `{"url":"https://www.youtube.com/watch?v=rfscVS0vtbw"}`.
+All active membership plans include `music_timestamp`. The API checks membership
+on every request and does not debit points or reserve a download. This route
+accepts YouTube, Douyin, Kuaishou and Bilibili video links, with up to 12
+requests per minute per user per instance.
+
+Successful responses contain `data.duration` (seconds or null), `data.chapters`
+(an array of `{time, title}` entries in seconds) and `data.description`.
+An empty chapter list is valid. The browser can parse a timed description or
+accept a pasted track list. Local media for manual marking stays in the browser.
+There is no audio recognition. Authentication and membership errors use 401
+and 403. Unsupported links return 400. Missing metadata returns 422 or 503.
+
 ## POST: `/duration`
 
 Send JSON `{"url":"https://www.youtube.com/watch?v=..." }` for one public

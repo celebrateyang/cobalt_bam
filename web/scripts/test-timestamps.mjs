@@ -1,6 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generate, parseDuration, shareUrl } from '../src/lib/timestamps.js';
+import { generate, parseDuration, shareUrl, detectPlatform, platforms, smartStep, paginate, compose } from '../src/lib/timestamps.js';
+
+test('the 50-minute Douyin example fits on one smart page or two fixed pages', () => {
+    const { budget } = detectPlatform('share https://v.douyin.com/abc/');
+    const step = smartStep('50:00', budget, '', true);
+    assert.equal(step, 40);
+    const smart = generate('50:00', step, false).text;
+    assert.equal(compose(smart, '', true).length, 448);
+    const fixed = generate('50:00', 30, false).text;
+    assert.equal(compose(fixed, '', true).length, 593);
+    const { parts } = paginate(fixed, '', true, budget);
+    assert.equal(parts.length, 2);
+    assert.ok(parts[0].startsWith('1/2\n0:00'));
+    assert.ok(parts[1].endsWith('49:30\nFreeSaveVideo'));
+    assert.ok(parts.every(p => p.length <= budget && !p.includes('.online')));
+});
+
+test('share URL matching uses hostname boundaries', () => {
+    for (const p of platforms) {
+        for (const host of p.hosts) assert.equal(detectPlatform('https://www.' + host + '/watch'), p);
+    }
+    assert.equal(detectPlatform('https://notyoutube.com/'), undefined);
+    assert.equal(detectPlatform('https://youtube.com.example.org/'), undefined);
+});
+
+test('pagination includes opening, numbering, labels, line breaks and one credit', () => {
+    const body = generate('2:00:00', 10, true).text.split('\n').map(t => t + ' song title').join('\n');
+    const { parts } = paginate(body, 'start', true, 80);
+    assert.ok(parts.length >= 100);
+    assert.equal(parts.filter(p => p.includes('FreeSaveVideo')).length, 1);
+    for (const [i, p] of parts.entries()) {
+        assert.ok(p.length <= 80 && p.startsWith((i + 1) + '/' + parts.length + '\n'));
+    }
+    assert.equal(parts.map(p => p.slice(p.indexOf('\n') + 1)).join('\n'), compose(body, 'start', true));
+    assert.deepEqual(paginate('0:00', '', false, 50).parts, ['0:00']);
+    assert.equal(paginate('0:00 ' + 'a'.repeat(60), '', false, 50).error, 'tooLong');
+    assert.equal(paginate('0:00', '', true, 0).error, 'invalidBudget');
+    assert.equal(paginate('', 'sample', true, 50).parts.length, 0);
+});
+
+test('auto adapts to platform, opening and credit, including long durations', () => {
+    for (const p of platforms) {
+        for (const duration of ['4', '50:00', '3:00:00', '999:59:59']) {
+            const intro = 'my list \u{1f3b5}';
+            const step = smartStep(duration, p.budget, intro, true);
+            const body = generate(duration, step, true).text;
+            assert.ok(body.startsWith('0:00'));
+            assert.equal(paginate(body, intro, true, p.budget).parts.length, 1);
+        }
+    }
+});
 
 test('generate timestamps strictly before the end, including partial intervals', () => {
     assert.equal(generate('1:00', 30, false).text, '0:00 0:30');

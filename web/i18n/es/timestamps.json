@@ -1,0 +1,19 @@
+{
+    "title": "Generador de marcas de tiempo",
+    "intro": "Pega un enlace o indica la duración para crear marcas de tiempo para comentarios. Gratis y sin iniciar sesión.",
+    "url": "Enlace o texto compartido (opcional)",
+    "fetch": "Obtener duración",
+    "failure": "No se pudo obtener la duración. Introdúcela manualmente.",
+    "duration": "Duración del vídeo",
+    "step": "Intervalo (segundos)",
+    "lines": "Una marca por línea",
+    "credit": "Mencionar a FreeSaveVideo",
+    "preview": "Vista previa del comentario · Editable",
+    "copy": "Copiar comentario",
+    "copied": "Copiado",
+    "fallback": "Selecciona y copia el texto manualmente.",
+    "invalid": "Indica una duración válida y un número entero positivo de segundos.",
+    "limit": "Más de 1000 marcas. Aumenta el intervalo.",
+    "hint": "Pega el texto en un comentario. La plataforma y la aplicación determinan si las marcas son interactivas.",
+    "reset": "Volver a generar"
+}

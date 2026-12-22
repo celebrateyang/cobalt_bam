@@ -768,7 +768,8 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         });
     }
 
-    app.post(['/', '/expand', '/youtube/search', '/subtitles'], (req, res, next) => {
+    const processingRoutes = ['/', '/expand', '/youtube/search', '/subtitles', '/duration'];
+    app.post(processingRoutes, (req, res, next) => {
         if (!acceptRegex.test(req.header('Accept'))) {
             return fail(res, "error.api.header.accept");
         }
@@ -778,7 +779,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         next();
     });
 
-    app.post(['/', '/expand', '/youtube/search', '/subtitles'], (req, res, next) => {
+    app.post(processingRoutes, (req, res, next) => {
         if (!env.apiKeyURL) {
             return next();
         }
@@ -806,7 +807,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         return next();
     });
 
-    app.post(['/', '/expand', '/youtube/search', '/subtitles'], (req, res, next) => {
+    app.post(processingRoutes, (req, res, next) => {
         if (!env.sessionEnabled || req.rateLimitKey) {
             return next();
         }
@@ -838,7 +839,14 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         next();
     });
 
-    app.post(['/', '/expand', '/youtube/search', '/subtitles'], apiLimiter);
+    app.post(processingRoutes, apiLimiter);
+    const durationLimiter = rateLimit({
+        windowMs: 60_000,
+        limit: 12,
+        keyGenerator,
+        store: await createStore('duration'),
+        handler: handleRateExceeded,
+    });
     const youtubeSearchLimiter = rateLimit({
         windowMs: 60_000,
         limit: 12,
@@ -923,6 +931,29 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                 error: { code: known ? error.code : 'error.api.youtube.search.unavailable' },
             });
         }
+    });
+
+    app.post('/duration', durationLimiter, async (req, res) => {
+        try {
+            const normalized = await normalizeRequest({ url: req.body?.url });
+            if (!normalized.success) return fail(res, "error.api.link.invalid");
+            const parsed = extract(normalized.data.url, APIKeys.getAllowedServices(req.rateLimitKey));
+            if (!["douyin", "kuaishou", "youtube", "bilibili", "tiktok", "vimeo", "dailymotion", "instagram"].includes(parsed?.host)) {
+                return res.json({ status: "unsupported" });
+            }
+            const { body } = await match({
+                host: parsed.host, patternMatch: parsed.patternMatch,
+                params: normalized.data, authType: req.authType ?? "none", durationOnly: true,
+            });
+            // Upstream responses can contain media URLs. Only expose the duration.
+            const seconds = body?.duration ?? body?.error?.context?.sourceDuration;
+            if (Number.isFinite(seconds) && seconds > 0) {
+                return res.json({ status: "ok", duration: Math.ceil(seconds) });
+            }
+        } catch {
+            // A missing duration still allows manual timestamp generation.
+        }
+        return res.json({ status: "unavailable" });
     });
 
     app.post('/subtitles', subtitleLimiter, async (req, res) => {

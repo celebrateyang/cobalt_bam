@@ -427,6 +427,10 @@
     ];
     $: moreTools = [
         {
+            href: `/${currentLocale}/tools/timestamp-generator`,
+            label: $t("timestamps.title"),
+        },
+        {
             href: `/${currentLocale}/videorecord`,
             label: $t("tabs.videorecord"),
         },

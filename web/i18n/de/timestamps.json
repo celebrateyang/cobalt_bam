@@ -1,0 +1,19 @@
+{
+    "title": "Video-Zeitstempel erstellen",
+    "intro": "Link einfügen oder Videolänge eingeben und Zeitstempel für Kommentare erstellen. Kostenlos und ohne Anmeldung.",
+    "url": "Videolink oder geteilter Text (optional)",
+    "fetch": "Länge abrufen",
+    "failure": "Länge nicht verfügbar. Bitte manuell eingeben.",
+    "duration": "Videolänge",
+    "step": "Intervall (Sekunden)",
+    "lines": "Ein Zeitstempel pro Zeile",
+    "credit": "FreeSaveVideo erwähnen",
+    "preview": "Kommentarvorschau · Bearbeitbar",
+    "copy": "Kommentar kopieren",
+    "copied": "Kopiert",
+    "fallback": "Text auswählen und manuell kopieren.",
+    "invalid": "Gültige Länge und eine positive ganze Sekundenzahl eingeben.",
+    "limit": "Mehr als 1.000 Zeitstempel. Intervall erhöhen.",
+    "hint": "In einen Kommentar einfügen. Ob Zeitstempel anklickbar sind, hängt von Plattform und App ab.",
+    "reset": "Neu erstellen"
+}

@@ -346,11 +346,16 @@ type SubtitleResponse = CobaltErrorResponse | { status: "unsupported" }
     | { status: "ok"; tracks: SubtitleTrack[] }
     | { status: "ok"; text: string };
 
-const subtitles = async (body: { url: string; trackId?: string }, retried = false): Promise<SubtitleResponse> => {
+type DurationResponse = CobaltErrorResponse | { status: "unsupported" | "unavailable" }
+    | { status: "ok"; duration: number };
+
+const readMetadata = async <T extends SubtitleResponse | DurationResponse>(
+    endpoint: "subtitles" | "duration", body: { url: string; trackId?: string }, retried = false,
+): Promise<T | CobaltErrorResponse> => {
     if (!await getServerInfo()) throw new Error("API unavailable");
     const authorization = await getAuthorization();
     if (authorization && typeof authorization !== "string") return authorization;
-    const response: SubtitleResponse = await fetch(`${currentApiURL()}/subtitles`, {
+    const response: T = await fetch(`${currentApiURL()}/${endpoint}`, {
         method: "POST",
         redirect: "error",
         signal: AbortSignal.timeout(55000),
@@ -363,13 +368,14 @@ const subtitles = async (body: { url: string; trackId?: string }, retried = fals
     }).then(result => result.json());
     if (response.status === "error" && response.error?.code === "error.api.auth.jwt.invalid" && !retried) {
         resetSession();
-        return subtitles(body, true);
+        return readMetadata<T>(endpoint, body, true);
     }
     return response;
 };
 
 export default {
-    subtitles,
+    subtitles: (body: { url: string; trackId?: string }) => readMetadata<SubtitleResponse>("subtitles", body),
+    duration: (url: string) => readMetadata<DurationResponse>("duration", { url }),
     request,
     expand,
     searchYouTube,

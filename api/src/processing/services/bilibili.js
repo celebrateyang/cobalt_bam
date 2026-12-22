@@ -585,7 +585,7 @@ const tryLocalExtractorResult = async ({
     return result;
 };
 
-export default async function({ comId, tvId, comShortLink, partId, epId, filenameTitle, preferProgressiveMp4, forceProgressiveMp4, __streamRetry }) {
+export default async function({ comId, tvId, comShortLink, partId, epId, filenameTitle, preferProgressiveMp4, forceProgressiveMp4, __streamRetry, durationOnly = false }) {
     if (epId) {
         // bangumi episodes are often behind paid membership / regional licensing walls.
         // return an explicit user-facing error instead of a generic fetch.empty.
@@ -595,11 +595,16 @@ export default async function({ comId, tvId, comShortLink, partId, epId, filenam
     if (comShortLink) {
         const patternMatch = await resolveRedirectingURL(`https://b23.tv/${comShortLink}`);
         comId = patternMatch?.comId;
+        if (durationOnly) partId ??= patternMatch?.partId;
     }
 
     const preloadedMeta = comId && (!filenameTitle || preferProgressiveMp4)
         ? await fetchComVideoMeta(comId).catch(() => null)
         : null;
+    if (durationOnly && preloadedMeta) {
+        const duration = getComDurationSeconds(preloadedMeta, partId);
+        if (duration > 0) return { duration };
+    }
     const resolvedFilenameTitle = filenameTitle || buildComFilenameTitle(preloadedMeta, partId);
     const directBridgeEligible =
         preferProgressiveMp4 === true &&

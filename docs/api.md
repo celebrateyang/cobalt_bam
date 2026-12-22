@@ -5,6 +5,18 @@ this document provides info about methods and acceptable variables for all cobal
 > it [here](https://github.com/imputnet/cobalt/blob/7/docs/api.md)
 <!-- TODO: authorization -->
 
+## POST: `/duration`
+
+Send JSON `{"url":"https://www.youtube.com/watch?v=..." }` for one public
+video on Douyin, Kuaishou, YouTube, Bilibili, TikTok, Vimeo, Dailymotion or
+Instagram. The endpoint uses the regular API session and service restrictions
+and an additional limit of 12 requests per minute. No Clerk login, points or
+membership reservation is required.
+
+Success returns `{"status":"ok","duration":125}` in whole seconds. The
+response never includes media links. For `unsupported`, `unavailable` or an
+API error, let the user enter a duration manually.
+
 ## POST: `/youtube/search`
 
 Search public YouTube videos by keyword without downloading media or consuming download points.

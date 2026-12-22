@@ -31,7 +31,12 @@
         ...primaryServices.map((service) => service.name),
         ...additionalSupportedServices,
     ];
-    $: toolLinks = toolCapabilities.map((tool) => {
+    $: toolLinks = [{
+        id: 'timestamps',
+        name: String($t('timestamps.title')),
+        description: String($t('timestamps.intro')),
+        href: `${langPrefix}/tools/timestamp-generator`,
+    }, ...toolCapabilities.map((tool) => {
         const localizedTool = runtimeContent.freeTools.find(
             (item) => `/${item.path}` === tool.path,
         );
@@ -42,7 +47,7 @@
                 .map((key) => String($t(key))).join(' '),
             href: `${langPrefix}${tool.path}`,
         };
-    });
+    })];
     $: displayedCoreFeatures = [
         String($t('home.capabilities.supported.title')),
         String($t('home.capabilities.collection.title')),

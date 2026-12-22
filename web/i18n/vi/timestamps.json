@@ -1,0 +1,19 @@
+{
+    "title": "Tạo mốc thời gian video",
+    "intro": "Dán liên kết hoặc nhập thời lượng để tạo mốc thời gian cho bình luận. Miễn phí, không cần đăng nhập.",
+    "url": "Liên kết video hoặc nội dung chia sẻ (không bắt buộc)",
+    "fetch": "Lấy thời lượng",
+    "failure": "Không đọc được thời lượng. Vui lòng nhập thủ công.",
+    "duration": "Thời lượng video",
+    "step": "Khoảng cách (giây)",
+    "lines": "Mỗi mốc một dòng",
+    "credit": "Ghi nguồn FreeSaveVideo",
+    "preview": "Xem trước bình luận · Có thể sửa",
+    "copy": "Sao chép bình luận",
+    "copied": "Đã sao chép",
+    "fallback": "Chọn và sao chép văn bản thủ công.",
+    "invalid": "Nhập thời lượng hợp lệ và số giây nguyên dương.",
+    "limit": "Vượt quá 1.000 mốc. Hãy tăng khoảng cách.",
+    "hint": "Dán vào bình luận. Khả năng nhấn để chuyển đoạn tùy thuộc vào nền tảng và ứng dụng.",
+    "reset": "Tạo lại"
+}

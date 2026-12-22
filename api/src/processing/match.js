@@ -178,6 +178,9 @@ const requestUpstreamCobalt = async (payload, options = {}) => {
 
     try {
         const body = upstream.body;
+        if (options.durationOnly) {
+            return { body: { duration: body.duration ?? body.error?.context?.sourceDuration } };
+        }
         if (isYouTubeHost(getRequestHost(payload))) {
             const durationError = payload.youtubeFull360 ? null : getYoutubeUpstreamDurationError(body);
             if (durationError) {
@@ -284,7 +287,7 @@ const requestUpstreamCobalt = async (payload, options = {}) => {
     }
 };
 
-export default async function({ host, patternMatch, params, authType }) {
+export default async function({ host, patternMatch, params, authType, durationOnly = false }) {
     const { url } = params;
     assert(url instanceof URL);
     let dispatcher, requestIP;
@@ -404,6 +407,7 @@ export default async function({ host, patternMatch, params, authType }) {
                 // hosts, so users in China still download from mainland nodes.
                 r = await bilibili({
                     ...patternMatch,
+                    durationOnly,
                     filenameTitle: params.batch ? params.filenameTitle : undefined,
                     preferProgressiveMp4: !isAudioOnly && !isAudioMuted,
                     forceProgressiveMp4: params.bilibiliDirectBridge === true,
@@ -493,7 +497,7 @@ export default async function({ host, patternMatch, params, authType }) {
                 // In API mode, route all YouTube requests to upstream directly.
                 // This avoids using API node egress/cookies for YouTube extraction.
                 if (!isUpstreamServer) {
-                    const upstream = await requestUpstreamCobalt(params);
+                    const upstream = await requestUpstreamCobalt(params, { durationOnly });
                     if (upstream) {
                         return upstream;
                     }
@@ -898,6 +902,10 @@ export default async function({ host, patternMatch, params, authType }) {
                 return upstream;
             }
             console.log("[twitter] upstream fallback unavailable, returning local error");
+        }
+
+        if (durationOnly) {
+            return { body: { duration: r.sourceDuration ?? r.duration } };
         }
 
         if (r.error) {

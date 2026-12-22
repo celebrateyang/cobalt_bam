@@ -3,6 +3,25 @@ import test from 'node:test';
 import bilibili from './bilibili.js';
 import { env } from '../../config.js';
 
+test('duration lookup uses the selected part without requesting playback', async () => {
+    const original = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async input => {
+        calls.push(new URL(input).pathname);
+        return Response.json({ code: 0, data: { cid: 42, duration: 4100, pages: [
+            { page: 1, cid: 42, duration: 100 }, { page: 2, cid: 43, duration: 4000 },
+        ] } });
+    };
+    try {
+        const result = await bilibili({ comId: 'BV1ZvS4YqE4R', partId: '2', durationOnly: true });
+        assert.deepEqual(result, { duration: 4000 });
+        assert.equal(calls.filter(path => path.endsWith('/view')).length, 1);
+        assert.ok(!calls.some(path => path.endsWith('/playurl')));
+    } finally {
+        globalThis.fetch = original;
+    }
+});
+
 for (const id of ['av488102331', 'AV972033666', 'BV1ZvS4YqE4R']) {
     for (const progressive of [false, true]) {
         test(`${id}: correct video identifier for metadata and ${progressive ? 'progressive' : 'DASH'} playback`, async () => {

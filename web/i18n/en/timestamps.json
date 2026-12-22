@@ -1,0 +1,19 @@
+{
+    "title": "Video timestamp generator",
+    "intro": "Paste a share link or enter a duration to create timestamps for comments. Free, no sign-in required.",
+    "url": "Video link or share text (optional)",
+    "fetch": "Get duration",
+    "failure": "Could not read the duration. Enter it manually.",
+    "duration": "Video duration",
+    "step": "Interval (seconds)",
+    "lines": "One timestamp per line",
+    "credit": "Include FreeSaveVideo credit",
+    "preview": "Comment preview · Editable",
+    "copy": "Copy comment",
+    "copied": "Copied",
+    "fallback": "Select and copy the text manually.",
+    "invalid": "Enter a valid duration and a positive whole number of seconds.",
+    "limit": "Over 1,000 timestamps. Increase the interval.",
+    "hint": "Paste into a comment. Clickable timestamps depend on the platform and app.",
+    "reset": "Regenerate"
+}

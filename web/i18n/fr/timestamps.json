@@ -1,0 +1,19 @@
+{
+    "title": "Générateur de repères temporels",
+    "intro": "Collez un lien ou saisissez la durée pour créer des repères en commentaire. Gratuit et sans connexion.",
+    "url": "Lien vidéo ou texte partagé (facultatif)",
+    "fetch": "Lire la durée",
+    "failure": "Durée indisponible. Saisissez-la manuellement.",
+    "duration": "Durée de la vidéo",
+    "step": "Intervalle (secondes)",
+    "lines": "Un repère par ligne",
+    "credit": "Mentionner FreeSaveVideo",
+    "preview": "Aperçu du commentaire · Modifiable",
+    "copy": "Copier le commentaire",
+    "copied": "Copié",
+    "fallback": "Sélectionnez et copiez le texte manuellement.",
+    "invalid": "Indiquez une durée valide et un nombre entier positif de secondes.",
+    "limit": "Plus de 1 000 repères. Augmentez l’intervalle.",
+    "hint": "Collez le texte en commentaire. Les repères sont cliquables selon la plateforme et l’application.",
+    "reset": "Régénérer"
+}

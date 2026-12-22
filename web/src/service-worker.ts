@@ -5,7 +5,7 @@ import { build, files, version } from '$service-worker';
 const CACHE = `cache-${version}`;
 
 const isProcessingAsset = (path: string) =>
-    path.startsWith('/_app/immutable/workers/') || path.startsWith('/_libav/');
+    path.startsWith('/_app/immutable/workers/') || path.startsWith('/_libav/') || path.startsWith('/_music-ocr/');
 
 const ASSETS = [
     ...build, // the app itself

@@ -251,7 +251,7 @@
     {#if songs}
         <section class="music">
             <h2><IconMusic size={22}/>{label('songs')}</h2>
-            <ChapterEditor bind:tracks bind:duration={songDuration} bind:draft />
+            <ChapterEditor lang={data.lang} bind:tracks bind:duration={songDuration} bind:draft />
         </section>
     {/if}
     <div class="panels">

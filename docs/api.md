@@ -16,8 +16,10 @@ requests per minute per user per instance.
 Successful responses contain `data.duration` (seconds or null), `data.chapters`
 (an array of `{time, title}` entries in seconds) and `data.description`.
 An empty chapter list is valid. The browser can parse a timed description or
-accept a pasted track list. Local media for manual marking stays in the browser.
-There is no audio recognition. Authentication and membership errors use 401
+accept a pasted track list. The member editor also supports manual marking,
+experimental transition detection and on-screen title OCR on local files.
+Media stays in the browser. This endpoint does not perform audio recognition.
+Authentication and membership errors use 401
 and 403. Unsupported links return 400. Missing metadata returns 422 or 503.
 
 ## POST: `/duration`

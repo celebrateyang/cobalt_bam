@@ -1,5 +1,8 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
+    import MusicAnalysis from './MusicAnalysis.svelte';
+    export let lang: string;
+    let localFile: File | undefined;
     import IconX from '@tabler/icons-svelte/IconX.svelte';
     import IconPlayerPlay from '@tabler/icons-svelte/IconPlayerPlay.svelte';
     import { t } from '$lib/i18n/translations';
@@ -19,6 +22,7 @@
 
     function load(file?: File) {
         if (!file) return;
+        localFile = file;
         if (source) URL.revokeObjectURL(source);
         ready = false;
         feedback = '';
@@ -73,6 +77,11 @@
                     on:error={() => { ready = false; feedback = 'mediaError'; }}></video>
             {/key}
             <button class="mark" disabled={!ready} on:click={mark}>{label('mark')}</button>
+            {#if ready && localFile}
+                {#key source}
+                    <MusicAnalysis {lang} {player} {audio} file={localFile} bind:tracks />
+                {/key}
+            {/if}
         {/if}
         {#if feedback}<small role="alert">{label(feedback)}</small>{/if}
     </div>

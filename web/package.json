@@ -94,9 +94,22 @@
         "@clerk/clerk-js": "^5.114.1",
         "@clerk/localizations": "^3.30.1",
         "@excalidraw/excalidraw": "^0.18.0",
+        "@tesseract.js-data/chi_sim": "^1.0.0",
+        "@tesseract.js-data/deu": "^1.0.0",
+        "@tesseract.js-data/eng": "^1.0.0",
+        "@tesseract.js-data/fra": "^1.0.0",
+        "@tesseract.js-data/ind": "^1.0.0",
+        "@tesseract.js-data/jpn": "^1.0.0",
+        "@tesseract.js-data/kor": "^1.0.0",
+        "@tesseract.js-data/rus": "^1.0.0",
+        "@tesseract.js-data/spa": "^1.0.0",
+        "@tesseract.js-data/tha": "^1.0.0",
+        "@tesseract.js-data/vie": "^1.0.0",
         "@zxing/browser": "^0.1.5",
         "qrcode": "^1.5.4",
         "react": "18.2.0",
-        "react-dom": "18.2.0"
+        "react-dom": "18.2.0",
+        "tesseract.js": "6.0.1",
+        "tesseract.js-core": "6.0.0"
     }
 }

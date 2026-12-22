@@ -12,6 +12,39 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+// Serve only the selected language data on demand, outside the service
+// worker's precache. Both the OCR worker and its embedded WASM are same-origin.
+const exposeMusicOcr: PluginOption = (() => {
+    const files = new Map([
+        ['worker.min.js', 'tesseract.js/dist/worker.min.js'],
+        ['tesseract-core-lstm.wasm.js', 'tesseract.js-core/tesseract-core-lstm.wasm.js'],
+        ['tesseract-core-simd-lstm.wasm.js', 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js'],
+    ]);
+    for (const lang of ['eng', 'chi_sim', 'jpn', 'kor', 'rus', 'tha', 'vie', 'deu', 'fra', 'spa', 'ind']) {
+        const name = lang + '.traineddata.gz';
+        files.set(name, `@tesseract.js-data/${lang}/4.0.0_best_int/${name}`);
+    }
+    const source = (file: string) => join(__dirname, 'node_modules', file);
+    return {
+        name: 'music-ocr-assets',
+        configureServer(server) {
+            server.middlewares.use('/_music-ocr', (req, res, next) => {
+                const name = req.url?.slice(1).split('?')[0] || '';
+                const file = files.get(name);
+                if (!file) return next();
+                res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'application/gzip');
+                createReadStream(source(file)).on('error', next).pipe(res);
+            });
+        },
+        async generateBundle(options) {
+            if (!options.dir || this.meta.watchMode) return;
+            const dir = join(options.dir, '_music-ocr');
+            await mkdir(dir, { recursive: true });
+            for (const [name, file] of files) await cp(source(file), join(dir, name));
+        },
+    };
+})();
+
 const exposeLibAV: PluginOption = (() => {
     const IMPUT_MODULE_DIR = join(__dirname, 'node_modules/@imput');
 
@@ -107,7 +140,8 @@ export default defineConfig(({ mode }) => {
             basicSSL(), // 临时禁用 HTTPS 以避免混合内容错误
             sveltekit(),
             enableCOEP,
-            exposeLibAV
+            exposeLibAV,
+            exposeMusicOcr
         ],
         build: {
             rollupOptions: {

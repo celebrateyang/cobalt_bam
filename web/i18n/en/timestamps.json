@@ -76,5 +76,17 @@
     "invalid": "Enter a valid duration and a positive whole number of seconds.",
     "limit": "Over 1,000 timestamps. Increase the interval.",
     "hint": "Paste into a comment. Clickable timestamps depend on the platform and app.",
-    "reset": "Regenerate"
+    "reset": "Regenerate",
+    "recognize": "Identify songs",
+    "aboutAuto": "Paste a link to get the start time and title of every song.",
+    "stageAudio": "Getting the audio…",
+    "stageListen": "Listening to the songs…",
+    "stageNames": "Looking up titles…",
+    "unknownSong": "Unknown song",
+    "checkNames": "Identified automatically. Check times and titles before posting.",
+    "recognizeFailed": "Could not identify the songs. Try again later.",
+    "recognizeBusy": "Another video is being processed. Try again shortly.",
+    "dailyLimit": "Today's recognition limit has been reached.",
+    "videoTooLong": "Videos longer than 3 hours are not supported.",
+    "manual": "Add manually or use a local file"
 }

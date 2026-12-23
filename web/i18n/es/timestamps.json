@@ -76,5 +76,17 @@
     "invalid": "Indica una duración válida y un número entero positivo de segundos.",
     "limit": "Más de 1000 marcas. Aumenta el intervalo.",
     "hint": "Pega el texto en un comentario. La plataforma y la aplicación determinan si las marcas son interactivas.",
-    "reset": "Volver a generar"
+    "reset": "Volver a generar",
+    "recognize": "Identificar canciones",
+    "aboutAuto": "Pega un enlace para obtener el inicio y el título de cada canción.",
+    "stageAudio": "Obteniendo el audio…",
+    "stageListen": "Escuchando las canciones…",
+    "stageNames": "Buscando títulos…",
+    "unknownSong": "Canción desconocida",
+    "checkNames": "Identificado automáticamente. Revisa los tiempos y títulos antes de publicar.",
+    "recognizeFailed": "No se pudieron identificar las canciones. Inténtalo más tarde.",
+    "recognizeBusy": "Se está procesando otro video. Inténtalo en unos minutos.",
+    "dailyLimit": "Se alcanzó el límite de identificación de hoy.",
+    "videoTooLong": "No se admiten videos de más de 3 horas.",
+    "manual": "Añadir manualmente o usar un archivo local"
 }

@@ -1,6 +1,8 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { createMusicTimestampsHandler } from "./music-timestamps.js";
+import { createSongRecognitionHandlers } from "./song-recognition.js";
+import { createJobs as createSongJobs } from "../processing/song-recognition-jobs.js";
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { getXFollowStorage, createXFollowKey } from '../ai-video/x-follow-storage.js';
@@ -1627,6 +1629,13 @@ if (!isClerkApiConfigured) {
                 getAuth, ensureUser: ensureLocalUserByClerkId, eligibility: getMembershipFeatureEligibility,
             }),
         );
+
+        const songRecognition = createSongRecognitionHandlers({
+            getAuth, ensureUser: ensureLocalUserByClerkId, jobs: createSongJobs(),
+        });
+        router.get("/song-recognition", songRecognition.access);
+        router.post("/song-recognition", songRecognition.start);
+        router.get("/song-recognition/:id", songRecognition.read);
 
         router.get("/features/:feature/eligibility", async (req, res) => {
             try {

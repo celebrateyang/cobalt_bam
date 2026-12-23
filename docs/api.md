@@ -22,6 +22,28 @@ Media stays in the browser. This endpoint does not perform audio recognition.
 Authentication and membership errors use 401
 and 403. Unsupported links return 400. Missing metadata returns 422 or 503.
 
+## Song recognition: `/user/song-recognition`
+
+Finds the start time and title of every song in a YouTube, Douyin, Kuaishou or
+Bilibili video. All calls need a Clerk bearer token. Transcription is billed by
+OpenAI, so only accounts listed in `SONG_RECOGNITION_USERS` (Clerk user IDs or
+emails, comma separated) can start a job; the list is empty by default.
+
+- `GET /user/song-recognition` returns `data.enabled` for the current account.
+- `POST /user/song-recognition` with `{"url":"..."}` starts a job, or returns the
+  existing one for the same video.
+- `GET /user/song-recognition/:id` returns `status` (`running`, `done`, `failed`),
+  `stage` (`audio`, `listen`, `names`), `progress` (0-1) and, when done, `duration`
+  and `songs` (`{time, title}`; an empty title means the song was not recognized).
+
+The server samples 20 of every 45 seconds, transcribes the samples with
+`gpt-transcribe` (`SONG_RECOGNITION_MODEL` overrides it), searches the words in
+NetEase Cloud Music's unofficial lyrics search and accepts a title only when the
+heard words occur in its full lyrics. Instrumental tracks and songs shorter than
+the sampling step can be missed. One job runs at a time, results stay in memory
+for 24 hours, and `SONG_RECOGNITION_DAILY_MINUTES` (default 240) caps the audio
+sent per UTC day. The cap and the results reset when the API restarts.
+
 ## POST: `/duration`
 
 Send JSON `{"url":"https://www.youtube.com/watch?v=..." }` for one public

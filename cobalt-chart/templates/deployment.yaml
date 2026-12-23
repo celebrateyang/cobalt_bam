@@ -269,6 +269,13 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.aiVideo.secretName | quote }}
                   key: {{ .Values.aiVideo.openaiApiKeySecretKey | quote }}
+            # Accounts allowed to use paid song recognition. Nobody when absent.
+            - name: SONG_RECOGNITION_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.aiVideo.secretName | quote }}
+                  key: song-recognition-users
+                  optional: true
             {{- end }}
             - name: AI_VIDEO_EXECUTION_GLOBAL_CONCURRENCY
               value: {{ .Values.aiVideo.executionGlobalConcurrency | quote }}

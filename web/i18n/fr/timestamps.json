@@ -76,5 +76,17 @@
     "invalid": "Indiquez une durée valide et un nombre entier positif de secondes.",
     "limit": "Plus de 1 000 repères. Augmentez l’intervalle.",
     "hint": "Collez le texte en commentaire. Les repères sont cliquables selon la plateforme et l’application.",
-    "reset": "Régénérer"
+    "reset": "Régénérer",
+    "recognize": "Identifier les chansons",
+    "aboutAuto": "Collez un lien pour obtenir le début et le titre de chaque chanson.",
+    "stageAudio": "Récupération de l’audio…",
+    "stageListen": "Écoute des chansons…",
+    "stageNames": "Recherche des titres…",
+    "unknownSong": "Chanson inconnue",
+    "checkNames": "Identification automatique. Vérifiez les temps et les titres avant de publier.",
+    "recognizeFailed": "Impossible d’identifier les chansons. Réessayez plus tard.",
+    "recognizeBusy": "Une autre vidéo est en cours de traitement. Réessayez dans un instant.",
+    "dailyLimit": "La limite d’identification du jour est atteinte.",
+    "videoTooLong": "Les vidéos de plus de 3 heures ne sont pas prises en charge.",
+    "manual": "Ajouter manuellement ou utiliser un fichier local"
 }

@@ -76,5 +76,17 @@
     "invalid": "请填写有效时长和正整数秒数。",
     "limit": "时间点超过 1000 个，请增大间隔。",
     "hint": "复制后粘贴到评论区。能否点击跳转取决于平台和客户端。",
-    "reset": "重新生成"
+    "reset": "重新生成",
+    "recognize": "识别歌曲",
+    "aboutAuto": "粘贴链接，自动得到每首歌的开始时间和歌名。",
+    "stageAudio": "正在获取音频…",
+    "stageListen": "正在听歌…",
+    "stageNames": "正在查找歌名…",
+    "unknownSong": "未识别歌曲",
+    "checkNames": "自动识别结果，发布前请核对时间和歌名。",
+    "recognizeFailed": "歌曲识别失败，请稍后重试。",
+    "recognizeBusy": "正在处理另一个视频，请稍后再试。",
+    "dailyLimit": "今天的识别用量已达上限。",
+    "videoTooLong": "暂不支持超过 3 小时的视频。",
+    "manual": "手动添加或使用本地文件"
 }

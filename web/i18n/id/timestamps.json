@@ -76,5 +76,17 @@
     "invalid": "Masukkan durasi yang valid dan jumlah detik berupa bilangan bulat positif.",
     "limit": "Lebih dari 1.000 stempel waktu. Perbesar interval.",
     "hint": "Tempel di komentar. Dukungan klik bergantung pada platform dan aplikasi.",
-    "reset": "Buat ulang"
+    "reset": "Buat ulang",
+    "recognize": "Kenali lagu",
+    "aboutAuto": "Tempel tautan untuk mendapatkan waktu mulai dan judul setiap lagu.",
+    "stageAudio": "Mengambil audio…",
+    "stageListen": "Mendengarkan lagu…",
+    "stageNames": "Mencari judul…",
+    "unknownSong": "Lagu tidak dikenal",
+    "checkNames": "Dikenali otomatis. Periksa waktu dan judul sebelum memposting.",
+    "recognizeFailed": "Lagu tidak dapat dikenali. Coba lagi nanti.",
+    "recognizeBusy": "Video lain sedang diproses. Coba lagi sebentar lagi.",
+    "dailyLimit": "Batas pengenalan hari ini telah tercapai.",
+    "videoTooLong": "Video lebih dari 3 jam tidak didukung.",
+    "manual": "Tambah manual atau gunakan berkas lokal"
 }

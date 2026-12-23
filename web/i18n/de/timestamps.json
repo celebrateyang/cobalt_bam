@@ -76,5 +76,17 @@
     "invalid": "Gültige Länge und eine positive ganze Sekundenzahl eingeben.",
     "limit": "Mehr als 1.000 Zeitstempel. Intervall erhöhen.",
     "hint": "In einen Kommentar einfügen. Ob Zeitstempel anklickbar sind, hängt von Plattform und App ab.",
-    "reset": "Neu erstellen"
+    "reset": "Neu erstellen",
+    "recognize": "Songs erkennen",
+    "aboutAuto": "Link einfügen und Startzeit und Titel jedes Songs erhalten.",
+    "stageAudio": "Audio wird geladen…",
+    "stageListen": "Songs werden angehört…",
+    "stageNames": "Titel werden gesucht…",
+    "unknownSong": "Unbekannter Song",
+    "checkNames": "Automatisch erkannt. Zeiten und Titel vor dem Posten prüfen.",
+    "recognizeFailed": "Songs konnten nicht erkannt werden. Bitte später erneut versuchen.",
+    "recognizeBusy": "Ein anderes Video wird verarbeitet. Bitte gleich erneut versuchen.",
+    "dailyLimit": "Das heutige Erkennungslimit ist erreicht.",
+    "videoTooLong": "Videos über 3 Stunden werden nicht unterstützt.",
+    "manual": "Manuell hinzufügen oder lokale Datei verwenden"
 }

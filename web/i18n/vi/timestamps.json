@@ -76,5 +76,17 @@
     "invalid": "Nhập thời lượng hợp lệ và số giây nguyên dương.",
     "limit": "Vượt quá 1.000 mốc. Hãy tăng khoảng cách.",
     "hint": "Dán vào bình luận. Khả năng nhấn để chuyển đoạn tùy thuộc vào nền tảng và ứng dụng.",
-    "reset": "Tạo lại"
+    "reset": "Tạo lại",
+    "recognize": "Nhận diện bài hát",
+    "aboutAuto": "Dán liên kết để lấy thời điểm bắt đầu và tên của từng bài hát.",
+    "stageAudio": "Đang lấy âm thanh…",
+    "stageListen": "Đang nghe các bài hát…",
+    "stageNames": "Đang tìm tên bài hát…",
+    "unknownSong": "Bài hát chưa rõ",
+    "checkNames": "Nhận diện tự động. Hãy kiểm tra thời gian và tên bài trước khi đăng.",
+    "recognizeFailed": "Không thể nhận diện bài hát. Hãy thử lại sau.",
+    "recognizeBusy": "Đang xử lý một video khác. Hãy thử lại sau ít phút.",
+    "dailyLimit": "Đã đạt giới hạn nhận diện hôm nay.",
+    "videoTooLong": "Không hỗ trợ video dài hơn 3 giờ.",
+    "manual": "Thêm thủ công hoặc dùng tệp trên máy"
 }

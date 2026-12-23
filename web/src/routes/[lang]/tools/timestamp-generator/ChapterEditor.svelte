@@ -57,7 +57,9 @@
 </script>
 
 <div class="editor">
-    <div class="inputs">
+    <details>
+        <summary>{label('manual')}</summary>
+        <div class="inputs">
         <label>{label('pasteList')}
             <textarea rows="4" maxlength="50000" placeholder={'0:00 Intro\n3:42 Track 02'} bind:value={draft}></textarea>
         </label>
@@ -83,8 +85,9 @@
                 {/key}
             {/if}
         {/if}
-        {#if feedback}<small role="alert">{label(feedback)}</small>{/if}
-    </div>
+        </div>
+    </details>
+    {#if feedback}<small role="alert">{label(feedback)}</small>{/if}
     <div class="sheet">
         <div class="list">
             {#each tracks as track, i}
@@ -107,7 +110,10 @@
 </div>
 
 <style>
-    .editor { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 20px; }
+    .editor { display: flex; flex-direction: column; gap: 14px; }
+    details { order: 1; border-top: 1px solid var(--edge); padding-top: 12px; }
+    summary { cursor: pointer; color: var(--muted-strong); }
+    .inputs { margin-top: 12px; }
     .inputs, .sheet, label, .list { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
     .editor, .editor * { font: inherit; box-sizing: border-box; }
     .editor { font-size: 14px; }
@@ -123,5 +129,4 @@
     video { width: 100%; max-height: 240px; border-radius: 12px; background: #121712; }
     video.audio { height: 54px; background: transparent; }
     small { color: var(--muted-strong); }
-    @media (max-width: 880px) { .editor { grid-template-columns: 1fr; } }
 </style>

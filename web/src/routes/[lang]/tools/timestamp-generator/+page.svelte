@@ -9,7 +9,7 @@
     import { metadataTracks, trackTimeline, type Track } from '$lib/music-timestamps.js';
     import { requireMembershipFeature } from '$lib/membership/gate';
     import { clerkUser } from '$lib/state/clerk';
-    import { readChapters } from '$lib/api/music-timestamps';
+    import { canRecognizeSongs, readChapters, recognizeSongs, type RecognitionStage } from '$lib/api/music-timestamps';
     import IconAdjustments from '@tabler/icons-svelte/IconAdjustments.svelte';
     import IconSparkles from '@tabler/icons-svelte/IconSparkles.svelte';
     import IconPencil from '@tabler/icons-svelte/IconPencil.svelte';
@@ -34,6 +34,13 @@
     let tracks: Track[] = [];
     let songDuration = '';
     let draft = '';
+    let recognition = false;
+    let recognized = false;
+    let stage: { name: RecognitionStage; progress: number } | null = null;
+    const stageLabels = { audio: 'stageAudio', listen: 'stageListen', names: 'stageNames' };
+    const recognitionErrors: Record<string, string> = {
+        BUSY: 'recognizeBusy', DAILY_LIMIT: 'dailyLimit', TOO_LONG: 'videoTooLong', UNSUPPORTED_SOURCE: 'unsupported',
+    };
     let smart = true;
     let fixed = 30;
     let opening = '';
@@ -54,6 +61,8 @@
     $: step = smart ? smartStep(duration, budget, opening, credit) : fixed;
     $: if (owner && owner !== $clerkUser?.id) {
         owner = '';
+        recognition = false;
+        recognized = false;
         tracks = [];
         songDuration = '';
         draft = '';
@@ -95,7 +104,8 @@
         if (songs || checking) return;
         checking = true;
         try {
-            if (await requireMembershipFeature('music_timestamp') && $clerkUser?.id) {
+            recognition = !!$clerkUser?.id && await canRecognizeSongs();
+            if ((recognition || await requireMembershipFeature('music_timestamp')) && $clerkUser?.id) {
                 owner = $clerkUser.id;
                 switchMode(true);
             }
@@ -117,6 +127,26 @@
         catch { failure = 'pasteFail'; source.focus(); }
     }
 
+    async function recognize(url: string, currentRevision: number) {
+        const active = () => revision === currentRevision;
+        stage = { name: 'audio', progress: 0 };
+        try {
+            const { duration: length, songs: found } = await recognizeSongs(url, active, job => {
+                stage = { name: job.stage, progress: job.progress };
+            });
+            if (!active()) return;
+            if (!found.length) { failure = 'none'; return; }
+            if (tracks.length && !confirm(label('replace'))) return;
+            songDuration = length ? formatTime(length) : '';
+            tracks = found.map(song => ({ stamp: formatTime(song.time), title: song.title || label('unknownSong') }));
+            recognized = true;
+        } catch (err) {
+            if (active()) failure = recognitionErrors[err instanceof Error ? err.message : ''] ?? 'recognizeFailed';
+        } finally {
+            stage = null;
+        }
+    }
+
     async function lookup() {
         const url = shareUrl(link);
         if (busy) return;
@@ -126,10 +156,14 @@
         failure = '';
         try {
             if (songs) {
-                const info = await readChapters(url);
+                recognized = false;
+                // Existing chapters are exact and free, so they come before recognition.
+                const info = recognition ? await readChapters(url).catch(() => undefined) : await readChapters(url);
                 if (revision !== currentRevision) return;
-                if (!info) { switchMode(false); return; }
-                const rows = metadataTracks(info);
+                if (info === null) { switchMode(false); return; }
+                const rows = info ? metadataTracks(info) : [];
+                if (recognition && rows.length < 2) { await recognize(url, currentRevision); return; }
+                if (!info) return;
                 if (!rows.length) {
                     if (!tracks.length) songDuration = info.duration ? formatTime(info.duration) : '';
                     failure = 'none';
@@ -193,7 +227,7 @@
 <main tabindex="-1" data-first-focus data-focus-ring-hidden>
     <header>
         <h1>{label('title')}</h1>
-        <p>{label(songs ? 'about' : 'intro')}</p>
+        <p>{label(songs ? recognition ? 'aboutAuto' : 'about' : 'intro')}</p>
         <div class="tabs modes">
             <button aria-pressed={!songs} disabled={checking} on:click={() => switchMode(false)}>
                 <IconClock size={17} />{label('regular')}
@@ -211,8 +245,14 @@
             {:else}
                 <button type="button" class="paste" on:click={paste}>{label('paste')}</button>
             {/if}
-            <button class="primary" disabled={busy || !link.trim()}>{busy ? '…' : label(songs ? 'read' : 'fetch')}</button>
+            <button class="primary" disabled={busy || !link.trim()}>{busy ? '…' : label(songs ? recognition ? 'recognize' : 'read' : 'fetch')}</button>
         </form>
+        {#if stage}
+            <div class="stage" role="status">
+                <span>{label(stageLabels[stage.name])}</span>
+                {#if stage.name === 'audio'}<progress></progress>{:else}<progress value={stage.progress} max="1"></progress>{/if}
+            </div>
+        {/if}
         {#if failure}<p role="alert">{label(failure)}</p>{/if}
     </header>
 
@@ -251,6 +291,7 @@
     {#if songs}
         <section class="music">
             <h2><IconMusic size={22}/>{label('songs')}</h2>
+            {#if recognized}<small>{label('checkNames')}</small>{/if}
             <ChapterEditor lang={data.lang} bind:tracks bind:duration={songDuration} bind:draft />
         </section>
     {/if}
@@ -374,6 +415,8 @@
     h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.035em; line-height: 1.25; font-weight: 750; }
     p, small, .meter { color: var(--muted-strong); }
     header p { margin-top: 8px; }
+    .stage { display: grid; gap: 6px; max-width: 420px; margin: 14px auto 0; color: var(--ink); font-weight: 600; }
+    .stage progress { width: 100%; height: 6px; accent-color: #6fa832; }
     small, .meter { font-size: 13px; }
     h2, form, button, .heading, .toggle, .summary, .summary strong, .pages, .axis {
         display: flex; align-items: center; gap: 8px;

@@ -1040,7 +1040,8 @@ const runSavingHandler = async ({
                 await loadTranslations(lang, 'dialog');
                 downloadButtonState.set('idle');
                 const notice = await translateApiError(response.error.code, response.error.context);
-                createDialog({ id: 'youtube-clip', type: 'youtube-clip', sourceUrl: selectedRequest.url, sourceDuration, limit, notice });
+                createDialog({ id: 'youtube-clip', type: 'youtube-clip', sourceUrl: selectedRequest.url, sourceDuration, limit, notice,
+                    downloadMode: selectedRequest.downloadMode, audioFormat: selectedRequest.audioFormat, audioBitrate: selectedRequest.audioBitrate });
                 return response;
             }
         }

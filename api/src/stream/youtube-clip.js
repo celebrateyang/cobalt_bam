@@ -90,16 +90,26 @@ export async function createChunkedSource(url, size, { fetchImpl = fetch, header
             "Content-Type": "application/octet-stream",
         });
         const ranges = chunkRanges(range.start, range.end, chunkBytes);
-        let next = ranges.length ? fetchChunk(ranges[0], requestSignal) : null;
+        // FFmpeg closes the connection when it seeks or has enough data. Mark the
+        // prefetched chunk as handled so that abort is not an unhandled rejection.
+        const prefetch = range => {
+            const chunk = fetchChunk(range, requestSignal);
+            chunk.catch(() => undefined);
+            return chunk;
+        };
+        let next = ranges.length ? prefetch(ranges[0]) : null;
         try {
             for (let i = 0; i < ranges.length && !requestSignal.aborted; i++) {
                 const data = await next;
-                next = i + 1 < ranges.length ? fetchChunk(ranges[i + 1], requestSignal) : null;
-                if (!res.write(data)) await new Promise(resolve => res.once("drain", resolve));
+                next = i + 1 < ranges.length ? prefetch(ranges[i + 1]) : null;
+                if (!res.write(data) && !res.destroyed) await new Promise(resolve => {
+                    const done = () => { res.off("drain", done); res.off("close", done); resolve(); };
+                    res.on("drain", done);
+                    res.on("close", done);
+                });
             }
             res.end();
         } catch (error) {
-            next?.catch(() => undefined);
             if (!requestSignal.aborted) {
                 stats.failed = true;
                 console.warn("[youtube-clip] source read failed:", error?.message || String(error));
@@ -198,6 +208,24 @@ export const buildClipArgs = ({ videoInput, audioInput, cutStart, end }) => {
     ];
 };
 
+// Audio is always re-encoded, so an audio clip starts exactly at the requested
+// time. Per-format options match convertAudio in ffmpeg.js.
+export const buildAudioClipArgs = ({ input, start, end, format, bitrate }) => [
+    "-nostdin",
+    "-ss", start.toFixed(3), "-i", input,
+    "-t", (end - start).toFixed(3),
+    "-map", "0:a:0", "-vn",
+    "-b:a", `${bitrate}k`,
+    ...(format === "mp3" && bitrate === "8" ? ["-ar", "12000"] : []),
+    ...(format === "opus" ? ["-vbr", "off"] : []),
+    ...(format === "m4a" ? ["-c:a", "aac", "-movflags", "frag_keyframe+empty_moov+delay_moov", "-frag_duration", "1000000"] : []),
+    "-f", format === "m4a" ? "ipod" : format, "pipe:3",
+];
+
+export const estimateAudioClipBytes = ({ seconds, format, bitrate }) =>
+    // WAV is 16-bit stereo PCM at 48 kHz and ignores the bitrate.
+    Math.ceil(seconds * (format === "wav" ? 192_000 : Number(bitrate) * 125) * 1.02);
+
 export default async function youtubeClipStream(streamInfo, res, deps = {}) {
     const clip = streamInfo.youtubeClip;
     const urls = Array.isArray(streamInfo.urls) ? streamInfo.urls : [];
@@ -222,7 +250,8 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
 
     try {
         if (clip?.version !== 3 || (urls.length !== 1 && urls.length !== 2) || !Number.isSafeInteger(clip.start)
-            || !Number.isSafeInteger(clip.end) || clip.end <= clip.start) {
+            || !Number.isSafeInteger(clip.end) || clip.end <= clip.start
+            || (clip.audioOnly && (urls.length !== 1 || !streamInfo.audioFormat || !streamInfo.audioBitrate))) {
             throw new Error("youtube_clip_invalid_stream");
         }
         const headers = getHeaders("youtube");
@@ -231,6 +260,15 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
         const sizes = await Promise.all(urls.map(url => probeSourceSize(url, options)));
         for (let i = 0; i < urls.length; i++) {
             sources.push(await createChunkedSource(urls[i], sizes[i], options));
+        }
+        if (clip.audioOnly) {
+            if (res.destroyed) return;
+            const { audioFormat: format, audioBitrate: bitrate } = streamInfo;
+            const args = buildAudioClipArgs({ input: sources[0].url, start: clip.start, end: clip.end, format, bitrate });
+            res.setHeader("X-Clip-Start", clip.start.toFixed(3));
+            await (deps.render || render)(res, { ...streamInfo, urls: sources.map(s => s.url),
+                estimatedLength: estimateAudioClipBytes({ seconds: clip.end - clip.start, format, bitrate }) }, args);
+            return;
         }
         const cutStart = await (deps.findKeyframe || findKeyframeAtOrBefore)(sources[0].url, clip.start, streamInfo);
         if (res.destroyed) return;

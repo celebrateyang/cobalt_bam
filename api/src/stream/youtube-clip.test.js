@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import ffmpeg from "ffmpeg-static";
 
-import { buildClipArgs, chunkRanges, createChunkedSource, parseByteRange, parseFirstPacketSeconds } from "./youtube-clip.js";
+import youtubeClipStream, { buildAudioClipArgs, buildClipArgs, chunkRanges, createChunkedSource, parseByteRange, parseFirstPacketSeconds } from "./youtube-clip.js";
 import { hasVerifiedYoutubeClip } from "../processing/upstream/youtube.js";
 import { isBrowserQueuedDownload } from "../core/browser-queue.js";
 
@@ -73,6 +79,31 @@ test("loopback source only issues bounded upstream ranges", async () => {
     } finally { source.close(); }
 });
 
+test("a client that disconnects mid-read does not leave an unhandled rejection", async () => {
+    const size = 40_000_000, unhandled = [];
+    const onUnhandled = error => unhandled.push(error);
+    process.on("unhandledRejection", onUnhandled);
+    let prefetching;
+    const prefetchStarted = new Promise(resolve => { prefetching = resolve; });
+    const fetchImpl = async (_url, { headers, signal }) => {
+        const [, s, e] = /^bytes=(\d+)-(\d+)$/.exec(headers.Range).map(Number);
+        if (s > 0) {
+            prefetching();
+            await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+        }
+        return new Response(Buffer.alloc(e - s + 1), { status: 206, headers: { "content-range": `bytes ${s}-${e}/${size}` } });
+    };
+    const source = await createChunkedSource("https://example.googlevideo.com/v", size, { fetchImpl, chunkBytes: 20_000_000 });
+    try {
+        const controller = new AbortController();
+        await fetch(source.url, { signal: controller.signal });
+        await prefetchStarted;
+        controller.abort();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        assert.deepEqual(unhandled, []);
+    } finally { source.close(); process.off("unhandledRejection", onUnhandled); }
+});
+
 const serverBody = (overrides = {}) => ({
     status: "tunnel", type: "youtube-clip", service: "youtube",
     url: "https://api2.example.com/tunnel?id=x", filename: "clip.webm", duration: 600,
@@ -97,4 +128,55 @@ test("accepts only a verified server clip for a server clip request", () => {
 
 test("server clip tunnels defer billing to the clip dialog", () => {
     assert.equal(isBrowserQueuedDownload({ request: {}, response: serverBody() }), true);
+});
+
+test("audio and video clip responses are never interchangeable", () => {
+    const requested = { start: 3600, end: 4200, mode: "server" };
+    const audio = serverBody({ filename: "clip.mp3",
+        youtubeClip: { version: 3, start: 3600, end: 4200, sourceDuration: 14398, audioOnly: true } });
+    assert.equal(hasVerifiedYoutubeClip(audio, requested, 10800, "audio"), true);
+    assert.equal(hasVerifiedYoutubeClip(audio, requested, 10800, "auto"), false);
+    assert.equal(hasVerifiedYoutubeClip(serverBody(), requested, 10800, "audio"), false);
+    assert.equal(hasVerifiedYoutubeClip({ ...audio, filename: "clip.webm" }, requested, 10800, "audio"), false);
+});
+
+// Runs the real FFmpeg against a local source for every output format.
+for (const format of ["mp3", "ogg", "wav", "opus", "m4a"]) {
+    test(`cuts an exact ${format} audio clip`, async () => {
+        const dir = await mkdtemp(join(tmpdir(), "fsv-clip-"));
+        try {
+            const input = join(dir, "in.webm");
+            const made = spawnSync(ffmpeg, ["-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=60",
+                "-c:a", "libopus", "-b:a", "64k", input]);
+            assert.equal(made.status, 0, String(made.stderr));
+            const data = await readFile(input);
+            const fetchImpl = async (_url, { headers }) => {
+                const [, s, e] = /^bytes=(\d+)-(\d+)$/.exec(headers.Range).map(Number);
+                return new Response(data.subarray(s, e + 1), { status: 206,
+                    headers: { "content-range": `bytes ${s}-${Math.min(e, data.length - 1)}/${data.length}` } });
+            };
+            const server = createServer((_req, res) => youtubeClipStream({
+                type: "youtube-clip", service: "youtube", filename: `clip.${format}`, urls: ["https://x.googlevideo.com/a"],
+                audioFormat: format, audioBitrate: "128",
+                youtubeClip: { version: 3, start: 20, end: 30, sourceDuration: 60, audioOnly: true },
+            }, res, { fetchImpl }));
+            await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+            const output = join(dir, `out.${format}`);
+            try {
+                const res = await fetch(`http://127.0.0.1:${server.address().port}/`);
+                assert.equal(res.status, 200);
+                assert.equal(res.headers.get("x-clip-start"), "20.000");
+                await writeFile(output, Buffer.from(await res.arrayBuffer()));
+            } finally { server.closeAllConnections(); server.close(); }
+            const decoded = spawnSync(ffmpeg, ["-i", output, "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1"], { maxBuffer: 1e8 });
+            assert.equal(decoded.status, 0, String(decoded.stderr));
+            const seconds = decoded.stdout.length / 16000;
+            assert.ok(Math.abs(seconds - 10) < 0.15, `decoded ${seconds}s`);
+        } finally { await rm(dir, { recursive: true, force: true }); }
+    });
+}
+
+test("low-bitrate MP3 clips lower the sample rate", () => {
+    const args = buildAudioClipArgs({ input: "a", start: 1, end: 2, format: "mp3", bitrate: "8" });
+    assert.equal(args[args.indexOf("-ar") + 1], "12000");
 });

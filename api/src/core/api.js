@@ -1511,7 +1511,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                 return failDownload("error.api.youtube.full360.unsupported");
             }
             if (normalizedRequest.youtubeClip && result?.body?.status !== "error"
-                && !hasVerifiedYoutubeClip(result?.body, normalizedRequest.youtubeClip, env.durationLimit)) {
+                && !hasVerifiedYoutubeClip(result?.body, normalizedRequest.youtubeClip, env.durationLimit, normalizedRequest.downloadMode)) {
                 if (membershipReservation?.usageEvent?.id) {
                     await completeMemberDownloadUsage({ usageEventId: membershipReservation.usageEvent.id, status: 'failed' });
                 }

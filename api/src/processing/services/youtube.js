@@ -16,7 +16,7 @@ import {
 } from "../youtube-auto-quality.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
 import { validateYoutubeClipRange } from "../youtube-clip-range.js";
-import { selectYoutubeClipFormats, selectYoutubeClipProgressive } from "../youtube-clip-formats.js";
+import { selectYoutubeClipAudio, selectYoutubeClipFormats, selectYoutubeClipProgressive } from "../youtube-clip-formats.js";
 import { selectYoutubeFull360 } from "../youtube-full360.js";
 import { env } from "../../config.js";
 
@@ -960,10 +960,21 @@ export const buildYoutubeResult = ({
     if (o.youtubeClip) {
         const clip = validateYoutubeClipRange(o.youtubeClip, duration, env.durationLimit);
         if (!clip) return { error: "youtube.clip.invalid" };
-        if (o.isAudioOnly || o.isAudioMuted || o.subtitleLang || o.youtubeHLS) {
+        const serverClip = o.youtubeClip.mode === "server";
+        if ((o.isAudioOnly && !serverClip) || o.isAudioMuted || o.subtitleLang || o.youtubeHLS) {
             return { error: "youtube.clip.unsupported" };
         }
-        const serverClip = o.youtubeClip.mode === "server";
+        if (o.isAudioOnly) {
+            const audio = selectYoutubeClipAudio(allFormats);
+            if (!audio) return { error: "youtube.clip.unsupported" };
+            // match.js resolves the output format and adds the extension.
+            return {
+                type: "youtubeServerClip", urls: [audio.url], bestAudio: audio.bestAudio,
+                duration: clip.duration,
+                youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration, audioOnly: true },
+                filename: sanitizeString(String(info.title || `youtube_${o.id}`)),
+            };
+        }
         // The 2 GiB bound is a browser libav limit; native FFmpeg has none.
         const selected = selectYoutubeClipFormats(allFormats, targetQuality,
             serverClip ? { maxFileSize: Number.MAX_SAFE_INTEGER } : undefined);

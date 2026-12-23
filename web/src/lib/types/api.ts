@@ -80,7 +80,7 @@ type CobaltTunnelResponse = {
     directUrl?: string,
     directUrlCandidates?: string[],
     tunnelUrl?: string,
-    youtubeClip?: { version: number; start: number; end: number; sourceDuration: number; height: number },
+    youtubeClip?: { version: number; start: number; end: number; sourceDuration: number; height?: number; audioOnly?: boolean },
 } & CobaltPartialURLResponse;
 
 export type CobaltLocalProcessingResponse = {

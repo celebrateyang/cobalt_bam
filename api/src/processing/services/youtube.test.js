@@ -49,6 +49,28 @@ test('server clip falls back to a progressive MP4 when no WebM tracks exist', ()
     assert.equal(buildYoutubeResult({ info, o, targetQuality: 240 }).error, 'youtube.clip.unsupported');
 });
 
+test('server audio clip uses the original audio track, or the smallest progressive MP4', () => {
+    const track = { ext: 'webm', protocol: 'https', vcodec: 'none', acodec: 'opus', abr: 130 };
+    const formats = [
+        { ...track, format_id: '251-0', url: mediaUrl(1), language_preference: -1, abr: 160 },
+        { ...track, format_id: '251-drc', url: mediaUrl(2), language_preference: 10, abr: 140 },
+        { ...track, format_id: '251-1', url: mediaUrl(3), language_preference: 10 },
+        { ...track, format_id: '140', ext: 'm4a', acodec: 'mp4a.40.2', url: mediaUrl(4), language_preference: 10 },
+    ];
+    const info = { title: 'Talk', duration: 11750, formats };
+    const o = { id: 'video-id', isAudioOnly: true, youtubeClip: { start: 3600, end: 3660, mode: 'server' } };
+    const result = buildYoutubeResult({ info, o, targetQuality: 1080 });
+    assert.deepEqual(result.urls, [mediaUrl(3)]);
+    assert.equal(result.bestAudio, 'opus');
+    assert.deepEqual(result.youtubeClip, { version: 3, start: 3600, end: 3660, sourceDuration: 11750, audioOnly: true });
+    const muxed = { ext: 'mp4', protocol: 'https', vcodec: 'avc1.42001E', acodec: 'mp4a.40.2' };
+    const fallback = buildYoutubeResult({ info: { ...info, formats: [
+        { ...muxed, url: mediaUrl(22), height: 720 }, { ...muxed, url: mediaUrl(18), height: 360 }] }, o, targetQuality: 1080 });
+    assert.deepEqual(fallback.urls, [mediaUrl(18)]);
+    assert.equal(fallback.bestAudio, 'm4a');
+    assert.equal(buildYoutubeResult({ info: { ...info, formats: [] }, o, targetQuality: 1080 }).error, 'youtube.clip.unsupported');
+});
+
 test("rejects active and upcoming live streams without rejecting completed broadcasts", () => {
     for (const info of [{ is_live: true }, { live_status: "is_live" }, { live_status: "is_upcoming" }]) {
         assert.equal(buildYoutubeResult({ info, o: { id: "video-id" } }).error, "content.video.live");

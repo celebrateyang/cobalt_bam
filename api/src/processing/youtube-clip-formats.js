@@ -39,3 +39,25 @@ export function selectYoutubeClipProgressive(formats, maxHeight) {
         && typeof format.url === 'string' && isYoutubeMediaUrl(format.url))
         .sort((a, b) => b.height - a.height || (b.tbr || 0) - (a.tbr || 0))[0] || null;
 }
+
+// Server audio clips: prefer the original language, then a normal (non-DRC)
+// Opus/AAC track. When only progressive MP4 exists, read the audio from the
+// smallest one, because the server has to fetch its video bytes too.
+export function selectYoutubeClipAudio(formats) {
+    if (!Array.isArray(formats)) return null;
+    const usable = formats.filter(format => format && format.protocol === 'https'
+        && typeof format.url === 'string' && isYoutubeMediaUrl(format.url)
+        && /^(?:opus|mp4a)/i.test(format.acodec || ''));
+    const note = format => String(format.format_note || '');
+    const language = format => /\bdescriptive\b/i.test(note(format)) ? -10
+        : /\boriginal\b/i.test(note(format)) ? 10 : Number(format.language_preference) || 0;
+    const isDrc = format => /(?:^|[-_])drc(?:$|[-_])/i.test(String(format.format_id || '')) || /\bdrc\b/i.test(note(format));
+    const isOpus = format => /^opus/i.test(format.acodec);
+    const track = usable.filter(format => format.vcodec === 'none')
+        .sort((a, b) => language(b) - language(a) || Number(isDrc(a)) - Number(isDrc(b))
+            || Number(isOpus(b)) - Number(isOpus(a))
+            || (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0))[0];
+    const format = track || usable.filter(item => item.ext === 'mp4' && /^avc1/i.test(item.vcodec || ''))
+        .sort((a, b) => language(b) - language(a) || (a.height || 0) - (b.height || 0))[0];
+    return format ? { url: format.url, bestAudio: isOpus(format) ? 'opus' : 'm4a' } : null;
+}

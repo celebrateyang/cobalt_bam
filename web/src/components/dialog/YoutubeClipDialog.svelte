@@ -4,7 +4,7 @@
     import api from '$lib/api/api';
     import { buildSaveRequest } from '$lib/api/saving-handler';
     import { finalizePointsHold, releasePointsHold, settleClipMembership } from '$lib/api/points';
-    import type { CobaltPointsInfo } from '$lib/types/api';
+    import type { CobaltPointsInfo, CobaltSaveRequestBody } from '$lib/types/api';
     import ClipDownloadWorker from '$lib/youtube-clip/download-worker?worker';
     import DialogContainer from './DialogContainer.svelte';
     import IconScissors from '@tabler/icons-svelte/IconScissors.svelte';
@@ -18,11 +18,19 @@
     export let sourceDuration: number;
     export let limit: number;
     export let notice: string;
+    export let downloadMode: CobaltSaveRequestBody['downloadMode'] = undefined;
+    export let audioFormat: CobaltSaveRequestBody['audioFormat'] = undefined;
+    export let audioBitrate: CobaltSaveRequestBody['audioBitrate'] = undefined;
 
     const totalSeconds = Math.max(1, Math.floor(sourceDuration));
     const maxClipSeconds = Math.max(1, Math.floor(limit * 60));
     const qualities = ['360', '480', '720', '1080'] as const;
     const quickMinutes = [1, 5, 10, 30];
+
+    // YouTube Music links are always processed as audio by the API.
+    const musicOnly = /^(?:https?:\/\/)?music\.youtube\.com\//i.test(sourceUrl.trim());
+    const clipModes = musicOnly ? ['audio'] as const : ['video', 'audio'] as const;
+    let clipMode: 'video' | 'audio' = musicOnly || downloadMode === 'audio' ? 'audio' : 'video';
 
     let close: () => void;
     let startText = '00:00:00';
@@ -129,7 +137,10 @@
         state = 'processing'; errorKey = ''; receivedBytes = 0; estimatedBytes = undefined; speed = 0;
         clipStart = undefined; actualHeight = undefined; requestedRange = { start, end };
         if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = ''; }
-        const request = { ...buildSaveRequest(sourceUrl), downloadMode: 'auto' as const,
+        const audioOnly = clipMode === 'audio';
+        const base = buildSaveRequest(sourceUrl);
+        const request = { ...base, downloadMode: audioOnly ? 'audio' as const : 'auto' as const,
+            audioFormat: audioFormat ?? base.audioFormat, audioBitrate: audioBitrate ?? base.audioBitrate,
             videoQuality: clipQuality, localProcessing: 'disabled' as const, subtitleLang: undefined, youtubeHLS: false,
             batch: false, queueId: crypto.randomUUID(), youtubeClip: { start, end, mode: 'server' as const } };
         const response = await api.request(request).catch(() => undefined);
@@ -144,7 +155,8 @@
         // such as a complete download, as the requested clip.
         if (response.status !== 'tunnel' || response.type !== 'youtube-clip' || response.service !== 'youtube'
             || response.youtubeClip?.version !== 3 || response.youtubeClip.start !== start || response.youtubeClip.end !== end
-            || !Number.isInteger(response.youtubeClip.height) || response.youtubeClip.height > Number(clipQuality)
+            || (audioOnly ? response.youtubeClip.audioOnly !== true
+                : !Number.isInteger(response.youtubeClip.height) || response.youtubeClip.height! > Number(clipQuality))
             || response.duration !== end - start || !isTunnelUrl(response.url) || !response.filename) {
             await finish(false); return;
         }
@@ -279,6 +291,19 @@
                 {#if validation}<p class="alert" role="alert">{$t(`dialog.youtube_clip.${validation}`)}</p>{/if}
             </section>
 
+            {#if clipModes.length > 1}
+                <section class="field">
+                    <span class="field-label">{$t('dialog.youtube_clip.type')}</span>
+                    <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.type')}>
+                        {#each clipModes as mode}
+                            <button type="button" role="radio" aria-checked={clipMode === mode}
+                                class:selected={clipMode === mode} on:click={() => clipMode = mode}>{$t(`dialog.youtube_clip.type_${mode}`)}</button>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
+
+            {#if clipMode === 'video'}
             <section class="field">
                 <span class="field-label">{$t('dialog.youtube_clip.quality')}</span>
                 <div class="segmented" role="radiogroup" aria-label={$t('dialog.youtube_clip.quality')}>
@@ -289,11 +314,13 @@
                 </div>
                 <p class="hint">{$t('dialog.youtube_clip.quality_notice')} {$t('dialog.youtube_clip.keyframe_note')}</p>
             </section>
+            {/if}
 
             <button type="button" class="primary" disabled={!!validation} on:click={run}>
                 <IconDownload size={20} /> {$t('dialog.youtube_clip.download')}
             </button>
 
+            {#if clipMode === 'video'}
             <div class="divider muted"><span>{$t('dialog.youtube_clip.or')}</span></div>
 
             <section class="full-card">
@@ -304,6 +331,7 @@
                 </div>
                 <button type="button" class="secondary" on:click={downloadFull}>{$t('dialog.youtube_clip.full_start')}</button>
             </section>
+            {/if}
 
         {:else if state === 'full-processing'}
             <section class="panel status">
@@ -323,7 +351,7 @@
             <section class="panel status">
                 <div class="summary">
                     <span>{formatTime(requestedRange.start)} – {formatTime(requestedRange.end)}</span>
-                    <span class="badge">{actualHeight ? `${actualHeight}p` : `${clipQuality}p`}</span>
+                    <span class="badge">{clipMode === 'audio' ? $t('dialog.youtube_clip.type_audio') : `${actualHeight ?? clipQuality}p`}</span>
                 </div>
                 <p role="status">{$t('dialog.youtube_clip.server_processing')}</p>
                 {#if state === 'processing' && progressPercent !== undefined && receivedBytes > 0}
@@ -348,7 +376,7 @@
                 <dl class="facts">
                     <div><dt>{$t('dialog.youtube_clip.actual_start')}</dt><dd>{formatTime(clipStart ?? requestedRange.start)}</dd></div>
                     <div><dt>{$t('dialog.youtube_clip.end')}</dt><dd>{formatTime(requestedRange.end)}</dd></div>
-                    <div><dt>{$t('dialog.youtube_clip.resolution')}</dt><dd>{actualHeight}p</dd></div>
+                    {#if clipMode === 'video'}<div><dt>{$t('dialog.youtube_clip.resolution')}</dt><dd>{actualHeight}p</dd></div>{/if}
                     <div><dt>{$t('dialog.youtube_clip.size')}</dt><dd>{formatMB(receivedBytes)}</dd></div>
                 </dl>
                 <a class="primary" href={fileUrl} download={filename}><IconDownload size={20} /> {$t('dialog.youtube_clip.save')}</a>
@@ -465,6 +493,7 @@
         display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px;
         border-radius: var(--border-radius); background: var(--button); box-shadow: var(--button-box-shadow);
     }
+    .segmented.two { grid-template-columns: repeat(2, 1fr); }
     .segmented button {
         font: inherit; font-size: 0.9rem; padding: 8px 0; border: none; border-radius: 8px; cursor: pointer;
         color: var(--button-text); background: transparent;

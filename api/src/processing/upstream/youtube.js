@@ -23,22 +23,26 @@ const hasDownload = (body) => {
 
 // Old nodes can ignore unknown request fields and return a complete download.
 // Never accept their result, or use its duration for billing, as a clip.
-export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimit) => {
+export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimit, downloadMode = "auto") => {
     const clip = body?.youtubeClip;
+    const audioOnly = downloadMode === "audio";
     if (requested?.mode === "server") {
         // A node without server clip support either rejects the mode or returns
         // another response shape; neither may be accepted or billed as a clip.
         if (body?.status !== "tunnel" || body.type !== "youtube-clip" || body.service !== "youtube"
             || clip?.version !== 3 || clip.start !== requested.start || clip.end !== requested.end
-            || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
-            || !hasUrl(body.url) || typeof body.filename !== "string" || !/\.(?:webm|mp4)$/.test(body.filename)) return false;
+            || !hasUrl(body.url) || typeof body.filename !== "string") return false;
+        if (audioOnly) {
+            if (clip.audioOnly !== true || !/\.(?:mp3|ogg|wav|opus|m4a)$/.test(body.filename)) return false;
+        } else if (clip.audioOnly || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
+            || !/\.(?:webm|mp4)$/.test(body.filename)) return false;
         try {
             if (new URL(body.url).pathname !== "/tunnel") return false;
         } catch { return false; }
         const valid = validateYoutubeClipRange(clip, clip.sourceDuration, limit);
         return !!valid && body.duration === valid.duration;
     }
-    if (requested?.mode !== undefined) return false;
+    if (requested?.mode !== undefined || audioOnly) return false;
     if (body?.status !== "local-processing" || body.type !== "merge" || body.service !== "youtube" || clip?.version !== 2
         || !requested || clip.start !== requested.start || clip.end !== requested.end
         || !Number.isInteger(clip.height) || clip.height <= 0 || clip.height > 4320
@@ -67,7 +71,7 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
             return { status: 400, body: { status: 'error', error: { code: 'error.api.youtube.full360.unsupported' } } };
         }
         if (result && result.body?.status !== "error" && ((payload?.youtubeClip
-            && !hasVerifiedYoutubeClip(result?.body, payload.youtubeClip)) || (payload?.youtubeFull360
+            && !hasVerifiedYoutubeClip(result?.body, payload.youtubeClip, undefined, payload.downloadMode)) || (payload?.youtubeFull360
             && !hasVerifiedYoutubeFull360(result.body, env.durationLimit)))) {
             return { status: 503, body: { status: "error", error: { code: "error.api.upstream.incomplete" } } };
         }
@@ -91,7 +95,7 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
                 allowedUpstreamOrigins: [node.origin],
                 signal: controller.signal,
             });
-            if (!hasDownload(result?.body) || (payload?.youtubeClip && !hasVerifiedYoutubeClip(result.body, payload.youtubeClip))
+            if (!hasDownload(result?.body) || (payload?.youtubeClip && !hasVerifiedYoutubeClip(result.body, payload.youtubeClip, undefined, payload.downloadMode))
                 || (payload?.youtubeFull360 && !hasVerifiedYoutubeFull360(result.body, env.durationLimit))) {
                 failures[index] = result?.body?.status === "error" ? result : {
                     status: 503,

@@ -975,6 +975,15 @@ export default async function({ host, patternMatch, params, authType, durationOn
             }
             // One server tunnel that emits only the selected range. There is no
             // fallback to a complete download.
+            if (r.youtubeClip.audioOnly) {
+                const best = params.audioFormat === "best";
+                const audioFormat = best ? r.bestAudio : params.audioFormat;
+                return createResponse("tunnel", {
+                    type: "youtube-clip", service: "youtube", url: r.urls, filename: `${r.filename}.${audioFormat}`,
+                    duration: r.duration, youtubeClip: r.youtubeClip,
+                    audioFormat, audioBitrate: best ? "160" : params.audioBitrate,
+                });
+            }
             return createResponse("tunnel", {
                 type: "youtube-clip", service: "youtube", url: r.urls, filename: r.filename,
                 duration: r.duration, youtubeClip: r.youtubeClip,

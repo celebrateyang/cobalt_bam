@@ -161,6 +161,13 @@ billed as a clip. Server-mode tunnels defer billing like browser-queued
 downloads; the client settles the reservation as described below after it has
 received the complete file.
 
+With `downloadMode: "audio"` (server mode only) the clip contains just the
+audio, in the requested `audioFormat` and `audioBitrate`; `best` gives Opus or
+M4A depending on the source. It is always re-encoded, so it starts exactly at
+`start`. The response is the same version 3 tunnel, with
+`youtubeClip.audioOnly: true` instead of `height`. YouTube Music links must
+use `downloadMode: "audio"`.
+
 Without `mode`, the version 2 response is `local-processing` with `service: "youtube"`,
 `type: "merge"`, `source.kind: "direct"`, two YouTube CDN track URLs in
 `source.urls`, an empty `tunnel` array, a WebM output filename, the validated
@@ -177,7 +184,7 @@ direct browser requests because of CORS, IP binding, expiration or network
 policy; clients report failure and release the reservation instead of using a
 server tunnel. The current browser build only supports source tracks up to
 2 GiB each and may select a lower available resolution.
-Audio-only, mute, subtitles, live/HLS, playlists, incompatible encodings or
+In this version 2 mode, audio-only is rejected. In both modes, mute, subtitles, live/HLS, playlists, incompatible encodings or
 unverifiable track sizes are rejected. Processing time and device resource use
 can be substantial for long clips; YouTube media URLs can
 expire before very long jobs finish. This client-side design does not enforce

@@ -45,6 +45,7 @@ import {
 } from "$lib/state/clerk";
 import { requireDownloadAuth } from "$lib/auth/download-auth";
 import { repeatErrorCache } from "$lib/api/repeat-error-cache";
+import { CLIP_SOURCE_LIMIT_SECONDS, LONG_VIDEO_SECONDS } from "$lib/youtube-clip/episodes";
 import {
     MEMBERSHIP_DOWNLOAD_LIMIT_ERROR,
     showMembershipDownloadLimitDialog,
@@ -94,6 +95,8 @@ type SavingHandlerArgs = {
         filenamePrefix?: string;
     },
     suppressErrors?: true | string[],
+    // The user already chose the complete video over one-hour episodes.
+    skipSplitOffer?: boolean,
 }
 
 const isPrivateHostname = (hostname: string) => {
@@ -533,6 +536,7 @@ const estimatePointsForUrl = async (
 const confirmPointsPreview = async (
     url: string,
     pointsProfile: Awaited<ReturnType<typeof fetchCurrentUserPointsProfile>>,
+    offerSplit = false,
 ) => {
     if (pointsProfile?.downloadProtectionActive) return true;
     // The dedicated YouTube entry starts downloads directly. The API still
@@ -540,6 +544,8 @@ const confirmPointsPreview = async (
     if (isYouTubeDownloadPageRoute()) return true;
 
     const { points, hasEstimate } = await estimatePointsForUrl(url);
+    // The episode dialog comes next; the whole video's price would mislead.
+    if (offerSplit && points !== null && points > (LONG_VIDEO_SECONDS / 60) * POINTS_PER_MINUTE) return true;
 
     if (pointsProfile?.membershipActive) {
         return true;
@@ -650,6 +656,7 @@ const runSavingHandler = async ({
     pointsProfile,
     queueMeta,
     suppressErrors,
+    skipSplitOffer,
     onStage,
 }: SavingHandlerArgs) => {
     downloadButtonState.set("think");
@@ -752,6 +759,12 @@ const runSavingHandler = async ({
         return null;
     }
 
+    // Ask the API to answer with the duration when the video is over an hour,
+    // so the user can pick episodes before anything is charged or downloaded.
+    const offerSplit = !preFetchedResponse && !oldTaskId && !skipSplitOffer && !suppressErrors
+        && !selectedRequest.batch && selectedRequest.downloadMode !== "mute"
+        && isYouTubeUrl(selectedRequest.url);
+
     // A link that just failed with an unfixable error (no points, live stream,
     // private video...) is answered locally instead of asking every upstream again.
     const cachedError = !preFetchedResponse && !selectedRequest.batch
@@ -764,7 +777,7 @@ const runSavingHandler = async ({
 
     if (!preFetchedResponse && !cachedError && !skipPoints && clerkEnabled && selectedRequest?.url) {
         onStage?.('confirming');
-        const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null);
+        const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null, offerSplit);
         if (!approved) {
             downloadButtonState.set("idle");
             return null;
@@ -772,7 +785,8 @@ const runSavingHandler = async ({
     }
 
     if (!preFetchedResponse) onStage?.('resolving');
-    let response = preFetchedResponse ?? cachedError ?? await API.request(selectedRequest);
+    let response = preFetchedResponse ?? cachedError
+        ?? await API.request(offerSplit ? { ...selectedRequest, youtubeOfferSplit: true } : selectedRequest);
 
     if (!response) {
         downloadButtonState.set("error");
@@ -1026,7 +1040,8 @@ const runSavingHandler = async ({
         if (!cachedError && !selectedRequest.batch) {
             repeatErrorCache.remember(selectedRequest.url, response);
         }
-        if (response.error.code === 'error.api.content.too_long' && !selectedRequest.batch && !shouldSuppressError(response.error.code)) {
+        const longVideo = response.error.code === 'error.api.youtube.long_video';
+        if ((longVideo || response.error.code === 'error.api.content.too_long') && !selectedRequest.batch && !shouldSuppressError(response.error.code)) {
             let host = '';
             try {
                 const url = selectedRequest.url.trim();
@@ -1039,8 +1054,16 @@ const runSavingHandler = async ({
                 const lang = get(page)?.params?.lang || 'en';
                 await loadTranslations(lang, 'dialog');
                 downloadButtonState.set('idle');
-                const notice = await translateApiError(response.error.code, response.error.context);
-                createDialog({ id: 'youtube-clip', type: 'youtube-clip', sourceUrl: selectedRequest.url, sourceDuration, limit, notice,
+                if (sourceDuration > CLIP_SOURCE_LIMIT_SECONDS) {
+                    showError(await translateApiError('error.api.content.too_long',
+                        { limit: CLIP_SOURCE_LIMIT_SECONDS / 60 }), response.error.code);
+                    return response;
+                }
+                const fullRequest = { ...selectedRequest, queueId: undefined };
+                const onFull = longVideo ? (audioOnly: boolean) => void savingHandler({
+                    request: { ...fullRequest, downloadMode: audioOnly ? 'audio' : 'auto' }, skipSplitOffer: true,
+                }) : undefined;
+                createDialog({ id: 'youtube-clip', type: 'youtube-clip', sourceUrl: selectedRequest.url, sourceDuration, limit, onFull,
                     downloadMode: selectedRequest.downloadMode, audioFormat: selectedRequest.audioFormat, audioBitrate: selectedRequest.audioBitrate });
                 return response;
             }

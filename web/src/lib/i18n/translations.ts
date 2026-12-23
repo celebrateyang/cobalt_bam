@@ -50,6 +50,8 @@ const config: Config<{
     low_size?: string;
     high?: string;
     high_size?: string;
+    number?: number | string;
+    duration?: string;
 }> = {
     fallbackLocale: defaultLocale,
     translations: Object.keys(parsedLocfiles).reduce((obj, lang) => {

@@ -137,6 +137,47 @@ test("main YouTube matcher forwards and validates clip acknowledgment before exp
     assert.deepEqual(result.body.source.urls, body.source.urls);
 });
 
+test("a busy node is reported over other failures, but never over a usable clip", async t => {
+    setup(t, 3);
+    const errors = ["error.api.fetch.fail", "error.api.youtube.clip.busy", "error.api.fetch.fail"];
+    let count = 0;
+    globalThis.fetch = async () => Response.json({ status: "error", error: { code: errors[count++ % 3] } }, { status: 400 });
+    const request = { payload: { ...payload, youtubeClip: clipRequest }, returnFailureResponse: true };
+    assert.equal((await requestYoutubeUpstream(request)).body.error.code, "error.api.youtube.clip.busy");
+    count = 0;
+    globalThis.fetch = async () => count++ === 0
+        ? Response.json({ status: "error", error: { code: "error.api.youtube.clip.busy" } }, { status: 400 })
+        : Response.json(clipResponse);
+    assert.deepEqual((await requestYoutubeUpstream(request)).body, clipResponse);
+});
+
+test("an offline or hanging node neither delays the length answer nor a waiting clip", async t => {
+    const nodes = setup(t, 3);
+    const hang = signal => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    for (const code of ["error.api.youtube.long_video", "error.api.content.too_long"]) {
+        globalThis.fetch = async (url, { signal }) => {
+            if (new URL(url).origin === nodes[0]) return hang(signal);
+            return Response.json({ status: "error", error: { code, context: { sourceDuration: 8553, limit: 180 } } }, { status: 400 });
+        };
+        const result = await requestYoutubeUpstream({ payload: { ...payload, youtubeOfferSplit: true }, returnFailureResponse: true });
+        assert.equal(result.body.error.code, code);
+        assert.equal(result.body.error.context.sourceDuration, 8553);
+    }
+    // One node offline, the others full: the browser must wait, not fail.
+    globalThis.fetch = async url => {
+        if (new URL(url).origin === nodes[0]) return new Response("offline", { status: 530 });
+        return Response.json({ status: "error", error: { code: "error.api.youtube.clip.busy" } }, { status: 400 });
+    };
+    const busy = await requestYoutubeUpstream({ payload: { ...payload, youtubeClip: clipRequest }, returnFailureResponse: true });
+    assert.equal(busy.body.error.code, "error.api.youtube.clip.busy");
+    // Two nodes offline: the remaining one still serves the clip.
+    refreshUpstreamPool();
+    globalThis.fetch = async url => new URL(url).origin === nodes[2]
+        ? Response.json(clipResponse) : new Response("offline", { status: 530 });
+    assert.deepEqual((await requestYoutubeUpstream({ payload: { ...payload, youtubeClip: clipRequest },
+        returnFailureResponse: true })).body, clipResponse);
+});
+
 test("three nodes start together; first complete download wins and cancels healthy losers", async (t) => {
     const nodes = setup(t);
     const called = [];

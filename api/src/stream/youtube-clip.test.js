@@ -8,6 +8,7 @@ import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 
 import youtubeClipStream, { buildAudioClipArgs, buildClipArgs, chunkRanges, createChunkedSource, parseByteRange, parseFirstPacketSeconds } from "./youtube-clip.js";
+import { acquireClipSlot, hasFreeClipSlot } from "./youtube-clip-slots.js";
 import { hasVerifiedYoutubeClip } from "../processing/upstream/youtube.js";
 import { isBrowserQueuedDownload } from "../core/browser-queue.js";
 
@@ -102,6 +103,23 @@ test("a client that disconnects mid-read does not leave an unhandled rejection",
         await new Promise(resolve => setTimeout(resolve, 200));
         assert.deepEqual(unhandled, []);
     } finally { source.close(); process.off("unhandledRejection", onUnhandled); }
+});
+
+test("a busy node refuses a clip until a slot is released", async () => {
+    const releases = [];
+    for (let release; (release = acquireClipSlot()); ) releases.push(release);
+    assert.ok(releases.length > 0);
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end() { this.ended = true; }, on() {} };
+    await youtubeClipStream({}, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.ended, true);
+    releases[0](); releases[0]();
+    const again = acquireClipSlot();
+    assert.ok(again);
+    assert.equal(acquireClipSlot(), null, "a double release must not free two slots");
+    again();
+    releases.forEach(release => release());
+    assert.equal(hasFreeClipSlot(), true);
 });
 
 const serverBody = (overrides = {}) => ({

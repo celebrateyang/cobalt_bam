@@ -7,6 +7,7 @@ import { requestUpstream } from "./upstream/request.js";
 import { requestYoutubeUpstream } from "./upstream/youtube.js";
 import { getYoutubeUpstreamDurationError } from "./youtube-duration.js";
 import { validateYoutubeClipRange } from "./youtube-clip-range.js";
+import { hasFreeClipSlot } from "../stream/youtube-clip-slots.js";
 
 import { testers } from "./service-patterns.js";
 import matchAction from "./match-action.js";
@@ -510,6 +511,12 @@ export default async function({ host, patternMatch, params, authType, durationOn
                     });
                 }
 
+                // Answer before extraction, so that another node can win the race
+                // or the browser can wait for a free slot.
+                if (params.youtubeClip?.mode === "server" && !durationOnly && !hasFreeClipSlot()) {
+                    return createResponse("error", { code: "error.api.youtube.clip.busy" });
+                }
+
                 let fetchInfo = {
                     dispatcher,
                     id: patternMatch.id.slice(0, 11),
@@ -526,6 +533,7 @@ export default async function({ host, patternMatch, params, authType, durationOn
                     traceReceivedAtMs: params.traceReceivedAtMs,
                     youtubeClip: params.youtubeClip,
                     youtubeFull360: params.youtubeFull360,
+                    offerSplit: params.youtubeOfferSplit === true && !durationOnly,
                     autoQuality: params.youtubeAutoQuality === true,
                     autoQualityMaxBytes: params.youtubeAutoQualityMaxBytes,
                 }
@@ -930,6 +938,7 @@ export default async function({ host, patternMatch, params, authType, durationOn
 
             switch(normalizedError) {
                 case "content.too_long":
+                case "youtube.long_video":
                     context = {
                         limit: parseFloat((env.durationLimit / 60).toFixed(2)),
                         ...(host === "youtube" && Number.isFinite(r.sourceDuration) && r.sourceDuration > 0

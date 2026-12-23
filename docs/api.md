@@ -168,6 +168,18 @@ M4A depending on the source. It is always re-encoded, so it starts exactly at
 `youtubeClip.audioOnly: true` instead of `height`. YouTube Music links must
 use `downloadMode: "audio"`.
 
+Clips are cut from sources of up to ten hours; one clip is still bounded by
+`DURATION_LIMIT`. Each upstream cuts at most `YOUTUBE_CLIP_CONCURRENCY` clips
+at once. When every node is full the API answers `error.api.youtube.clip.busy`;
+when a node fills up between that answer and the download, its tunnel answers
+`503` with `Retry-After` and the client repeats the same tunnel request.
+
+With `youtubeOfferSplit: true` a YouTube video longer than one hour, but within
+`DURATION_LIMIT`, is not downloaded: the API answers `error.api.youtube.long_video`
+with `context.sourceDuration`, and charges nothing. The web app then offers
+one-hour episodes (each a server clip), a custom range, or the complete video,
+which repeats the request without the flag.
+
 Without `mode`, the version 2 response is `local-processing` with `service: "youtube"`,
 `type: "merge"`, `source.kind: "direct"`, two YouTube CDN track URLs in
 `source.urls`, an empty `tunnel` array, a WebM output filename, the validated

@@ -4,6 +4,7 @@ import { setMaxListeners } from "node:events";
 
 import { render, selectFfmpegExecutable } from "./ffmpeg.js";
 import { getHeaders } from "./shared.js";
+import { acquireClipSlot } from "./youtube-clip-slots.js";
 
 // googlevideo throttles open-ended Range reads (~0.5 MB/s measured) while
 // bounded 10 MB ranges are served at full speed. FFmpeg always issues
@@ -227,6 +228,15 @@ export const estimateAudioClipBytes = ({ seconds, format, bitrate }) =>
     Math.ceil(seconds * (format === "wav" ? 192_000 : Number(bitrate) * 125) * 1.02);
 
 export default async function youtubeClipStream(streamInfo, res, deps = {}) {
+    // The browser repeats the same tunnel request until a slot is free.
+    const releaseSlot = acquireClipSlot();
+    if (!releaseSlot) {
+        res.statusCode = 503;
+        res.setHeader("Retry-After", "5");
+        res.end();
+        return;
+    }
+    if (res.destroyed) { releaseSlot(); return; }
     const clip = streamInfo.youtubeClip;
     const urls = Array.isArray(streamInfo.urls) ? streamInfo.urls : [];
     const controller = new AbortController();
@@ -238,6 +248,7 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
         for (const source of sources) source.close();
     };
     res.on("close", () => {
+        releaseSlot();
         closeSources();
         console.log("[youtube-clip] done:", {
             ms: Date.now() - startedAt,

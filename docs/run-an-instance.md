@@ -222,6 +222,7 @@ sudo service nscd start
 | `RATELIMIT_WINDOW`    | `60`      | `120`                   | rate limit time window in **seconds**. |
 | `RATELIMIT_MAX`       | `20`      | `30`                    | max requests per time window. requests above this amount will be blocked for the rate limit window duration. |
 | `DURATION_LIMIT`      | `10800`   | `18000`                 | max allowed video duration in **seconds**, including YouTube video and audio downloads. YouTube extraction rejects longer media before creating tunnels; the main API also checks duration metadata returned by upstream instances. |
+| `YOUTUBE_CLIP_CONCURRENCY` | `2` | `1`                   | how many YouTube clips (episodes) one upstream cuts at the same time. further browsers wait. `0` removes the limit. |
 | `TUNNEL_LIFESPAN`     | `90`      | `120`                   | the duration for which tunnel info is stored in ram, **in seconds**. |
 | `TUNNEL_DEBUG_LOGS`   | not used  | `true`                  | enables verbose `[TUNNEL]` and `[ITUNNEL]` stream debugging logs. leave unset in production unless investigating tunnel behavior. |
 | `LOG_TIMESTAMPS`      | `1`       | `0`                     | prefixes every log line with an ISO-8601 UTC time. set to `0` if a log collector already adds times. |

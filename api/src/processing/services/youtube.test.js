@@ -71,6 +71,19 @@ test('server audio clip uses the original audio track, or the smallest progressi
     assert.equal(buildYoutubeResult({ info: { ...info, formats: [] }, o, targetQuality: 1080 }).error, 'youtube.clip.unsupported');
 });
 
+test('offers splitting only for unmuted videos over one hour, and cuts clips from at most ten hours', () => {
+    const build = (duration, o) => buildYoutubeResult({ info: { title: 'Long', duration, formats: [] },
+        o: { id: 'video-id', ...o }, targetQuality: 720 });
+    assert.deepEqual(build(3601, { offerSplit: true }), { error: 'youtube.long_video', sourceDuration: 3601 });
+    assert.notEqual(build(3600, { offerSplit: true }).error, 'youtube.long_video');
+    assert.notEqual(build(3601, {}).error, 'youtube.long_video');
+    assert.notEqual(build(3601, { offerSplit: true, isAudioMuted: true }).error, 'youtube.long_video');
+    assert.equal(build(env.durationLimit + 1, { offerSplit: true }).error, 'content.too_long');
+    const youtubeClip = { start: 0, end: 60, mode: 'server' };
+    assert.equal(build(36000, { youtubeClip }).error, 'youtube.clip.unsupported');
+    assert.equal(build(36001, { youtubeClip }).error, 'youtube.clip.invalid');
+});
+
 test("rejects active and upcoming live streams without rejecting completed broadcasts", () => {
     for (const info of [{ is_live: true }, { live_status: "is_live" }, { live_status: "is_upcoming" }]) {
         assert.equal(buildYoutubeResult({ info, o: { id: "video-id" } }).error, "content.video.live");

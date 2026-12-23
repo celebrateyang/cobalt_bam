@@ -1,3 +1,9 @@
+// Videos longer than this can be offered as one-hour episodes or a custom clip.
+export const YOUTUBE_LONG_VIDEO_SECONDS = 60 * 60;
+// Clips are cut from sources up to this length. DURATION_LIMIT still bounds one
+// clip and every complete download.
+export const YOUTUBE_CLIP_SOURCE_LIMIT_SECONDS = 10 * 60 * 60;
+
 // Validate against metadata obtained by the extractor, not client-provided duration.
 export const validateYoutubeClipRange = (range, sourceDuration, durationLimit) => {
     if (!range || typeof range !== "object" || Array.isArray(range)) return null;

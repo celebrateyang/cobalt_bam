@@ -3,9 +3,10 @@
     import { t } from '$lib/i18n/translations';
     import api from '$lib/api/api';
     import { buildSaveRequest } from '$lib/api/saving-handler';
-    import { finalizePointsHold, releasePointsHold, settleClipMembership } from '$lib/api/points';
-    import type { CobaltPointsInfo, CobaltSaveRequestBody } from '$lib/types/api';
-    import ClipDownloadWorker from '$lib/youtube-clip/download-worker?worker';
+    import type { CobaltSaveRequestBody } from '$lib/types/api';
+    import { autoSaveClip, downloadClip, releaseClipFile, type ClipProgress, type ClipResult } from '$lib/youtube-clip/clip-download';
+    import { splitIntoEpisodes } from '$lib/youtube-clip/episodes';
+    import YoutubeEpisodes from './YoutubeEpisodes.svelte';
     import DialogContainer from './DialogContainer.svelte';
     import IconScissors from '@tabler/icons-svelte/IconScissors.svelte';
     import IconCircleCheck from '@tabler/icons-svelte/IconCircleCheck.svelte';
@@ -17,7 +18,7 @@
     export let sourceUrl: string;
     export let sourceDuration: number;
     export let limit: number;
-    export let notice: string;
+    export let onFull: ((audioOnly: boolean) => void) | undefined = undefined;
     export let downloadMode: CobaltSaveRequestBody['downloadMode'] = undefined;
     export let audioFormat: CobaltSaveRequestBody['audioFormat'] = undefined;
     export let audioBitrate: CobaltSaveRequestBody['audioBitrate'] = undefined;
@@ -32,22 +33,28 @@
     const clipModes = musicOnly ? ['audio'] as const : ['video', 'audio'] as const;
     let clipMode: 'video' | 'audio' = musicOnly || downloadMode === 'audio' ? 'audio' : 'video';
 
+    const episodes = splitIntoEpisodes(totalSeconds);
+    const views = ['episodes', 'custom'] as const;
+    let view: typeof views[number] = 'episodes';
+    let episodesStarted = false;
+
     let close: () => void;
     let startText = '00:00:00';
     let endText = formatTime(Math.min(totalSeconds, maxClipSeconds, 10 * 60));
     let state: 'editing' | 'processing' | 'settling' | 'ready' | 'failed' | 'settlement'
         | 'full-processing' | 'full-ready' = 'editing';
     let errorKey = '';
-    let worker: Worker | undefined;
-    let points: CobaltPointsInfo | undefined;
+    let controller: AbortController | undefined;
     let fileUrl = '';
+    let storageName: string | undefined;
+    let autoSaved = false;
     let filename = 'youtube-clip.webm';
     let closed = false;
-    let settlementAction: boolean | undefined;
+    let waiting = false;
+    let retrySettlement: (() => Promise<ClipResult>) | undefined;
     let receivedBytes = 0;
     let estimatedBytes: number | undefined;
     let clipStart: number | undefined;
-    let downloadStartedAt = 0;
     let speed = 0;
     let fullUrl = '';
     let clipQuality: typeof qualities[number] = '720';
@@ -102,97 +109,52 @@
         endText = formatTime(from + clipped);
     }
 
-    async function settle(ok: boolean): Promise<boolean> {
-        if (points?.outcome === 'held') {
-            if (!points.holdId) return false;
-            const result = ok ? await finalizePointsHold(points.holdId, 'youtube_clip_done')
-                : await releasePointsHold(points.holdId, 'youtube_clip_failed');
-            return result.ok && result.status === (ok ? 'finalized' : 'released');
-        }
-        if (points?.outcome === 'member') {
-            if (!Number.isSafeInteger(points.memberUsageId)) return false;
-            return (await settleClipMembership(points.memberUsageId!, ok)).ok;
-        }
-        // Anonymous/API-key downloads do not have points metadata. Never
-        // interpret an unrecognized authenticated settlement as success.
-        return !points;
+    function releaseFile() {
+        if (fileUrl) URL.revokeObjectURL(fileUrl);
+        fileUrl = '';
+        releaseClipFile(storageName);
+        storageName = undefined;
     }
-    async function finish(ok: boolean) {
-        state = 'settling'; settlementAction = ok;
-        if (!await settle(ok).catch(() => false)) { state = 'settlement'; return; }
-        settlementAction = undefined;
-        state = ok ? 'ready' : 'failed';
-        if (!ok && !errorKey) errorKey = 'failure';
+    function showProgress(progress: ClipProgress) {
+        waiting = progress.waiting === true;
+        receivedBytes = progress.received; estimatedBytes = progress.estimated; speed = progress.speed;
+        clipStart = progress.clipStart ?? clipStart; actualHeight = progress.height ?? actualHeight;
     }
-    function isTunnelUrl(value: unknown) {
-        if (typeof value !== 'string') return false;
-        try {
-            const url = new URL(value);
-            return (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost'))
-                && url.pathname === '/tunnel' && !url.username && !url.password;
-        } catch { return false; }
+    async function conclude(result: ClipResult) {
+        if (result.state === 'ready') {
+            storageName = result.storageName;
+            if (closed) { releaseFile(); return; }
+            receivedBytes = result.received; clipStart = result.clipStart; actualHeight = result.height;
+            filename = result.file.name; fileUrl = URL.createObjectURL(result.file);
+            state = 'ready';
+            autoSaved = await autoSaveClip(result.file);
+        } else if (closed || result.state === 'cancelled') {
+            return;
+        } else if (result.state === 'settlement') {
+            retrySettlement = result.retry; state = 'settlement';
+        } else {
+            errorKey = result.errorKey; state = 'failed';
+        }
     }
     async function run() {
         if (validation || start === null || end === null) return;
+        releaseFile();
         state = 'processing'; errorKey = ''; receivedBytes = 0; estimatedBytes = undefined; speed = 0;
         clipStart = undefined; actualHeight = undefined; requestedRange = { start, end };
-        if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = ''; }
+        autoSaved = false; waiting = false;
+        controller = new AbortController();
+        await conclude(await downloadClip({ sourceUrl, start, end, audioOnly: clipMode === 'audio',
+            quality: clipQuality, audioFormat, audioBitrate }, controller.signal, showProgress));
+    }
+    async function retrySettle() {
+        if (!retrySettlement) return;
+        state = 'settling';
+        await conclude(await retrySettlement());
+    }
+    function chooseFull() {
         const audioOnly = clipMode === 'audio';
-        const base = buildSaveRequest(sourceUrl);
-        const request = { ...base, downloadMode: audioOnly ? 'audio' as const : 'auto' as const,
-            audioFormat: audioFormat ?? base.audioFormat, audioBitrate: audioBitrate ?? base.audioBitrate,
-            videoQuality: clipQuality, localProcessing: 'disabled' as const, subtitleLang: undefined, youtubeHLS: false,
-            batch: false, queueId: crypto.randomUUID(), youtubeClip: { start, end, mode: 'server' as const } };
-        const response = await api.request(request).catch(() => undefined);
-        if (!response || response.status === 'error') {
-            state = 'failed';
-            errorKey = response?.status === 'error' && response.error.code === 'error.api.youtube.clip.unsupported' ? 'unsupported' : 'failure';
-            return;
-        }
-        points = response.points;
-        if (closed) { await settle(false).catch(() => false); return; }
-        // Accept only the server clip shape. Never treat any other response,
-        // such as a complete download, as the requested clip.
-        if (response.status !== 'tunnel' || response.type !== 'youtube-clip' || response.service !== 'youtube'
-            || response.youtubeClip?.version !== 3 || response.youtubeClip.start !== start || response.youtubeClip.end !== end
-            || (audioOnly ? response.youtubeClip.audioOnly !== true
-                : !Number.isInteger(response.youtubeClip.height) || response.youtubeClip.height! > Number(clipQuality))
-            || response.duration !== end - start || !isTunnelUrl(response.url) || !response.filename) {
-            await finish(false); return;
-        }
-        actualHeight = response.youtubeClip.height;
-        filename = response.filename;
-        try {
-            worker = new ClipDownloadWorker();
-            worker.onmessage = async ({ data }) => {
-                if (closed || state !== 'processing') return;
-                if (data.stage === 'start') {
-                    estimatedBytes = data.estimated; clipStart = data.clipStart;
-                    // Measure transfer speed from the first response byte, not
-                    // from the request (which includes server preparation).
-                    downloadStartedAt = performance.now();
-                }
-                if (data.stage === 'progress' && Number.isFinite(data.received)) {
-                    receivedBytes = data.received;
-                    const elapsed = (performance.now() - downloadStartedAt) / 1000;
-                    speed = elapsed > 0.5 ? receivedBytes / elapsed : 0;
-                }
-                if (data.stage === 'error') {
-                    console.warn('[youtube-clip] download failed:', data.error);
-                    worker?.terminate(); await finish(false);
-                }
-                if (data.stage === 'done' && data.file instanceof File) {
-                    receivedBytes = data.received;
-                    worker?.terminate(); fileUrl = URL.createObjectURL(data.file); await finish(true);
-                }
-            };
-            worker.onerror = async () => { if (!closed && state === 'processing') { worker?.terminate(); await finish(false); } };
-            worker.onmessageerror = async () => { if (!closed && state === 'processing') { worker?.terminate(); await finish(false); } };
-            worker.postMessage({ url: response.url, filename });
-        } catch {
-            worker?.terminate();
-            await finish(false);
-        }
+        cancel();
+        onFull?.(audioOnly);
     }
     async function downloadFull() {
         state = 'full-processing'; errorKey = '';
@@ -216,33 +178,75 @@
             ? 'failure' : 'full_unsupported';
     }
     function backToEditing() {
-        state = 'editing'; errorKey = '';
+        state = 'editing'; errorKey = ''; autoSaved = false;
     }
     function cancel() {
         closed = true;
-        worker?.terminate();
-        if (state === 'processing' && points) void settle(false).catch(() => false);
+        controller?.abort();
         close();
     }
     onDestroy(() => {
-        if (!closed && state === 'processing' && points) void settle(false).catch(() => false);
-        closed = true; worker?.terminate(); if (fileUrl) URL.revokeObjectURL(fileUrl);
+        closed = true;
+        controller?.abort();
+        releaseFile();
     });
 </script>
 
-<DialogContainer {id} managedCancel={true} dismissable={false} bind:close ariaLabel={$t('dialog.youtube_clip.title')}>
+<DialogContainer {id} managedCancel={true} dismissable={false} bind:close ariaLabel={$t('dialog.youtube_clip.long_title')}>
     <div class="dialog-body youtube-clip">
         <header class="clip-header">
             <div class="clip-icon" class:success={state === 'ready'} class:error={state === 'failed'}>
                 {#if state === 'ready'}<IconCircleCheck />{:else if state === 'failed'}<IconAlertCircle />{:else}<IconScissors />{/if}
             </div>
             <div class="clip-heading">
-                <h2>{$t('dialog.youtube_clip.title')}</h2>
-                <p class="muted">{notice}</p>
+                <h2>{$t(autoSaved ? 'dialog.youtube_clip.done_title' : state === 'ready' ? 'dialog.youtube_clip.ready' : 'dialog.youtube_clip.long_title')}</h2>
+                {#if state === 'ready'}
+                    <p class="muted" role="status">{$t(autoSaved ? 'dialog.youtube_clip.done_body' : 'dialog.youtube_clip.save_prompt')}</p>
+                {:else if state === 'editing'}
+                    <p class="muted">{$t('dialog.youtube_clip.long_notice', { duration: formatTime(totalSeconds) })}</p>
+                {/if}
             </div>
         </header>
 
         {#if state === 'editing'}
+            {#if !episodesStarted}
+            <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.long_title')}>
+                {#each views as option}
+                    <button type="button" role="radio" aria-checked={view === option}
+                        class:selected={view === option} on:click={() => view = option}>{$t(`dialog.youtube_clip.view_${option}`)}</button>
+                {/each}
+            </div>
+
+            {#if clipModes.length > 1}
+                <section class="field">
+                    <span class="field-label">{$t('dialog.youtube_clip.type')}</span>
+                    <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.type')}>
+                        {#each clipModes as mode}
+                            <button type="button" role="radio" aria-checked={clipMode === mode}
+                                class:selected={clipMode === mode} on:click={() => clipMode = mode}>{$t(`dialog.youtube_clip.type_${mode}`)}</button>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
+
+            {#if clipMode === 'video'}
+            <section class="field">
+                <span class="field-label">{$t('dialog.youtube_clip.quality')}</span>
+                <div class="segmented" role="radiogroup" aria-label={$t('dialog.youtube_clip.quality')}>
+                    {#each qualities as quality}
+                        <button type="button" role="radio" aria-checked={clipQuality === quality}
+                            class:selected={clipQuality === quality} on:click={() => clipQuality = quality}>{quality}p</button>
+                    {/each}
+                </div>
+                <p class="hint">{$t('dialog.youtube_clip.quality_notice')} {$t(view === 'episodes' ? 'dialog.youtube_clip.overlap_note' : 'dialog.youtube_clip.keyframe_note')}</p>
+            </section>
+            {/if}
+            {/if}
+
+            {#if view === 'episodes'}
+                <YoutubeEpisodes {episodes} {sourceUrl} {audioFormat} {audioBitrate} audioOnly={clipMode === 'audio'}
+                    quality={clipQuality} bind:started={episodesStarted} />
+            {:else}
             <section class="panel">
                 <div class="time-row">
                     <label class="time-field">
@@ -291,45 +295,25 @@
                 {#if validation}<p class="alert" role="alert">{$t(`dialog.youtube_clip.${validation}`)}</p>{/if}
             </section>
 
-            {#if clipModes.length > 1}
-                <section class="field">
-                    <span class="field-label">{$t('dialog.youtube_clip.type')}</span>
-                    <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.type')}>
-                        {#each clipModes as mode}
-                            <button type="button" role="radio" aria-checked={clipMode === mode}
-                                class:selected={clipMode === mode} on:click={() => clipMode = mode}>{$t(`dialog.youtube_clip.type_${mode}`)}</button>
-                        {/each}
-                    </div>
-                </section>
-            {/if}
-
-            {#if clipMode === 'video'}
-            <section class="field">
-                <span class="field-label">{$t('dialog.youtube_clip.quality')}</span>
-                <div class="segmented" role="radiogroup" aria-label={$t('dialog.youtube_clip.quality')}>
-                    {#each qualities as quality}
-                        <button type="button" role="radio" aria-checked={clipQuality === quality}
-                            class:selected={clipQuality === quality} on:click={() => clipQuality = quality}>{quality}p</button>
-                    {/each}
-                </div>
-                <p class="hint">{$t('dialog.youtube_clip.quality_notice')} {$t('dialog.youtube_clip.keyframe_note')}</p>
-            </section>
-            {/if}
-
             <button type="button" class="primary" disabled={!!validation} on:click={run}>
                 <IconDownload size={20} /> {$t('dialog.youtube_clip.download')}
             </button>
+            {/if}
 
-            {#if clipMode === 'video'}
+            {#if !episodesStarted && (onFull || clipMode === 'video')}
             <div class="divider muted"><span>{$t('dialog.youtube_clip.or')}</span></div>
 
             <section class="full-card">
                 <div class="full-icon"><IconMovie size={22} /></div>
                 <div class="full-text">
-                    <strong>{$t('dialog.youtube_clip.full_title')}</strong>
-                    <p class="hint">{$t('dialog.youtube_clip.full_note')}</p>
+                    <strong>{$t(clipMode === 'audio' ? 'dialog.youtube_clip.whole_audio_title' : 'dialog.youtube_clip.full_title')}</strong>
+                    <p class="hint">{$t(onFull ? 'dialog.youtube_clip.whole_note' : 'dialog.youtube_clip.full_note')}</p>
                 </div>
-                <button type="button" class="secondary" on:click={downloadFull}>{$t('dialog.youtube_clip.full_start')}</button>
+                {#if onFull}
+                    <button type="button" class="secondary" on:click={chooseFull}>{$t('dialog.youtube_clip.whole_start')}</button>
+                {:else}
+                    <button type="button" class="secondary" on:click={downloadFull}>{$t('dialog.youtube_clip.full_start')}</button>
+                {/if}
             </section>
             {/if}
 
@@ -353,7 +337,7 @@
                     <span>{formatTime(requestedRange.start)} – {formatTime(requestedRange.end)}</span>
                     <span class="badge">{clipMode === 'audio' ? $t('dialog.youtube_clip.type_audio') : `${actualHeight ?? clipQuality}p`}</span>
                 </div>
-                <p role="status">{$t('dialog.youtube_clip.server_processing')}</p>
+                <p role="status">{$t(waiting ? 'dialog.youtube_clip.waiting' : 'dialog.youtube_clip.server_processing')}</p>
                 {#if state === 'processing' && progressPercent !== undefined && receivedBytes > 0}
                     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressPercent}
                         aria-label={$t('dialog.youtube_clip.server_processing')}>
@@ -371,7 +355,6 @@
 
         {:else if state === 'ready'}
             <section class="panel status">
-                <p role="status" class="ready-title">{$t('dialog.youtube_clip.ready')}</p>
                 <p class="filename" title={filename}>{filename}</p>
                 <dl class="facts">
                     <div><dt>{$t('dialog.youtube_clip.actual_start')}</dt><dd>{formatTime(clipStart ?? requestedRange.start)}</dd></div>
@@ -379,14 +362,21 @@
                     {#if clipMode === 'video'}<div><dt>{$t('dialog.youtube_clip.resolution')}</dt><dd>{actualHeight}p</dd></div>{/if}
                     <div><dt>{$t('dialog.youtube_clip.size')}</dt><dd>{formatMB(receivedBytes)}</dd></div>
                 </dl>
-                <a class="primary" href={fileUrl} download={filename}><IconDownload size={20} /> {$t('dialog.youtube_clip.save')}</a>
+                {#if autoSaved}
+                    <button type="button" class="primary" on:click={cancel}>{$t('dialog.youtube_clip.done')}</button>
+                {:else}
+                    <a class="primary" href={fileUrl} download={filename}><IconDownload size={20} /> {$t('dialog.youtube_clip.save')}</a>
+                {/if}
                 <button type="button" class="secondary" on:click={backToEditing}>{$t('dialog.youtube_clip.another')}</button>
+                {#if autoSaved}
+                    <a class="text-button" href={fileUrl} download={filename}>{$t('dialog.youtube_clip.save_again')}</a>
+                {/if}
             </section>
 
         {:else if state === 'settlement'}
             <section class="panel status">
                 <p class="alert" role="alert">{$t('dialog.youtube_clip.settlement')}</p>
-                <button type="button" class="primary" on:click={() => finish(settlementAction === true)}>{$t('dialog.youtube_clip.try_again')}</button>
+                <button type="button" class="primary" on:click={retrySettle}>{$t('dialog.youtube_clip.try_again')}</button>
             </section>
 
         {:else}
@@ -396,9 +386,9 @@
             </section>
         {/if}
 
-        {#if state !== 'settling' && state !== 'settlement'}
+        {#if state !== 'settling' && !(state === 'ready' && autoSaved)}
             <button type="button" class="text-button" on:click={cancel}>
-                {$t(['ready', 'failed', 'full-ready'].includes(state) ? 'dialog.youtube_clip.close' : 'dialog.youtube_clip.cancel')}
+                {$t(episodesStarted || ['ready', 'failed', 'full-ready', 'settlement'].includes(state) ? 'dialog.youtube_clip.close' : 'dialog.youtube_clip.cancel')}
             </button>
         {/if}
     </div>
@@ -550,7 +540,6 @@
     @media (prefers-reduced-motion: reduce) { .bar.indeterminate > div { animation: none; left: 0; width: 100%; opacity: 0.5; } }
     .progress-meta { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 
-    .ready-title { font-weight: 600; font-size: 1rem; color: var(--accent-strong, var(--accent)); }
     .filename { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
     .facts div { padding: 8px 10px; border-radius: 8px; background: var(--popup-bg); }

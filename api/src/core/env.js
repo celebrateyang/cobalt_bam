@@ -185,6 +185,10 @@ export const loadEnvs = (env = process.env) => {
             || 10,
 
         durationLimit: (env.DURATION_LIMIT && parseInt(env.DURATION_LIMIT)) || 10800,
+
+        // Clips cut at the same time by this node; 0 disables the limit.
+        youtubeClipConcurrency: /^\d+$/.test(env.YOUTUBE_CLIP_CONCURRENCY || "")
+            ? parseInt(env.YOUTUBE_CLIP_CONCURRENCY) : 2,
         streamLifespan: (() => {
             const parsed = env.TUNNEL_LIFESPAN && parseInt(env.TUNNEL_LIFESPAN);
             if (parsed && Number.isFinite(parsed) && parsed > 0) {

@@ -15,7 +15,7 @@ import {
     YOUTUBE_AUTO_QUALITY_TARGET,
 } from "../youtube-auto-quality.js";
 import { waitForYoutubeMedia } from "../youtube-availability.js";
-import { validateYoutubeClipRange } from "../youtube-clip-range.js";
+import { validateYoutubeClipRange, YOUTUBE_CLIP_SOURCE_LIMIT_SECONDS, YOUTUBE_LONG_VIDEO_SECONDS } from "../youtube-clip-range.js";
 import { selectYoutubeClipAudio, selectYoutubeClipFormats, selectYoutubeClipProgressive } from "../youtube-clip-formats.js";
 import { selectYoutubeFull360 } from "../youtube-full360.js";
 import { env } from "../../config.js";
@@ -959,7 +959,7 @@ export const buildYoutubeResult = ({
     }
     if (o.youtubeClip) {
         const clip = validateYoutubeClipRange(o.youtubeClip, duration, env.durationLimit);
-        if (!clip) return { error: "youtube.clip.invalid" };
+        if (!clip || duration > YOUTUBE_CLIP_SOURCE_LIMIT_SECONDS) return { error: "youtube.clip.invalid" };
         const serverClip = o.youtubeClip.mode === "server";
         if ((o.isAudioOnly && !serverClip) || o.isAudioMuted || o.subtitleLang || o.youtubeHLS) {
             return { error: "youtube.clip.unsupported" };
@@ -1010,6 +1010,9 @@ export const buildYoutubeResult = ({
     }
     if (exceedsYoutubeDurationLimit(duration)) {
         return { error: "content.too_long", sourceDuration: duration };
+    }
+    if (o.offerSplit && !o.isAudioMuted && duration > YOUTUBE_LONG_VIDEO_SECONDS) {
+        return { error: "youtube.long_video", sourceDuration: duration };
     }
     const title = String(info.title || `youtube_${o.id}`).trim() || `youtube_${o.id}`;
     const artist = String(info.channel || info.uploader || "").trim();
@@ -1337,7 +1340,7 @@ export default async function youtube(o) {
             targetQuality,
         });
 
-        if (built?.error === "content.too_long") {
+        if (built?.error === "content.too_long" || built?.error === "youtube.long_video") {
             return built;
         }
 

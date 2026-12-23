@@ -173,6 +173,7 @@ export type CobaltSaveRequestBody =
         bilibiliDirectBridge?: boolean;
         youtubeClip?: { start: number; end: number; mode?: 'server' };
         youtubeFull360?: true;
+        youtubeOfferSplit?: true;
         youtubeAutoQuality?: boolean;
         youtubeAutoQualityMaxBytes?: number;
     };

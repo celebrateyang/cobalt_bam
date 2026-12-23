@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { File } from "node:buffer";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+
+const root = new URL("../", import.meta.url);
+const load = (path, dependencies = {}, globals = {}) => {
+    const compiled = ts.transpileModule(readFileSync(new URL(path, root), "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exports = {};
+    vm.runInNewContext(compiled, { exports, File, URL, AbortController, performance, console: { warn() {} }, ...globals,
+        require: name => {
+            assert.ok(name in dependencies, `Unexpected dependency: ${name}`);
+            return dependencies[name];
+        } });
+    return exports;
+};
+const plain = value => JSON.parse(JSON.stringify(value));
+
+const { splitIntoEpisodes, addFilenameSuffix } = load("src/lib/youtube-clip/episodes.ts");
+
+test("splits into one-hour episodes without gaps and without a tiny last file", () => {
+    const ends = duration => plain(splitIntoEpisodes(duration)).map(item => item.end);
+    assert.deepEqual(ends(5 * 3600), [3600, 7200, 10800, 14400, 18000]);
+    assert.deepEqual(ends(2 * 3600 + 599), [3600, 7799]);
+    assert.deepEqual(ends(2 * 3600 + 600.9), [3600, 7200, 7800]);
+    assert.deepEqual(ends(3601), [3601]);
+    assert.equal(splitIntoEpisodes(10 * 3600).length, 10);
+    assert.deepEqual(ends(0), []);
+    for (const duration of [3700, 9000, 11750, 35999]) {
+        const list = plain(splitIntoEpisodes(duration));
+        list.forEach((item, i) => assert.equal(item.start, i ? list[i - 1].end : 0));
+        assert.equal(list.at(-1).end, duration);
+        // The API accepts at most three hours per clip.
+        assert.ok(list.every(item => item.end - item.start < 3 * 3600));
+    }
+});
+
+test("numbers the file before its extension", () => {
+    assert.equal(addFilenameSuffix("a.b.mp3", "Part 1"), "a.b - Part 1.mp3");
+    assert.equal(addFilenameSuffix("name", "Part 1"), "name - Part 1");
+});
+
+const range = { start: 0, end: 3600 };
+const clipResponse = (extra = {}) => ({ status: "tunnel", type: "youtube-clip", service: "youtube", filename: "talk.mp3",
+    url: "https://api3.example.com/tunnel?id=1", duration: 3600, points: { outcome: "held", holdId: "h1" },
+    youtubeClip: { version: 3, ...range, sourceDuration: 18000, audioOnly: true }, ...extra });
+const errorResponse = code => ({ status: "error", error: { code } });
+
+const fixture = (responses, messages = [{ stage: "start" }, { stage: "done", received: 3 }]) => {
+    const log = { requests: [], settled: [], removed: [], workers: [] };
+    let settleOk = true;
+    class Worker {
+        constructor() { log.workers.push(this); }
+        postMessage({ filename }) {
+            queueMicrotask(() => {
+                for (const data of messages) {
+                    if (this.terminated) return;
+                    this.onmessage({ data: data.stage === "done"
+                        ? { ...data, storageName: "opfs-1", file: new File(["abc"], filename) } : data });
+                }
+            });
+        }
+        terminate() { this.terminated = true; }
+    }
+    const settle = status => async holdId => { log.settled.push([holdId, status]); return { ok: settleOk, status }; };
+    const module = load("src/lib/youtube-clip/clip-download.ts", {
+        "svelte/store": { get: value => value },
+        "$lib/api/api": { default: { request: async body => { log.requests.push(body); return responses.shift(); } } },
+        "$lib/state/settings": { default: { save: { savingMethod: "download" } } },
+        "$lib/device": { device: { is: {}, supports: { directDownload: true } } },
+        "$lib/download": { downloadFile: async () => "download" },
+        "$lib/api/saving-handler": { buildSaveRequest: url => ({ url, audioFormat: "best" }) },
+        "$lib/api/points": { finalizePointsHold: settle("finalized"), releasePointsHold: settle("released") },
+        "$lib/storage/opfs": { removeFromFileStorage: async name => { log.removed.push(name); } },
+        "$lib/youtube-clip/download-worker?worker": { default: Worker },
+    }, { crypto: { randomUUID: () => `q${log.requests.length}` },
+        setTimeout: fn => setTimeout(fn, 0), clearTimeout });
+    const progress = [];
+    const run = (signal = new AbortController().signal) => module.downloadClip({ sourceUrl: "https://youtu.be/x", ...range,
+        audioOnly: true, quality: "720", rename: name => addFilenameSuffix(name, "Part 1") }, signal, item => progress.push(item));
+    return { log, run, progress, failSettlement: value => { settleOk = !value; } };
+};
+
+test("downloads a clip, names it and finalizes the points hold", async () => {
+    const { log, run } = fixture([clipResponse()]);
+    const result = await run();
+    assert.equal(result.state, "ready");
+    assert.equal(result.file.name, "talk - Part 1.mp3");
+    assert.deepEqual(log.settled, [["h1", "finalized"]]);
+    assert.equal(log.requests[0].downloadMode, "audio");
+});
+
+test("waits for a free server with a new queue id, then downloads", async () => {
+    const busy = errorResponse("error.api.youtube.clip.busy");
+    const { log, run, progress } = fixture([busy, busy, clipResponse()]);
+    assert.equal((await run()).state, "ready");
+    assert.equal(new Set(log.requests.map(item => item.queueId)).size, 3);
+    assert.equal(progress.filter(item => item.waiting).length, 2);
+});
+
+test("a failed transfer or an unexpected response releases the hold", async () => {
+    // Three transfers fail: each reservation is released before the next request.
+    const failed = fixture(["h1", "h2", "h3"].map(holdId => clipResponse({ points: { outcome: "held", holdId } })),
+        [{ stage: "start" }, { stage: "error", error: "http_502" }]);
+    assert.deepEqual(plain(await failed.run()), { state: "failed", errorKey: "failure" });
+    assert.deepEqual(failed.log.settled, [["h1", "released"], ["h2", "released"], ["h3", "released"]]);
+    assert.equal(failed.log.requests.length, 3);
+    const complete = fixture([clipResponse({ type: "merge" })]);
+    assert.equal((await complete.run()).state, "failed");
+    assert.equal(complete.log.workers.length, 0);
+    assert.deepEqual(complete.log.settled, [["h1", "released"]]);
+    const points = fixture([errorResponse("error.api.points.insufficient")]);
+    assert.equal((await points.run()).errorKey, "points");
+});
+
+test("a server that goes offline mid-transfer is replaced by another one", async () => {
+    const messages = [{ stage: "start" }, { stage: "error", error: "network" }];
+    const { log, run } = fixture([clipResponse(), clipResponse({ points: { outcome: "held", holdId: "h2" } })], messages);
+    const pending = run();
+    // The first worker already took its messages when the second one starts.
+    while (!log.settled.length) await new Promise(resolve => setImmediate(resolve));
+    messages.splice(0, 2, { stage: "start" }, { stage: "done", received: 3 });
+    assert.equal((await pending).state, "ready");
+    assert.deepEqual(log.settled, [["h1", "released"], ["h2", "finalized"]]);
+});
+
+test("an unconfirmed settlement keeps the file and can be retried without downloading", async () => {
+    const { log, run, failSettlement } = fixture([clipResponse()]);
+    failSettlement(true);
+    const result = await run();
+    assert.equal(result.state, "settlement");
+    failSettlement(false);
+    const retried = await result.retry();
+    assert.equal(retried.state, "ready");
+    assert.equal(retried.file.name, "talk - Part 1.mp3");
+    assert.equal(log.requests.length, 1);
+});
+
+test("cancelling stops the transfer, releases the hold and removes the partial file", async () => {
+    const controller = new AbortController();
+    const { log, run } = fixture([clipResponse()], [{ stage: "start" }, { stage: "storage", storageName: "partial" }]);
+    const pending = run(controller.signal);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    controller.abort();
+    assert.equal((await pending).state, "cancelled");
+    assert.equal(log.workers[0].terminated, true);
+    assert.deepEqual(log.settled, [["h1", "released"]]);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.deepEqual(log.removed, ["partial"]);
+});

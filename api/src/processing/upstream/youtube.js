@@ -54,6 +54,9 @@ export const hasVerifiedYoutubeClip = (body, requested, limit = env.durationLimi
     return !!valid && body.duration === valid.duration;
 };
 
+const isLengthAnswer = (result) => ["error.api.content.too_long", "error.api.youtube.long_video"]
+    .includes(result?.body?.error?.code);
+
 // Race up to three global nodes; errors must never beat a usable download.
 export const requestYoutubeUpstream = async ({ payload, ...options }) => {
     const excluded = new Set();
@@ -95,6 +98,9 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
                 allowedUpstreamOrigins: [node.origin],
                 signal: controller.signal,
             });
+            // The browser offers episodes for this answer, so do not wait for an
+            // offline or slow node. Otherwise a usable download still wins.
+            if (payload?.youtubeOfferSplit && isLengthAnswer(result)) return result;
             if (!hasDownload(result?.body) || (payload?.youtubeClip && !hasVerifiedYoutubeClip(result.body, payload.youtubeClip, undefined, payload.downloadMode))
                 || (payload?.youtubeFull360 && !hasVerifiedYoutubeFull360(result.body, env.durationLimit))) {
                 failures[index] = result?.body?.status === "error" ? result : {
@@ -113,7 +119,9 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
         }
         // A node that obtained the duration can report the actionable limit even
         // when another node encountered an unrelated extraction error.
-        return failures.find((result) => result?.body?.error?.code === "error.api.content.too_long")
+        return failures.find(isLengthAnswer)
+            // Waiting for a busy node is more useful than another node's failure.
+            || failures.find((result) => result?.body?.error?.code === "error.api.youtube.clip.busy")
             || failures.find((result) => result && !result.upstreamFailure)
             || failures.find(Boolean);
     } finally {

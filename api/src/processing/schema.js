@@ -48,6 +48,10 @@ export const apiSchema = z.object({
         mode: z.literal("server").optional(),
     }).strict().refine(value => value.end > value.start).optional(),
 
+    // The browser can offer one-hour episodes: a YouTube video over one hour is
+    // then answered with its duration instead of starting a complete download.
+    youtubeOfferSplit: z.literal(true).optional(),
+
     // The browser did not choose a quality explicitly. A very large YouTube
     // merge may then use a lower height so long videos finish reliably.
     youtubeAutoQuality: z.boolean().default(false),

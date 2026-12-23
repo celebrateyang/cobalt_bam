@@ -34,6 +34,7 @@ const allowedPayloadKeys = new Set([
     "youtubeBetterAudio",
     "youtubeClip",
     "youtubeFull360",
+    "youtubeOfferSplit",
     // Without these the upstream never applies automatic YouTube quality.
     "youtubeAutoQuality",
     "youtubeAutoQualityMaxBytes",

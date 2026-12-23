@@ -4,7 +4,9 @@ import type { MeowbaltEmotions } from "$lib/types/meowbalt";
 import type { MembershipEligibilityReason, MembershipFeature } from "$lib/api/membership";
 import type { SaveContext, SaveOutcome } from "$lib/analytics/saving";
 
-type YoutubeClipDialog = { id: string; type: 'youtube-clip'; sourceUrl: string; sourceDuration: number; limit: number; notice: string;
+type YoutubeClipDialog = { id: string; type: 'youtube-clip'; sourceUrl: string; sourceDuration: number; limit: number;
+    // Present when the complete video may be downloaded in the usual way.
+    onFull?: (audioOnly: boolean) => void;
     downloadMode?: DownloadModeOption; audioFormat?: CobaltSaveRequestBody['audioFormat']; audioBitrate?: CobaltSaveRequestBody['audioBitrate'] };
 
 export type DialogButton = {

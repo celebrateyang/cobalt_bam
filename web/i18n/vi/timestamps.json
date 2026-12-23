@@ -88,5 +88,8 @@
     "recognizeBusy": "Đang xử lý một video khác. Hãy thử lại sau ít phút.",
     "dailyLimit": "Đã đạt giới hạn nhận diện hôm nay.",
     "videoTooLong": "Không hỗ trợ video dài hơn 3 giờ.",
-    "manual": "Thêm thủ công hoặc dùng tệp trên máy"
+    "manual": "Thêm thủ công hoặc dùng tệp trên máy",
+    "phoneTip": "Hãy đăng từ ứng dụng Douyin trên điện thoại để có thể nhấn vào mốc thời gian. Đăng từ trang web trên máy tính chỉ hiện văn bản thường.",
+    "scan": "Quét bằng điện thoại để mở và sao chép bình luận này",
+    "received": "Bình luận cần đăng"
 }

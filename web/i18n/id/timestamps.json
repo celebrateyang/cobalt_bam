@@ -88,5 +88,8 @@
     "recognizeBusy": "Video lain sedang diproses. Coba lagi sebentar lagi.",
     "dailyLimit": "Batas pengenalan hari ini telah tercapai.",
     "videoTooLong": "Video lebih dari 3 jam tidak didukung.",
-    "manual": "Tambah manual atau gunakan berkas lokal"
+    "manual": "Tambah manual atau gunakan berkas lokal",
+    "phoneTip": "Kirim dari aplikasi seluler Douyin agar waktunya bisa diklik. Komentar dari situs web desktop hanya menjadi teks biasa.",
+    "scan": "Pindai dengan ponsel untuk membuka dan menyalin komentar ini",
+    "received": "Komentar untuk dikirim"
 }

@@ -88,5 +88,8 @@
     "recognizeBusy": "Ein anderes Video wird verarbeitet. Bitte gleich erneut versuchen.",
     "dailyLimit": "Das heutige Erkennungslimit ist erreicht.",
     "videoTooLong": "Videos über 3 Stunden werden nicht unterstützt.",
-    "manual": "Manuell hinzufügen oder lokale Datei verwenden"
+    "manual": "Manuell hinzufügen oder lokale Datei verwenden",
+    "phoneTip": "Poste den Kommentar über die Douyin-App auf dem Handy, damit die Zeiten anklickbar sind. Über die Desktop-Website bleibt es reiner Text.",
+    "scan": "Mit dem Handy scannen, um diesen Kommentar zu öffnen und zu kopieren",
+    "received": "Kommentar zum Posten"
 }

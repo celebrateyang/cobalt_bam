@@ -88,5 +88,8 @@
     "recognizeBusy": "Une autre vidéo est en cours de traitement. Réessayez dans un instant.",
     "dailyLimit": "La limite d’identification du jour est atteinte.",
     "videoTooLong": "Les vidéos de plus de 3 heures ne sont pas prises en charge.",
-    "manual": "Ajouter manuellement ou utiliser un fichier local"
+    "manual": "Ajouter manuellement ou utiliser un fichier local",
+    "phoneTip": "Publiez-le depuis l'application mobile Douyin pour que les temps soient cliquables. Depuis le site sur ordinateur, ils restent du texte simple.",
+    "scan": "Scannez avec votre téléphone pour ouvrir et copier ce commentaire",
+    "received": "Commentaire à publier"
 }

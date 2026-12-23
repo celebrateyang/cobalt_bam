@@ -73,6 +73,44 @@ export function smartStep(duration, budget, intro, credit) {
     return steps[steps.length - 1];
 }
 
+// A comment travels to the phone inside the URL fragment, which browsers do not
+// send to the server. Denser QR codes stop scanning reliably, so longer comments
+// are compressed. Short ones stay plain for phones without DecompressionStream.
+const plainLinkLimit = 450;
+const phoneLinkLimit = 600;
+
+/** @param {Uint8Array} bytes @param {CompressionStream | DecompressionStream} stream */
+const pipe = async (bytes, stream) =>
+    new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+/** @param {Uint8Array} bytes */
+const toCode = bytes => btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
+    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+
+/** @param {string} page @param {string} text @returns {Promise<string>} */
+export async function phoneLink(page, text) {
+    if (!text) return '';
+    const bytes = new TextEncoder().encode(text);
+    const plain = page + '#c=' + toCode(bytes);
+    if (plain.length <= plainLinkLimit) return plain;
+    const packed = page + '#z=' + toCode(await pipe(bytes, new CompressionStream('deflate-raw')));
+    return packed.length <= phoneLinkLimit ? packed : '';
+}
+
+/** @param {string} hash @returns {Promise<string>} */
+export async function readPhoneLink(hash) {
+    const [, kind, code] = hash.match(/^#([cz])=([\w-]+)$/) ?? [];
+    if (!code || code.length > phoneLinkLimit) return '';
+    try {
+        const bytes = Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
+        const text = new TextDecoder('utf-8', { fatal: true })
+            .decode(kind === 'z' ? await pipe(bytes, new DecompressionStream('deflate-raw')) : bytes);
+        return text.length <= 10000 && /\d:[0-5]\d/.test(text) ? text : '';
+    } catch {
+        return '';
+    }
+}
+
 /** @param {number} budget */
 export const validBudget = budget => Number.isInteger(budget) && budget >= 30 && budget <= 10000;
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generate, parseDuration, shareUrl, detectPlatform, platforms, smartStep, paginate, compose } from '../src/lib/timestamps.js';
+import { generate, parseDuration, shareUrl, detectPlatform, platforms, smartStep, paginate, compose, phoneLink, readPhoneLink } from '../src/lib/timestamps.js';
 
 test('the 50-minute Douyin example fits on one smart page or two fixed pages', () => {
     const { budget } = detectPlatform('share https://v.douyin.com/abc/');
@@ -15,6 +15,21 @@ test('the 50-minute Douyin example fits on one smart page or two fixed pages', (
     assert.ok(parts[0].startsWith('1/2\n0:00'));
     assert.ok(parts[1].endsWith('49:30\nFreeSaveVideo'));
     assert.ok(parts.every(p => p.length <= budget && !p.includes('.online')));
+});
+
+test('a comment survives the trip through the phone link', async () => {
+    const page = 'https://freesavevideo.online/zh/tools/timestamp-generator';
+    const text = '0:00 \u7231\u5c31\u7231\u4e86\n2:47 \u90a3\u4e2a\u5973\u5b69 \ud83d\udc47\nFreeSaveVideo';
+    const long = generate('50:00', 35, false).text + '\nFreeSaveVideo';
+    for (const [value, kind] of [[text, '#c='], [long, '#z=']]) {
+        const url = await phoneLink(page, value);
+        assert.match(url, /^[\x21-\x7e]+$/);
+        assert.ok(url.length <= 600 && url.includes(kind));
+        assert.equal(await readPhoneLink(new URL(url).hash), value);
+    }
+    assert.equal(await phoneLink(page, '0:00 ' + Array.from({ length: 900 }, (_, i) => String.fromCharCode(0x4e00 + i * 7)).join('')), '');
+    assert.equal(await phoneLink(page, ''), '');
+    for (const hash of ['', '#c=', '#c=%%%', '#other', '#c=_w', '#c=aGVsbG8', '#z=aGVsbG8']) assert.equal(await readPhoneLink(hash), '');
 });
 
 test('share URL matching uses hostname boundaries', () => {

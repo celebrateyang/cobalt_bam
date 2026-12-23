@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import IconCopy from '@tabler/icons-svelte/IconCopy.svelte';
     import IconCheck from '@tabler/icons-svelte/IconCheck.svelte';
     import IconLink from '@tabler/icons-svelte/IconLink.svelte';
@@ -19,7 +20,7 @@
     import { t } from '$lib/i18n/translations';
     import api from '$lib/api/api';
     import { formatTime, generate, shareUrl, detectPlatform, platforms, smartStep,
-        paginate, parseDuration, validBudget } from '$lib/timestamps.js';
+        paginate, parseDuration, validBudget, phoneLink, readPhoneLink } from '$lib/timestamps.js';
     import env from '$lib/env';
 
     export let data: { lang: string };
@@ -56,6 +57,25 @@
     let completed = new Set<number>();
     let hover: number | null = null;
     let source: HTMLInputElement;
+    let desktop = false;
+    let qr = '';
+    let received = '';
+    let receivedCopied = false;
+    let receivedFailed = false;
+
+    onMount(() => {
+        desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const receive = async () => {
+            const text = await readPhoneLink(location.hash);
+            if (!text) return;
+            received = text;
+            receivedCopied = false;
+            receivedFailed = false;
+        };
+        receive();
+        addEventListener('hashchange', receive);
+        return () => removeEventListener('hashchange', receive);
+    });
 
     $: label = (key: string) => String($t('timestamps.' + key));
     $: step = smart ? smartStep(duration, budget, opening, credit) : fixed;
@@ -78,6 +98,7 @@
     }
     $: output = result.parts[part] ?? '';
     $: copied = completed.has(part);
+    $: drawQr(desktop && platform.id === 'douyin' && !error ? output : '');
     $: if (output !== manualCopy) manualCopy = '';
     $: seconds = parseDuration(songs ? songDuration : duration);
     $: marks = Array.from(body.matchAll(songs
@@ -189,6 +210,30 @@
         }
     }
 
+    async function drawQr(text: string) {
+        qr = '';
+        if (!text) return;
+        try {
+            const url = await phoneLink(location.origin + location.pathname, text);
+            if (!url) return;
+            const { default: QRCode } = await import('qrcode');
+            const image = await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'L', margin: 3 });
+            if (text === output && platform.id === 'douyin') qr = 'data:image/svg+xml,' + encodeURIComponent(image);
+        } catch {
+            // The written tip still tells people to post from their phone.
+        }
+    }
+
+    async function copyReceived() {
+        try {
+            await navigator.clipboard.writeText(received);
+            receivedCopied = true;
+            receivedFailed = false;
+        } catch {
+            receivedFailed = true;
+        }
+    }
+
     async function copy() {
         const text = output;
         if (!text) return;
@@ -202,6 +247,12 @@
         } catch {
             manualCopy = text;
         }
+    }
+
+    // Browsers keep the old content in place when something is added above it.
+    function reveal(node: HTMLElement) {
+        const frame = requestAnimationFrame(() => requestAnimationFrame(() => node.scrollIntoView({ block: 'center' })));
+        return { destroy: () => cancelAnimationFrame(frame) };
     }
 
     function selectText(node: HTMLTextAreaElement) {
@@ -225,6 +276,25 @@
 </svelte:head>
 
 <main tabindex="-1" data-first-focus data-focus-ring-hidden>
+    {#if received}
+        <section class="received" use:reveal>
+            <div class="heading">
+                <h2><IconMessage size={22} />{label('received')}</h2>
+                <button aria-label={label('clear')} on:click={() => received = ''}><IconX size={18} /></button>
+            </div>
+            {#if receivedFailed}
+                <textarea readonly aria-label={label('fallback')} value={received} use:selectText></textarea>
+                <small role="status">{label('fallback')}</small>
+            {:else}
+                <div class="comment" dir="auto">{received}</div>
+            {/if}
+            <button class="primary" on:click={copyReceived}>
+                {#if receivedCopied}<IconCheck size={20} />{:else}<IconCopy size={20} />{/if}
+                {label(receivedCopied ? 'copied' : 'copy')}
+            </button>
+            <small>{label('phoneTip')}</small>
+        </section>
+    {/if}
     <header>
         <h1>{label('title')}</h1>
         <p>{label(songs ? recognition ? 'aboutAuto' : 'about' : 'intro')}</p>
@@ -386,7 +456,13 @@
                 {label(copied ? 'copied' : result.parts.length > 1 ? 'copyPart' : 'copy')}
                 {#if result.parts.length > 1}{part + 1}/{result.parts.length}{/if}
             </button>
-            <small role="status">{label(manualCopy ? 'fallback' : 'hint')}</small>
+            {#if platform.id === 'douyin'}
+                <div class="phone">
+                    {#if qr}<img src={qr} alt={label('scan')} width="260" height="260" />{/if}
+                    <p>{#if qr}<strong>{label('scan')}</strong>{/if}{label('phoneTip')}</p>
+                </div>
+            {/if}
+            <small role="status">{manualCopy ? label('fallback') : platform.id === 'douyin' ? '' : label('hint')}</small>
             {#if manualCopy}
                 <textarea readonly aria-label={label('fallback')} value={manualCopy} use:selectText></textarea>
             {/if}
@@ -511,6 +587,12 @@
     .pages span:first-child { margin-right: auto; }
     .pages b { flex: none; }
     .copy { width: 100%; min-height: 48px; margin-top: 4px; }
+    .phone { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; padding: 14px; border-radius: 14px; background: var(--tint); font-size: 14px; }
+    .phone img { flex: none; border-radius: 8px; background: #fff; }
+    .phone p { flex: 1 1 170px; color: var(--text); }
+    .phone strong { display: block; margin-bottom: 4px; font-size: 16px; }
+    .received { overflow-anchor: none; margin-bottom: 22px; border-color: var(--accent); }
+    .received .comment { flex: none; min-height: 0; }
     .preview > small { text-align: center; }
     [role=alert] { color: #bc402f; font-size: 14px; }
     :global([data-theme=dark]) [role=alert] { color: #ffa68f; }

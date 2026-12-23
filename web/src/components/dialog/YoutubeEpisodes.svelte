@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onDestroy } from 'svelte';
+    import { onDestroy, tick } from 'svelte';
     import { t } from '$lib/i18n/translations';
     import type { CobaltSaveRequestBody } from '$lib/types/api';
     import { autoSaveClip, downloadClip, releaseClipFile, type ClipOptions, type ClipResult } from '$lib/youtube-clip/clip-download';
@@ -34,6 +34,7 @@
     let items: Item[] = episodes.map((range, i) => ({ ...range, number: i + 1, selected: i === 0, status: 'idle',
         waiting: false, received: 0, speed: 0, errorKey: '', fileUrl: '', filename: '' }));
     let running = false;
+    let statusBox: HTMLElement | undefined;
     const controller = new AbortController();
 
     const formatTime = (value: number) => [Math.floor(value / 3600), Math.floor(value / 60) % 60, Math.floor(value) % 60]
@@ -44,6 +45,7 @@
     $: selectable = items.filter(item => item.status === 'idle' || item.status === 'failed');
     $: chosen = selectable.filter(item => item.selected);
     $: allSelected = selectable.length > 0 && chosen.length === selectable.length;
+    $: active = items.find(item => item.status === 'active');
     $: doneCount = items.filter(item => item.status === 'done').length;
 
     const refresh = () => { items = items; };
@@ -120,6 +122,8 @@
         for (const item of list) { item.status = 'pending'; item.selected = false; }
         refresh();
         void run();
+        // The button is replaced by the live status: keep that in view.
+        void tick().then(() => statusBox?.scrollIntoView({ block: 'nearest' }));
     }
     async function retrySettlement(item: Item) {
         const retry = item.retry;
@@ -195,12 +199,23 @@
         {/each}
     </ul>
 
-    {#if selectable.length}
+    {#if active}
+        <div class="live" role="status" bind:this={statusBox}>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>{active.waiting ? $t('dialog.youtube_clip.waiting')
+                : $t(active.received ? 'dialog.youtube_clip.downloading_episode' : 'dialog.youtube_clip.preparing_episode', { number: active.number })}</span>
+        </div>
+    {/if}
+    {#if selectable.length && (chosen.length || !active)}
         <button type="button" class="primary" disabled={!chosen.length} on:click={() => enqueue(chosen)}>
-            <IconDownload size={20} /> {$t('dialog.youtube_clip.download_episodes', { count: chosen.length })}
+            {#if chosen.length}
+                <IconDownload size={20} /> {$t('dialog.youtube_clip.download_episodes', { count: chosen.length })}
+            {:else}
+                {$t('dialog.youtube_clip.select_first')}
+            {/if}
         </button>
     {/if}
-    <p class="hint">{$t(started ? 'dialog.youtube_clip.keep_open' : 'dialog.youtube_clip.episodes_note')}</p>
+    <p class="hint">{$t(active ? 'dialog.youtube_clip.keep_open' : 'dialog.youtube_clip.episodes_note')}</p>
 </section>
 
 <style>
@@ -236,10 +251,19 @@
         background: var(--accent); color: var(--white);
     }
     .primary:hover:not(:disabled) { background: var(--accent-hover, var(--accent)); }
-    .primary:disabled { opacity: 0.45; cursor: default; }
+    .primary:disabled { background: var(--button-elevated); color: var(--button-text); cursor: default; }
+    .live {
+        display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 0.9rem; font-weight: 500;
+        border-radius: var(--border-radius); background: var(--accent-background); color: var(--button-text);
+    }
+    .spinner {
+        flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+        border: 2.5px solid var(--button-elevated); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; overflow: hidden; background: var(--button-elevated); }
     .bar > div { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.2s; }
     .bar.indeterminate > div { animation: pulse 1.2s ease-in-out infinite alternate; }
     @keyframes pulse { from { opacity: 0.25; } to { opacity: 0.7; } }
-    @media (prefers-reduced-motion: reduce) { .bar.indeterminate > div { animation: none; opacity: 0.5; } }
+    @media (prefers-reduced-motion: reduce) { .bar.indeterminate > div { animation: none; opacity: 0.5; } .spinner { animation-duration: 3s; } }
 </style>

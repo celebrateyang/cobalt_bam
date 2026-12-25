@@ -1,4 +1,4 @@
-// Shared pieces of the credential probes (yuanbao:probe, instagram:probe):
+// Shared pieces of the credential probes (yuanbao:probe, instagram:probe, soop:probe):
 // the alert state machine, Gmail SMTP mail and the state/log files kept
 // outside the repository.
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";

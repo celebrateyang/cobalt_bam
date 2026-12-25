@@ -35,6 +35,8 @@
         "wechat:research": "node src/util/resolve-wechat-channel.js",
         "yuanbao:probe": "node src/util/probe-yuanbao-cookie.js",
         "instagram:probe": "node src/util/probe-instagram-cookie.js",
+        "soop:probe": "node src/util/probe-soop-cookie.js",
+        "test:soop-probe": "node --test src/util/probe-soop-cookie.test.js",
         "test:instagram-probe": "node --test src/util/probe-instagram-cookie.test.js",
         "test:yuanbao": "node --test src/util/resolve-wechat-channel.test.js src/util/probe-yuanbao-cookie.test.js",
         "downloads:cleanup-attempts": "node src/util/cleanup-download-attempts.js",

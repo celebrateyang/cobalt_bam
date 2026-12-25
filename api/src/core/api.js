@@ -452,6 +452,9 @@ const normalizeUpstreamBody = async (body, upstreamOrigin) => {
                     url: await wrapUpstreamTunnelUrl(body.fallback.url, upstreamOrigin, {
                         filename: body.fallback.filename || body.output?.filename || body.filename,
                         service: body.service,
+                        // The SOOP fallback is already a finished MP4. Naming its
+                        // type skips a probe that would start ffmpeg upstream.
+                        type: body.service === "sooplive" ? body.type : undefined,
                     }),
                 }
                 : body.fallback,

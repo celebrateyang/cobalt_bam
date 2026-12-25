@@ -196,6 +196,27 @@ test('declining large mobile download releases its hold and starts no download',
     assert.equal(f.states.at(-1), 'idle');
 });
 
+test('a phone can switch a large SOOP video to the smaller version', async () => {
+    const f = tunnelFixture(true);
+    const response = { status: 'local-processing', type: 'remux', service: 'sooplive', tunnel: [],
+        source: { kind: 'hls', urls: ['https://cdn.example.com/v.m3u8'] },
+        output: { type: 'video/mp4', filename: 'soop.mp4' }, estimatedSizeBytes: 3124399500,
+        smallerQuality: { quality: '144', label: '540p', estimatedSizeBytes: 520733250 }, points: { holdId: 'hold-soop' } };
+    f.setNextApiResponse({ ...response, estimatedSizeBytes: 520733250, smallerQuality: undefined, points: { holdId: 'hold-small' } });
+    const pending = f.savingHandler({ request: { url: 'https://vod.sooplive.com/player/216250039', queueId: 'soop-test' }, response });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.dialogs[0].type, 'mobile-large-download');
+    assert.match(f.dialogs[0].smallerText, /497 MB/);
+    f.dialogs[0].onDecision('smaller');
+    await pending;
+    assert.deepEqual(f.releases.map(([id, reason]) => [id, reason]), [['hold-soop', 'mobile_large_lower_quality']]);
+    assert.equal(f.apiRequests[0].videoQuality, '144');
+    assert.equal(f.apiRequests[0].queueId, 'soop-test');
+    assert.equal(f.pipelines.length, 1);
+    assert.equal(f.pipelines[0][0].points.holdId, 'hold-small');
+    assert.equal(f.dialogs.length, 1);
+});
+
 test('desktop large downloads do not show a warning', async () => {
     const f = tunnelFixture(false);
     await f.savingHandler(mobileLargeArgs);

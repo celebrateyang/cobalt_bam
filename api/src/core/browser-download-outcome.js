@@ -9,7 +9,7 @@ const CANCELLED_RELEASE_REASONS = new Set([
     "queue_cleared",
 ]);
 // The same queue item is requested again with another format.
-const SUPERSEDED_RELEASE_REASONS = new Set(["youtube_auto_quality_original"]);
+const SUPERSEDED_RELEASE_REASONS = new Set(["youtube_auto_quality_original", "mobile_large_lower_quality"]);
 
 const releaseState = (reason) => {
     if (!reason) return "released";

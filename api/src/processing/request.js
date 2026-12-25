@@ -223,13 +223,15 @@ export function createResponse(responseType, responseData) {
                     || (responseData?.service === "youtube" && responseData?.youtubeClip?.version === 2));
                 // NAVER media allows CORS, but its thumbnail CDN does not.
                 // An optional cover must not block a direct media download.
-                const processingCover = browserOnly ? undefined : responseData?.cover;
+                // SOOP segments are saved as they are, so a cover is unused too.
+                const isSoop = responseData?.service === "sooplive";
+                const processingCover = browserOnly || isSoop ? undefined : responseData?.cover;
 
                 response = {
                     youtubeClip: responseData?.youtubeClip,
                     type: responseData?.type,
                     service: responseData?.service,
-                    tunnel: browserOnly ? [] : createProxyTunnels(responseData),
+                    tunnel: browserOnly || (isSoop && shouldExposeDirectSource) ? [] : createProxyTunnels(responseData),
                     source: shouldExposeDirectSource
                         ? {
                             kind: responseData.frontendProcessing,
@@ -306,6 +308,7 @@ export function createResponse(responseType, responseData) {
                 ...(Number.isSafeInteger(responseData?.estimatedSizeBytes) && responseData.estimatedSizeBytes > 0
                     ? { estimatedSizeBytes: responseData.estimatedSizeBytes, estimatedSizeSource: responseData.estimatedSizeSource }
                     : {}),
+                ...(responseData?.smallerQuality ? { smallerQuality: responseData.smallerQuality } : {}),
                 ...(normalizeYoutubeAutoQuality(responseData?.youtubeAutoQuality)
                     ? { youtubeAutoQuality: normalizeYoutubeAutoQuality(responseData.youtubeAutoQuality) }
                     : {}),

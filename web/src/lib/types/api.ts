@@ -204,6 +204,8 @@ export type CobaltAPIResponse = (CobaltErrorResponse
                                   estimatedSizeBytes?: number;
                                   estimatedSizeSource?: "metadata" | "approximate" | "bitrate";
                                   youtubeAutoQuality?: CobaltYoutubeAutoQuality;
+                                  // A smaller version phones can request instead.
+                                  smallerQuality?: { quality: string; label: string; estimatedSizeBytes: number };
                               };
 
 export type CobaltYoutubeAutoQuality = {

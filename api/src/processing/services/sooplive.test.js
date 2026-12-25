@@ -105,6 +105,11 @@ test("extracts a public SOOP VOD", async (t) => {
     assert.equal(result.filenameAttributes.title, "Catch title");
     assert.equal(result.filenameAttributes.author, "Streamer");
     assert.equal(result.filenameAttributes.qualityLabel, "1080p");
+    assert.equal(result.estimatedSizeBytes, 1861250);
+    assert.deepEqual(result.smallerQuality, { quality: "144", label: "320p", estimatedSizeBytes: 1250000 });
+    const smallest = await sooplive({ id: "201688145", quality: result.smallerQuality.quality });
+    assert.equal(smallest.urls, qualityInfo[2].file);
+    assert.equal(smallest.smallerQuality, undefined);
 });
 
 test("offers multi-part SOOP VODs as separate picker items", async (t) => {

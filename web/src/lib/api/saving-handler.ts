@@ -1002,22 +1002,46 @@ const runSavingHandler = async ({
         const size = Number.isSafeInteger(response.estimatedSizeBytes) && response.estimatedSizeBytes! > 0
             ? new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(response.estimatedSizeBytes! / (1024 * 1024)) + " MB"
             : get(t)("dialog.mobile_large.unknown_size");
-        const proceed = await new Promise<boolean>((resolve) => createDialog({
+        const smaller = response.smallerQuality;
+        const decision = await new Promise<boolean | "smaller">((resolve) => createDialog({
             id: `mobile-large-${effectiveTaskId}`,
             type: "mobile-large-download",
             sourceUrl: selectedRequest.url.replace(/^"|"$/g, ""),
             size,
+            smallerText: smaller
+                ? `${get(t)("dialog.ios_remux.lower", { quality: smaller.label })} (${formatMegabytes(smaller.estimatedSizeBytes)})`
+                : undefined,
             transferPath: `/${lang}/clipboard`,
             onDecision: resolve,
         }));
-        if (!proceed) {
-            if (response.points?.holdId) {
-                await releasePointsHold(response.points.holdId, "mobile_large_download_cancelled", {
+        if (decision !== true && response.points?.holdId) {
+            await releasePointsHold(response.points.holdId,
+                decision === "smaller" ? "mobile_large_lower_quality" : "mobile_large_download_cancelled", {
                     queueId: effectiveTaskId, itemId: effectiveTaskId,
                 }).catch(() => false);
-            }
+        }
+        if (!decision) {
             downloadButtonState.set("idle");
             return null;
+        }
+        if (decision === "smaller" && smaller) {
+            // The same queue identity lets the API reuse the released hold.
+            selectedRequest.videoQuality = smaller.quality as typeof selectedRequest.videoQuality;
+            onStage?.("resolving");
+            const smallerResponse = await API.request(selectedRequest);
+            if (!smallerResponse) {
+                downloadButtonState.set("error");
+                showError(get(t)("error.api.unreachable"), "error.api.unreachable");
+                return null;
+            }
+            response = smallerResponse;
+            if (response.status !== "error" && filenamePrefix) {
+                if (response.status === "local-processing") {
+                    response = { ...response, output: { ...response.output, filename: filenamePrefix + response.output.filename } };
+                } else if ((response.status === "redirect" || response.status === "tunnel") && response.filename) {
+                    response = { ...response, filename: filenamePrefix + response.filename };
+                }
+            }
         }
         if (mobileLargeDownloadApprovals.size >= 100) mobileLargeDownloadApprovals.clear();
         mobileLargeDownloadApprovals.add(warningKey);

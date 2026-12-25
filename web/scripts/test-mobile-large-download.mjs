@@ -39,6 +39,17 @@ test('does not warn desktop, other services, errors, unknown or small sizes', ()
     assert.equal(warn(true, big, 'https://youtube.com.attacker.example/video'), false);
 });
 
+test('warns phones about large SOOP videos but not about their small versions', () => {
+    const soopUrl = 'https://vod.sooplive.com/player/216250039';
+    const soop = { status: 'local-processing', type: 'remux', service: 'sooplive', duration: 4166 };
+    assert.equal(warn(true, { ...soop, estimatedSizeBytes: 3124399500 }, soopUrl), true);
+    assert.equal(warn(true, { ...soop, estimatedSizeBytes: 520733250 }, soopUrl), false);
+    assert.equal(warn(true, soop, soopUrl), true);
+    assert.equal(warn(true, { ...soop, duration: 60 }, soopUrl), false);
+    assert.equal(warn(false, { ...soop, estimatedSizeBytes: 3124399500 }, soopUrl), false);
+    assert.equal(exports.needsIosRemuxWarning(true, { ...soop, estimatedSizeBytes: 3124399500 }), false);
+});
+
 test('warns iOS before a browser merge of 300 MB or more', () => {
     const iosWarn = exports.needsIosRemuxWarning;
     const merge = { status: 'local-processing', type: 'merge', estimatedSizeBytes: 300 * 1024 * 1024 };

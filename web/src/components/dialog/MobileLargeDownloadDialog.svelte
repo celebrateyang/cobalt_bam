@@ -7,17 +7,18 @@
     export let sourceUrl: string;
     export let size: string;
     export let transferPath: string;
-    export let onDecision: (proceed: boolean) => void;
+    export let smallerText: string | undefined = undefined;
+    export let onDecision: (decision: boolean | "smaller") => void;
 
     let close: () => void;
     let guide = false;
     let copied = false;
     let copyFailed = false;
     let decided = false;
-    const decide = (proceed: boolean) => {
+    const decide = (decision: boolean | "smaller") => {
         if (decided) return;
         decided = true;
-        onDecision(proceed);
+        onDecision(decision);
         close();
     };
     onDestroy(() => { if (!decided) onDecision(false); });
@@ -36,6 +37,9 @@
     <div class="dialog-body mobile-large-download">
         <h2>{$t("dialog.mobile_large.title")}</h2>
         <p>{$t("dialog.mobile_large.body", { size })}</p>
+        {#if smallerText}
+            <button class="recommended" type="button" on:click={() => decide("smaller")}>{smallerText}</button>
+        {/if}
         {#if guide}
             <p>{$t("dialog.mobile_large.steps")}</p>
             <input aria-label={$t("dialog.mobile_large.video_link")} value={sourceUrl} readonly on:focus={(event) => event.currentTarget.select()} />
@@ -44,7 +48,7 @@
             <p>{$t("dialog.mobile_large.transfer_limit")}</p>
             <a href={transferPath} target="_blank" rel="noopener noreferrer">{$t("dialog.mobile_large.transfer")}</a>
         {:else}
-            <button class="recommended" type="button" on:click={() => guide = true}>{$t("dialog.mobile_large.desktop")}</button>
+            <button class:recommended={!smallerText} type="button" on:click={() => guide = true}>{$t("dialog.mobile_large.desktop")}</button>
         {/if}
         <button type="button" on:click={() => decide(true)}>{$t("dialog.mobile_large.continue")}</button>
         <p class="keep-open">{$t("dialog.mobile_large.keep_open")}</p>

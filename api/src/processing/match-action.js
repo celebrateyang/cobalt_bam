@@ -78,6 +78,7 @@ export default function({
             duration: r.duration,
             estimatedSizeBytes: r.estimatedSizeBytes,
             estimatedSizeSource: r.estimatedSizeSource,
+            smallerQuality: r.smallerQuality,
             youtubeAutoQuality: r.youtubeAutoQuality,
             hlsAudioCodec: r.hlsAudioCodec,
             iqiyiTsConcat: r.iqiyiTsConcat === true,
@@ -665,9 +666,13 @@ export default function({
     const useNaverBrowserProcessing = host === "naver"
         && new Set(["proxy", "remux", "mute", "audio"]).has(params.type);
     const canUseBrowserHlsProcessing =
-        new Set(["vimeo", "weibo", "naver"]).has(host) &&
+        // SOOP: only plain video downloads; muting still needs ffmpeg.
+        (new Set(["vimeo", "weibo", "naver"]).has(host) || (host === "sooplive" && params.type === "remux")) &&
         params.isHLS === true &&
-        (alwaysProxy !== true || useNaverBrowserProcessing) &&
+        // Batch downloads and retries force local processing, which also sets
+        // alwaysProxy; that is not a request to go through the server.
+        (alwaysProxy !== true || useNaverBrowserProcessing
+            || (host === "sooplive" && localProcessing === "forced")) &&
         responseType !== "picker" &&
         new Set(["merge", "remux", "mute", "audio"]).has(params.type);
 

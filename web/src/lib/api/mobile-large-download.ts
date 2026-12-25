@@ -17,7 +17,10 @@ export const needsMobileLargeDownloadWarning = (
     sourceUrl: string,
 ) => {
     if (!mobile || !["redirect", "tunnel", "local-processing"].includes(response.status)) return false;
-    return isYoutube(response.service, sourceUrl) && (
+    if (response.service === "sooplive" && Number.isSafeInteger(response.estimatedSizeBytes)) {
+        return response.estimatedSizeBytes! >= MOBILE_LARGE_DOWNLOAD_BYTES;
+    }
+    return (response.service === "sooplive" || isYoutube(response.service, sourceUrl)) && (
         (Number.isSafeInteger(response.estimatedSizeBytes) && response.estimatedSizeBytes! >= MOBILE_LARGE_DOWNLOAD_BYTES)
         || (Number.isFinite(response.duration) && response.duration! >= 3600)
     );
@@ -61,8 +64,10 @@ export const IOS_REMUX_WARNING_BYTES = 300 * 1024 * 1024;
 
 export const needsIosRemuxWarning = (
     iOS: boolean,
-    response: { status: string; type?: string; estimatedSizeBytes?: number },
+    response: { status: string; type?: string; service?: string; estimatedSizeBytes?: number },
 ) => iOS
+    // SOOP segments are only joined, never merged by ffmpeg in the browser.
+    && response.service !== "sooplive"
     && response.status === "local-processing"
     && ["merge", "remux", "mute"].includes(response.type || "")
     && Number.isSafeInteger(response.estimatedSizeBytes)

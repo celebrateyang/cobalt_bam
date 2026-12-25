@@ -68,7 +68,8 @@ type MobileLargeDownloadDialog = Dialog & {
     sourceUrl: string;
     size: string;
     transferPath: string;
-    onDecision: (proceed: boolean) => void;
+    smallerText?: string;
+    onDecision: (decision: boolean | "smaller") => void;
 };
 
 export type YoutubeMobileQualityOption = {

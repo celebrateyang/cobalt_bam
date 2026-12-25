@@ -383,7 +383,13 @@ export const createSavePipeline = (
         }
     }
 
-    if (info.type !== "proxy") {
+    // SOOP segments are fragmented MP4 with both tracks, so the joined file is
+    // already playable. Skipping ffmpeg avoids its memory limit on phones.
+    const isJoinedMp4 = info.service === "sooplive"
+        && info.source?.kind === "hls"
+        && info.type === "remux";
+
+    if (info.type !== "proxy" && !isJoinedMp4) {
         let ffargs: string[];
         let workerType: 'encode' | 'remux';
 

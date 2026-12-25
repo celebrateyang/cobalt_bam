@@ -116,6 +116,28 @@ test("NAVER HLS uses direct browser remux with no automatic server fallback", ()
     }
 });
 
+test("SOOP HLS downloads from the CDN in the browser and keeps one server fallback", () => {
+    const url = "https://vod-archive-global-cdn-z02.sooplive.com/path/manifest.m3u8";
+    const smallerQuality = { quality: "144", label: "540p", estimatedSizeBytes: 520733250 };
+    const r = { service: "sooplive", urls: url, isHLS: true, filename: "soop.mp4", duration: 4166,
+        estimatedSizeBytes: 3124399500, estimatedSizeSource: "bitrate", smallerQuality,
+        cover: "https://videoimg.sooplive.com/preview.jpg" };
+    const forced = matchAction({ ...baseArgs, host: "sooplive", alwaysProxy: true, localProcessing: "forced", r });
+    assert.equal(forced.body.status, "local-processing");
+    const { body } = matchAction({ ...baseArgs, host: "sooplive", r });
+    assert.equal(body.status, "local-processing");
+    assert.equal(body.type, "remux");
+    assert.deepEqual(body.source, { kind: "hls", urls: [url], subtitles: undefined, cover: undefined });
+    assert.deepEqual(body.tunnel, []);
+    assert.match(body.fallback.url, /\/tunnel\?/);
+    assert.equal(body.estimatedSizeBytes, 3124399500);
+    assert.deepEqual(body.smallerQuality, smallerQuality);
+
+    // Muting needs ffmpeg, and "always proxy" is an explicit user choice.
+    assert.equal(matchAction({ ...baseArgs, host: "sooplive", isAudioMuted: true, r }).body.status, "tunnel");
+    assert.equal(matchAction({ ...baseArgs, host: "sooplive", alwaysProxy: true, r }).body.status, "tunnel");
+});
+
 test('NAVER progressive MP4, mute and audio use browser sources without proxy tunnels', () => {
     for (const mode of ['video', 'mute', 'audio']) {
         const response = matchAction({ ...baseArgs, host: 'naver', alwaysProxy: true,

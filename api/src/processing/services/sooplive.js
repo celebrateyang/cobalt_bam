@@ -53,9 +53,23 @@ export const selectSoopQuality = (qualityInfo, requestedQuality) => {
     })[0];
 };
 
+const estimateBytes = (item, durationMs) =>
+    Math.round(mediaBitrate(item) * durationMs / 8) || undefined;
+
+// The smallest version, offered to phones before a large download. "144" makes
+// selectSoopQuality pick the lowest one, whatever its resolution is.
+const SMALLEST_QUALITY = "144";
+const describeSmallerQuality = (qualityInfo, selected, durationMs) => {
+    const smallest = selectSoopQuality(qualityInfo, SMALLEST_QUALITY);
+    const estimatedSizeBytes = smallest && estimateBytes(smallest, durationMs);
+    if (!estimatedSizeBytes || !smallest.label
+        || mediaBitrate(smallest) >= mediaBitrate(selected)) return undefined;
+    return { quality: SMALLEST_QUALITY, label: String(smallest.label), estimatedSizeBytes };
+};
+
 const selectFileUrl = (file, quality) => {
     const selected = selectSoopQuality(file?.quality_info, quality);
-    if (selected) return { url: selected.file, height: mediaHeight(selected) };
+    if (selected) return { url: selected.file, height: mediaHeight(selected), item: selected };
     if (isSupportedMediaUrl(file?.file)) return { url: file.file, height: 0 };
     return null;
 };
@@ -124,6 +138,9 @@ export default async function sooplive({ id, quality, url }) {
     const qualityHeight = heights.length ? Math.min(...heights) : 0;
     const urls = selectedFiles.map((entry) => entry.selected.url);
 
+    const { file: onlyFile, selected: { item: selectedItem } } = selectedFiles[0];
+    const estimatedSizeBytes = selectedItem ? estimateBytes(selectedItem, durationMs) : undefined;
+
     if (selectedFiles.length > 1) {
         return {
             service: "sooplive",
@@ -153,6 +170,11 @@ export default async function sooplive({ id, quality, url }) {
         service: "sooplive",
         isHLS: true,
         duration: durationMs > 0 ? Math.round(durationMs / 1000) : undefined,
+        estimatedSizeBytes,
+        estimatedSizeSource: estimatedSizeBytes ? "bitrate" : undefined,
+        smallerQuality: estimatedSizeBytes
+            ? describeSmallerQuality(onlyFile.quality_info, selectedItem, durationMs)
+            : undefined,
         headers: {
             referer: pageUrl,
             origin: "https://vod.sooplive.com",

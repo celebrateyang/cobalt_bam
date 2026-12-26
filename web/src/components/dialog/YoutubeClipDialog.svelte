@@ -5,7 +5,7 @@
     import { buildSaveRequest } from '$lib/api/saving-handler';
     import type { CobaltSaveRequestBody } from '$lib/types/api';
     import { autoSaveClip, downloadClip, releaseClipFile, type ClipProgress, type ClipResult } from '$lib/youtube-clip/clip-download';
-    import { splitIntoEpisodes } from '$lib/youtube-clip/episodes';
+    import { isAudioDownload, splitIntoEpisodes } from '$lib/youtube-clip/episodes';
     import { device } from '$lib/device';
     import MobileClipTip from './MobileClipTip.svelte';
     import YoutubeEpisodes from './YoutubeEpisodes.svelte';
@@ -14,6 +14,7 @@
     import IconCircleCheck from '@tabler/icons-svelte/IconCircleCheck.svelte';
     import IconAlertCircle from '@tabler/icons-svelte/IconAlertCircle.svelte';
     import IconDownload from '@tabler/icons-svelte/IconDownload.svelte';
+    import IconMusic from '@tabler/icons-svelte/IconMusic.svelte';
     import IconMovie from '@tabler/icons-svelte/IconMovie.svelte';
 
     export let id: string;
@@ -32,8 +33,7 @@
     // Video clips from this length are large enough to often fail on phones.
     const LARGE_CLIP_SECONDS = 30 * 60;
 
-    // YouTube Music links are always processed as audio by the API.
-    const musicOnly = /^(?:https?:\/\/)?music\.youtube\.com\//i.test(sourceUrl.trim());
+    const musicOnly = isAudioDownload(sourceUrl, undefined);
     const clipModes = musicOnly ? ['audio'] as const : ['video', 'audio'] as const;
     let clipMode: 'video' | 'audio' = musicOnly || downloadMode === 'audio' ? 'audio' : 'video';
 
@@ -41,6 +41,11 @@
     const views = ['episodes', 'custom'] as const;
     let view: typeof views[number] = 'episodes';
     let episodesStarted = false;
+    // Audio is small: offer one complete file instead of episodes, unless the
+    // source is too long to be downloaded whole (then there is no onFull).
+    $: wholeAudio = clipMode === 'audio' && !!onFull;
+    $: titleKey = clipMode === 'audio' ? 'long_audio_title' : 'long_title';
+    $: noticeKey = clipMode === 'video' ? 'long_notice' : wholeAudio ? 'long_audio_notice' : 'long_audio_episodes_notice';
 
     let close: () => void;
     let startText = '00:00:00';
@@ -201,18 +206,18 @@
     });
 </script>
 
-<DialogContainer {id} managedCancel={true} dismissable={false} bind:close ariaLabel={$t('dialog.youtube_clip.long_title')}>
+<DialogContainer {id} managedCancel={true} dismissable={false} bind:close ariaLabel={$t(`dialog.youtube_clip.${titleKey}`)}>
     <div class="dialog-body youtube-clip">
         <header class="clip-header">
             <div class="clip-icon" class:success={state === 'ready'} class:error={state === 'failed'}>
                 {#if state === 'ready'}<IconCircleCheck />{:else if state === 'failed'}<IconAlertCircle />{:else}<IconScissors />{/if}
             </div>
             <div class="clip-heading">
-                <h2>{$t(autoSaved ? 'dialog.youtube_clip.done_title' : state === 'ready' ? 'dialog.youtube_clip.ready' : 'dialog.youtube_clip.long_title')}</h2>
+                <h2>{$t(autoSaved ? 'dialog.youtube_clip.done_title' : state === 'ready' ? 'dialog.youtube_clip.ready' : `dialog.youtube_clip.${titleKey}`)}</h2>
                 {#if state === 'ready'}
                     <p class="muted" role="status">{$t(autoSaved ? 'dialog.youtube_clip.done_body' : 'dialog.youtube_clip.save_prompt')}</p>
                 {:else if state === 'editing'}
-                    <p class="muted">{$t('dialog.youtube_clip.long_notice', { duration: formatTime(totalSeconds) })}</p>
+                    <p class="muted">{$t(`dialog.youtube_clip.${noticeKey}`, { duration: formatTime(totalSeconds) })}</p>
                 {/if}
             </div>
         </header>
@@ -220,10 +225,10 @@
         {#if state === 'editing'}
             {#if !episodesStarted}
             {#if largeOnPhone}<MobileClipTip {sourceUrl} />{/if}
-            <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.long_title')}>
+            <div class="segmented two" role="radiogroup" aria-label={$t(`dialog.youtube_clip.${titleKey}`)}>
                 {#each views as option}
                     <button type="button" role="radio" aria-checked={view === option}
-                        class:selected={view === option} on:click={() => view = option}>{$t(`dialog.youtube_clip.view_${option}`)}</button>
+                        class:selected={view === option} on:click={() => view = option}>{$t(option === 'episodes' && wholeAudio ? 'dialog.youtube_clip.view_whole_audio' : `dialog.youtube_clip.view_${option}`)}</button>
                 {/each}
             </div>
 
@@ -254,7 +259,18 @@
             {/if}
             {/if}
 
-            {#if view === 'episodes'}
+            {#if view === 'episodes' && wholeAudio}
+                <section class="full-card">
+                    <div class="full-icon"><IconMusic size={22} /></div>
+                    <div class="full-text">
+                        <strong>{$t('dialog.youtube_clip.view_whole_audio')} · {formatTime(totalSeconds)}</strong>
+                        <p class="hint">{$t('dialog.youtube_clip.whole_audio_note')}</p>
+                    </div>
+                </section>
+                <button type="button" class="primary" on:click={chooseFull}>
+                    <IconDownload size={20} /> {$t('dialog.youtube_clip.whole_audio_start')}
+                </button>
+            {:else if view === 'episodes'}
                 <YoutubeEpisodes {episodes} {sourceUrl} {audioFormat} {audioBitrate} audioOnly={clipMode === 'audio'}
                     quality={clipQuality} bind:started={episodesStarted} />
             {:else}
@@ -311,13 +327,13 @@
             </button>
             {/if}
 
-            {#if !episodesStarted && (onFull || clipMode === 'video')}
+            {#if !episodesStarted && clipMode === 'video'}
             <div class="divider muted"><span>{$t('dialog.youtube_clip.or')}</span></div>
 
             <section class="full-card">
                 <div class="full-icon"><IconMovie size={22} /></div>
                 <div class="full-text">
-                    <strong>{$t(clipMode === 'audio' ? 'dialog.youtube_clip.whole_audio_title' : 'dialog.youtube_clip.full_title')}</strong>
+                    <strong>{$t('dialog.youtube_clip.full_title')}</strong>
                     <p class="hint">{$t(onFull ? 'dialog.youtube_clip.whole_note' : 'dialog.youtube_clip.full_note')}</p>
                 </div>
                 {#if onFull}

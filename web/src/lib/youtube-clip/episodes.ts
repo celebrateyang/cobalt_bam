@@ -4,6 +4,13 @@ export const CLIP_SOURCE_LIMIT_SECONDS = 10 * 60 * 60;
 const EPISODE_SECONDS = 60 * 60;
 const SHORTEST_LAST_EPISODE_SECONDS = 10 * 60;
 
+// Default length limit of one complete file; the API has the final say.
+export const WHOLE_FILE_LIMIT_SECONDS = 3 * 60 * 60;
+
+// YouTube Music links are always processed as audio by the API.
+export const isAudioDownload = (url: string, downloadMode: string | undefined) =>
+    downloadMode === 'audio' || /^"?(?:https?:\/\/)?music\.youtube\.com\//i.test(url.trim());
+
 export type EpisodeRange = { start: number; end: number };
 
 // One-hour episodes. A short remainder joins the previous episode instead of

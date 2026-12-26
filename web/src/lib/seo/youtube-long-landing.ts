@@ -28,7 +28,7 @@ export const youtubeLongVideoContent: SeoLandingLocaleContent = {
     stepsTitle: 'How to download a long YouTube video in parts',
     steps: [
         'Copy the link of the YouTube video and paste it above. A video longer than one hour opens the list of parts.',
-        'Choose video or audio and the quality, then select one part, several parts or all of them. You can also set your own start and end time.',
+        'For video, choose the quality, then select one part, several parts or all of them. You can also set your own start and end time. Audio of up to three hours is saved as one complete file.',
         'Start the download and keep the page open. The parts are saved one after another as separate numbered files.',
     ],
     featuresTitle: 'Built for hours, not minutes',
@@ -37,7 +37,7 @@ export const youtubeLongVideoContent: SeoLandingLocaleContent = {
         'Continues an interrupted part from the last received byte.',
         'Downloads one part, several parts or the whole list in order.',
         'Cuts a custom time range when you only need one section.',
-        'Saves video at up to 1080p, or audio only.',
+        'Saves video at up to 1080p, or audio only: up to three hours of audio in one file.',
         'Runs in the browser on computers and phones without installing software.',
     ],
     sections: [
@@ -72,7 +72,7 @@ export const youtubeLongVideoContent: SeoLandingLocaleContent = {
         { q: 'Can I resume an interrupted YouTube download?', a: 'Yes. While the page stays open, an interrupted part reconnects automatically and continues from the last received byte. The server keeps your place for about five minutes. After a longer break or a closed tab, start that part again; the parts you already saved are not affected.' },
         { q: 'Can I switch from Wi-Fi to mobile data during a download?', a: 'Yes. The old connection ends, the page opens a new one and the part continues where it stopped. It can take up to a minute until the browser notices that the old connection is gone.' },
         { q: 'Can I download only one section of a long video?', a: 'Yes. Choose a single part, or switch to a custom range and enter the start and end time.' },
-        { q: 'Can I save a long YouTube video as MP3?', a: 'Yes. Choose audio instead of video. Each part is then saved as an audio file, which is useful for podcasts, lectures and mixes.' },
+        { q: 'Can I save a long YouTube video as MP3?', a: 'Yes. Choose audio before you start. Audio of up to three hours is saved as one complete file, and longer recordings are offered in parts of about one hour. The original audio format is kept by default; choose MP3 in the audio settings if you need it. This is useful for podcasts, lectures and mixes.' },
         { q: 'Which video format and quality do I get?', a: 'You can choose 360p, 480p, 720p or 1080p when YouTube offers it. Parts are usually WebM files with the original picture, and MP4 in some cases. Desktop browsers and VLC play both. If a WebM file does not open on an iPhone, use VLC.' },
         { q: 'Does it work on iPhone and Android?', a: 'It runs in the mobile browser without an app. On iPhone, tap the save button when a part is finished. Choose 480p or 720p for long videos to keep the files manageable.' },
     ],

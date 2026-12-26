@@ -48,7 +48,7 @@ import {
 } from "$lib/state/clerk";
 import { requireDownloadAuth } from "$lib/auth/download-auth";
 import { repeatErrorCache } from "$lib/api/repeat-error-cache";
-import { CLIP_SOURCE_LIMIT_SECONDS, LONG_VIDEO_SECONDS } from "$lib/youtube-clip/episodes";
+import { CLIP_SOURCE_LIMIT_SECONDS, isAudioDownload, LONG_VIDEO_SECONDS, WHOLE_FILE_LIMIT_SECONDS } from "$lib/youtube-clip/episodes";
 import {
     MEMBERSHIP_DOWNLOAD_LIMIT_ERROR,
     showMembershipDownloadLimitDialog,
@@ -549,7 +549,8 @@ const estimatePointsForUrl = async (
 const confirmPointsPreview = async (
     url: string,
     pointsProfile: Awaited<ReturnType<typeof fetchCurrentUserPointsProfile>>,
-    offerSplit = false,
+    // From this length on, the episode dialog comes next.
+    splitFromSeconds?: number,
 ) => {
     if (pointsProfile?.downloadProtectionActive) return true;
     // The dedicated YouTube entry starts downloads directly. The API still
@@ -558,7 +559,7 @@ const confirmPointsPreview = async (
 
     const { points, hasEstimate } = await estimatePointsForUrl(url);
     // The episode dialog comes next; the whole video's price would mislead.
-    if (offerSplit && points !== null && points > (LONG_VIDEO_SECONDS / 60) * POINTS_PER_MINUTE) return true;
+    if (splitFromSeconds && points !== null && points > (splitFromSeconds / 60) * POINTS_PER_MINUTE) return true;
 
     if (pointsProfile?.membershipActive) {
         return true;
@@ -774,9 +775,13 @@ const runSavingHandler = async ({
 
     // Ask the API to answer with the duration when the video is over an hour,
     // so the user can pick episodes before anything is charged or downloaded.
-    const offerSplit = !preFetchedResponse && !oldTaskId && !skipSplitOffer && !suppressErrors
+    // Audio is small enough to download whole: it only needs episodes when it
+    // exceeds the API's length limit, which the API reports by itself.
+    const mayOpenEpisodes = !preFetchedResponse && !oldTaskId && !skipSplitOffer && !suppressErrors
         && !selectedRequest.batch && selectedRequest.downloadMode !== "mute"
         && isYouTubeUrl(selectedRequest.url);
+    const audioDownload = isAudioDownload(selectedRequest.url, selectedRequest.downloadMode);
+    const offerSplit = mayOpenEpisodes && !audioDownload;
 
     // A link that just failed with an unfixable error (no points, live stream,
     // private video...) is answered locally instead of asking every upstream again.
@@ -790,7 +795,8 @@ const runSavingHandler = async ({
 
     if (!preFetchedResponse && !cachedError && !skipPoints && clerkEnabled && selectedRequest?.url) {
         onStage?.('confirming');
-        const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null, offerSplit);
+        const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null,
+            !mayOpenEpisodes ? undefined : audioDownload ? WHOLE_FILE_LIMIT_SECONDS : LONG_VIDEO_SECONDS);
         if (!approved) {
             downloadButtonState.set("idle");
             return null;

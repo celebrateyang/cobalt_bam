@@ -60,6 +60,8 @@ const fixture = (pref = "download", browserWindow) => {
     return { api, params, device, navigator, dialogs, callbacks, timers, dom, events };
 };
 
+const episodes = load('src/lib/youtube-clip/episodes.ts', {});
+
 const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvailable = true, { spaceFits = true, leftoverFiles = 0 } = {}) => {
     const pipelines = [], downloads = [], states = [], dialogs = [];
     const releases = [], subtitleNotices = [], finalizes = [], apiRequests = [];
@@ -114,7 +116,7 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         exports, URL, setTimeout, clearTimeout, console: { log: () => {} },
         navigator: { storage },
         window: { location: { origin: 'https://example.com' } },
-        require: name => dependencies[name] || {},
+        require: name => dependencies[name] || (name === '$lib/youtube-clip/episodes' ? episodes : {}),
     });
     return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes, visited,
         finalizes, apiRequests, setNextApiResponse: (value) => { nextApiResponse = value; } };

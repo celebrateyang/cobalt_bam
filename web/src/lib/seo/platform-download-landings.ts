@@ -19,6 +19,8 @@ export type PlatformDownloadConfig = {
     updatedAt?: string;
     /** Feed-style inputs expand into an episode list, which the home downloader handles. */
     inputMode?: 'platform' | 'omnibox';
+    /** Shows a video/audio choice in the form. English-only pages for now. */
+    audioChoice?: boolean;
 };
 
 export const platformDownloadConfigs: PlatformDownloadConfig[] = [
@@ -34,7 +36,7 @@ export const platformDownloadConfigs: PlatformDownloadConfig[] = [
     { id: 'niconico', name: 'Niconico', slug: 'niconico-video-downloader', languages: ['en', 'ja'], accent: '#3c3c3c', placeholder: 'https://www.nicovideo.jp/watch/sm9', formats: ['nicovideo.jp/watch/sm123456', 'sp.nicovideo.jp/watch/sm123456', 'embed.nicovideo.jp/watch/sm123456'], updatedAt: '2026-12-08' },
     { id: 'kugou', name: 'Kugou Music', slug: 'kugou-music-downloader', languages: ['zh', 'en'], accent: '#1a8cff', placeholder: 'https://www.kugou.com/mixsong/abc123.html', formats: ['kugou.com/mixsong/SONG_ID.html', 'm.kugou.com/mixsong/SONG_ID.html'], updatedAt: '2026-12-08' },
     { id: 'podcast', name: 'Podcast', slug: 'podcast-downloader', languages: ['en', 'zh'], accent: '#8a3ffc', placeholder: 'https://podcasts.apple.com/us/podcast/SHOW/id123456789', formats: ['podcasts.apple.com/COUNTRY/podcast/SHOW/idNUMBER', 'example.com/feed.xml', 'example.com/podcast.rss'], updatedAt: '2026-12-08', inputMode: 'omnibox' },
-    { id: 'youtube-long', name: 'YouTube long videos', slug: YOUTUBE_LONG_VIDEO_SLUG, languages: ['en'], accent: '#d93025', placeholder: 'https://www.youtube.com/watch?v=VIDEO_ID', formats: ['youtube.com/watch?v=VIDEO_ID', 'youtu.be/VIDEO_ID', 'youtube.com/live/VIDEO_ID'], updatedAt: '2026-12-26' },
+    { id: 'youtube-long', name: 'YouTube long videos', slug: YOUTUBE_LONG_VIDEO_SLUG, languages: ['en'], accent: '#d93025', placeholder: 'https://www.youtube.com/watch?v=VIDEO_ID', formats: ['youtube.com/watch?v=VIDEO_ID', 'youtu.be/VIDEO_ID', 'youtube.com/live/VIDEO_ID'], updatedAt: '2026-12-26', audioChoice: true },
     { id: 'cctv', name: 'CCTV', slug: 'cctv-video-downloader', languages: ['zh', 'en'], accent: '#b8322a', placeholder: 'https://tv.cctv.com/2026/04/16/VIDE....shtml', formats: ['tv.cctv.com/YYYY/MM/DD/VIDE....shtml', 'news.cctv.com/YYYY/MM/DD/ARTI....shtml', 'www.12371.cn/YYYY/MM/DD/VIDE....shtml'], updatedAt: '2026-12-03' },
 ];
 

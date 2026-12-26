@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { get } from 'svelte/store';
     import { page } from '$app/stores';
+    import dialogs from '$lib/state/dialogs';
     import type { SeoLandingLocaleContent } from '$lib/seo/landing-pages';
     import type { PlatformDownloadConfig } from '$lib/seo/platform-download-landings';
     import { getPlatformFormCopy, getPlatformFormKind, parsePlatformDownloadInput } from '$lib/seo/platform-download-input';
@@ -13,6 +15,7 @@
     export let guides: Array<{ slug: string; title: string; description: string }> = [];
 
     let input = '';
+    let mode: 'auto' | 'audio' = 'auto';
     let busy = false;
     let ready = false;
     let disposed = false;
@@ -65,10 +68,14 @@
             await Promise.all(['save', 'button', 'dialog', 'error', 'auth', 'queue'].map(key => loadTranslations(lang, key)));
             const { savingHandler, buildSaveRequest } = await import('$lib/api/saving-handler');
             if (disposed) return;
-            // Preserve source audio/animation regardless of the last homepage mode.
-            const request = { ...buildSaveRequest(url), downloadMode: 'auto' as const, convertGif: false };
+            // Preserve source audio/animation regardless of the last homepage mode,
+            // unless this page has its own video/audio choice.
+            const request = { ...buildSaveRequest(url), downloadMode: config.audioChoice ? mode : 'auto' as const, convertGif: false };
             const response = await savingHandler({ request });
             if (disposed) return;
+            // A long YouTube video opens the episode dialog: nothing has failed.
+            const episodesOffered = response?.status === 'error' && $dialogs.some(dialog => dialog.type === 'youtube-clip');
+            if (episodesOffered) return;
             if (response?.status === 'error') { hasError = true; message = copy.error; }
             else if (response) message = copy.started;
             // A cancelled dialog produces no success message or automatic retry.
@@ -81,6 +88,11 @@
 
     onMount(() => {
         ready = true;
+        if (config.audioChoice) {
+            void import('$lib/state/settings').then(({ default: settings }) => {
+                if (!disposed && get(settings).save.downloadMode === 'audio') mode = 'audio';
+            });
+        }
         const candidate = $page.url.searchParams.get('url') || $page.url.searchParams.get('u');
         if (candidate && parsePlatformDownloadInput(config.id, candidate)) input = candidate;
         else {
@@ -119,6 +131,13 @@
                 <input id={inputId} bind:value={input} on:input={() => { hasError = false; message = ''; }} type="text" inputmode="url"
                     autocomplete="off" spellcheck="false" placeholder={config.placeholder} required disabled={!ready || busy}
                     aria-describedby={`${inputId}-hint ${inputId}-status`} aria-invalid={hasError} />
+                {#if config.audioChoice}
+                    <fieldset class="mode-choice" disabled={!ready || busy}>
+                        <legend>Download as</legend>
+                        <label><input type="radio" name={`${inputId}-mode`} value="auto" bind:group={mode} /><span>Video</span></label>
+                        <label><input type="radio" name={`${inputId}-mode`} value="audio" bind:group={mode} /><span>Audio</span></label>
+                    </fieldset>
+                {/if}
                 <button type="submit" disabled={!ready || busy}>{busy ? copy.busy : copy.action}<span aria-hidden="true">↓</span></button>
                 <p id={`${inputId}-hint`} class="hint">{copy.hint}</p>
                 <p id={`${inputId}-status`} class="status" class:error={hasError} role="status" aria-live="polite">{message}</p>
@@ -212,6 +231,10 @@
     label { display:block; font-size:13px; font-weight:650; margin:0 0 12px; }
     input { width:100%; min-width:0; box-sizing:border-box; padding:16px 13px; border:1px solid var(--button-stroke); border-radius:10px; background:var(--background); color:var(--text); font-size:14px; }
     button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; min-height:50px; margin-top:12px; padding:13px 16px; border:0; border-radius:10px; background:var(--button-active-bg); color:var(--button-active-text); font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+    .mode-choice { display:flex; gap:20px; margin:16px 0 0; padding:0; border:0; }
+    .mode-choice legend { float:left; margin-right:20px; padding:0; font-size:13px; font-weight:650; }
+    .mode-choice label { display:flex; align-items:center; gap:7px; margin:0; font-weight:500; cursor:pointer; }
+    .mode-choice input { width:16px; height:16px; margin:0; padding:0; accent-color:var(--platform-accent); }
     button:disabled { opacity:.6; cursor:default; }
     input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid var(--platform-accent); outline-offset:4px; }
     .hint,.status { font-size:12px; line-height:1.75; color:var(--subtext); overflow-wrap:anywhere; }

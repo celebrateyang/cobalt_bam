@@ -21,7 +21,34 @@ const load = (path, dependencies = {}, globals = {}) => {
 };
 const plain = value => JSON.parse(JSON.stringify(value));
 
-const { splitIntoEpisodes, addFilenameSuffix } = load("src/lib/youtube-clip/episodes.ts");
+const { splitIntoEpisodes, addFilenameSuffix, isAudioDownload } = load("src/lib/youtube-clip/episodes.ts");
+
+test("audio is recognised from the chosen mode or a YouTube Music link", () => {
+    const video = "https://www.youtube.com/watch?v=x";
+    assert.equal(isAudioDownload(video, "audio"), true);
+    assert.equal(isAudioDownload(video, "auto"), false);
+    assert.equal(isAudioDownload(video, undefined), false);
+    for (const url of ["https://music.youtube.com/watch?v=x", " music.youtube.com/watch?v=x"]) {
+        assert.equal(isAudioDownload(url, undefined), true, url);
+    }
+    assert.equal(isAudioDownload("https://example.com/?u=music.youtube.com/", undefined), false);
+});
+
+test("audio never asks for episodes up front; video still does", () => {
+    const source = readFileSync(new URL("src/lib/api/saving-handler.ts", root), "utf8").replaceAll("\r\n", "\n");
+    const from = source.indexOf("    const mayOpenEpisodes =");
+    const code = source.slice(from, source.indexOf(";\n", source.indexOf("const offerSplit =", from)) + 1);
+    const offer = (url, downloadMode, extra = {}) => vm.runInNewContext(
+        `(() => { ${ts.transpile(code)} return [offerSplit, mayOpenEpisodes]; })()`, {
+            preFetchedResponse: undefined, oldTaskId: undefined, skipSplitOffer: false, suppressErrors: undefined,
+            selectedRequest: { url, downloadMode }, isAudioDownload, isYouTubeUrl: () => true, ...extra }).join();
+    assert.equal(offer("https://youtu.be/x", undefined), "true,true");
+    assert.equal(offer("https://youtu.be/x", "auto"), "true,true");
+    assert.equal(offer("https://youtu.be/x", "audio"), "false,true");
+    assert.equal(offer("https://music.youtube.com/watch?v=x", "auto"), "false,true");
+    assert.equal(offer("https://youtu.be/x", "mute"), "false,false");
+    assert.equal(offer("https://youtu.be/x", "auto", { skipSplitOffer: true }), "false,false");
+});
 
 test("splits into one-hour episodes without gaps and without a tiny last file", () => {
     const ends = duration => plain(splitIntoEpisodes(duration)).map(item => item.end);

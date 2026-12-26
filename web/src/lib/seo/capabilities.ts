@@ -201,7 +201,7 @@ export const capabilityServices: CapabilityService[] = [
         collectionFriendly: false,
         landingSlug: YOUTUBE_LONG_VIDEO_SLUG,
         notes: [
-            'Splits one public YouTube video longer than one hour, up to 10 hours, into parts of about one hour. The user saves one part, several parts, all parts or a custom time range, as video up to 1080p or as audio.',
+            'Splits one public YouTube video longer than one hour, up to 10 hours, into parts of about one hour. The user saves one part, several parts, all parts or a custom time range, as video up to 1080p or as audio. Audio of up to three hours is saved as one complete file.',
             'An interrupted part reconnects automatically and continues from the last received byte, including after a switch between Wi-Fi and mobile data. The page must stay open; the server keeps the place for about five minutes.',
             youtubeLongVideoCheck.summary,
             youtubeLongVideoCheck.phone,

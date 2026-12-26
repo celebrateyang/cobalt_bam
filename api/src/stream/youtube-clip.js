@@ -333,7 +333,19 @@ export default async function youtubeClipStream(streamInfo, client, deps = {}) {
     const { tunnelId } = streamInfo;
     const offset = parseClipOffset(streamInfo.clipOffset);
     const existing = tunnelId ? outputs.get(tunnelId) : undefined;
-    if (existing?.attach(client, offset)) {
+    // Our page never opens the same clip from its start twice; a download
+    // manager or extension that copies the link does. It must neither take the
+    // connection over nor restart the clip: the page still needs its position.
+    const alive = existing && (existing.completed || !existing.destroyed);
+    if (offset === 0 && alive && (existing.connected || !existing.attach(client))) {
+        console.warn("[youtube-clip] duplicate request refused:", { totalBytes: existing.totalBytes,
+            connected: existing.connected, completed: existing.completed,
+            userAgent: String(streamInfo.clientUserAgent || "unknown").slice(0, 200) });
+        client.statusCode = 409;
+        client.end();
+        return;
+    }
+    if (offset === 0 ? alive : existing?.attach(client, offset)) {
         console.log("[youtube-clip] resumed:", { offset, totalBytes: existing.totalBytes, completed: existing.completed });
         return;
     }

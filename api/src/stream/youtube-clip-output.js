@@ -38,6 +38,7 @@ export class ClipOutput extends Writable {
 
     get headersSent() { return this.#total > 0; }
     get totalBytes() { return this.#total; }
+    get connected() { return this.#client !== null; }
     setHeader(name, value) { this.#headers.set(name, value); }
     sendStatus(code) { this.statusCode = code; }
 

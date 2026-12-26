@@ -2043,6 +2043,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         }
         if (streamInfo.type === 'youtube-clip') {
             streamInfo.clipOffset = req.query.clip_offset;
+            streamInfo.clientUserAgent = req.headers['user-agent'];
         }
 
         return stream(res, streamInfo);

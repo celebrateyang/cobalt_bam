@@ -202,6 +202,84 @@ const serverBody = (overrides = {}) => ({
     ...overrides,
 });
 
+test("a copied link neither takes over nor restarts a running clip", async () => {
+    const chunk = Buffer.alloc(100_000);
+    for (let i = 0; i < chunk.length; i += 4) chunk.writeUInt32LE(i, i);
+    let renders = 0, produced = 0;
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    const deps = {
+        // Only the last bytes stay available, as in a clip beyond the window.
+        output: { windowBytes: 2 * chunk.length },
+        fetchImpl: async () => new Response(Buffer.alloc(1), { status: 206, headers: { "content-range": "bytes 0-0/1000" } }),
+        findKeyframe: async () => 0,
+        render: async res => {
+            renders++;
+            for (let i = 0; i < 10; i++) {
+                if (i === 8) await held;
+                if (res.destroyed) return;
+                await new Promise(resolve => res.write(Buffer.from(chunk), resolve));
+                produced += chunk.length;
+            }
+            res.end();
+        },
+    };
+    const server = createServer((req, res) => youtubeClipStream({
+        tunnelId: "copied-link", service: "youtube", type: "youtube-clip", urls: ["https://a.test/v"],
+        youtubeClip: { version: 3, start: 0, end: 10, sourceDuration: 10 },
+        clipOffset: new URL(req.url, "http://x").searchParams.get("clip_offset"),
+        clientUserAgent: req.headers["user-agent"],
+    }, res, deps));
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${server.address().port}/`;
+    const warn = console.warn;
+    const warnings = [];
+    console.warn = (...args) => warnings.push(args);
+    try {
+        const controller = new AbortController();
+        const page = await fetch(base, { signal: controller.signal });
+        const reader = page.body.getReader();
+        const parts = [];
+        let received = 0;
+        const readUntil = async limit => {
+            while (received < limit) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                parts.push(value); received += value.length;
+            }
+        };
+        await readUntil(8 * chunk.length);
+        assert.equal(produced, 8 * chunk.length);
+
+        // While the page is connected.
+        const copy = await fetch(base, { headers: { "user-agent": "copier" } });
+        assert.equal(copy.status, 409);
+        assert.equal((await copy.arrayBuffer()).byteLength, 0);
+
+        // While the page is between two connections.
+        controller.abort();
+        await reader.closed.catch(() => undefined);
+        await new Promise(resolve => setTimeout(resolve, 100));
+        assert.equal((await fetch(base)).status, 409);
+
+        const rest = await fetch(`${base}?clip_offset=${received}`);
+        assert.equal(rest.status, 200);
+        assert.equal(rest.headers.get("x-clip-offset"), String(received));
+        release();
+        parts.push(new Uint8Array(await rest.arrayBuffer()));
+        assert.ok(Buffer.concat(parts).equals(Buffer.concat(Array(10).fill(chunk))));
+        assert.equal(renders, 1);
+        const refused = warnings.filter(([message]) => message.includes("duplicate request refused"));
+        assert.deepEqual(refused.map(([, info]) => info.connected), [true, false]);
+        assert.equal(refused[0][1].userAgent, "copier");
+    } finally {
+        console.warn = warn;
+        release();
+        server.closeAllConnections();
+        server.close();
+    }
+});
+
 test("accepts only a verified server clip for a server clip request", () => {
     const requested = { start: 3600, end: 4200, mode: "server" };
     assert.equal(hasVerifiedYoutubeClip(serverBody(), requested, 10800), true);

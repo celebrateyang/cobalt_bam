@@ -56,6 +56,7 @@
     let filename = 'youtube-clip.webm';
     let closed = false;
     let waiting = false;
+    let reconnecting = false;
     let retrySettlement: (() => Promise<ClipResult>) | undefined;
     let receivedBytes = 0;
     let estimatedBytes: number | undefined;
@@ -122,7 +123,7 @@
         storageName = undefined;
     }
     function showProgress(progress: ClipProgress) {
-        waiting = progress.waiting === true;
+        waiting = progress.waiting === true; reconnecting = progress.reconnecting === true;
         receivedBytes = progress.received; estimatedBytes = progress.estimated; speed = progress.speed;
         clipStart = progress.clipStart ?? clipStart; actualHeight = progress.height ?? actualHeight;
     }
@@ -147,7 +148,7 @@
         releaseFile();
         state = 'processing'; errorKey = ''; clipFailed = false; receivedBytes = 0; estimatedBytes = undefined; speed = 0;
         clipStart = undefined; actualHeight = undefined; requestedRange = { start, end };
-        autoSaved = false; waiting = false;
+        autoSaved = false; waiting = false; reconnecting = false;
         controller = new AbortController();
         await conclude(await downloadClip({ sourceUrl, start, end, audioOnly: clipMode === 'audio',
             quality: clipQuality, audioFormat, audioBitrate }, controller.signal, showProgress));
@@ -345,7 +346,7 @@
                     <span>{formatTime(requestedRange.start)} – {formatTime(requestedRange.end)}</span>
                     <span class="badge">{clipMode === 'audio' ? $t('dialog.youtube_clip.type_audio') : `${actualHeight ?? clipQuality}p`}</span>
                 </div>
-                <p role="status">{$t(waiting ? 'dialog.youtube_clip.waiting' : 'dialog.youtube_clip.server_processing')}</p>
+                <p role="status">{$t(waiting ? 'dialog.youtube_clip.waiting' : reconnecting ? 'dialog.youtube_clip.reconnecting' : 'dialog.youtube_clip.server_processing')}</p>
                 {#if state === 'processing' && progressPercent !== undefined && receivedBytes > 0}
                     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressPercent}
                         aria-label={$t('dialog.youtube_clip.server_processing')}>

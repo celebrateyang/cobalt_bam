@@ -1903,6 +1903,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
             'Content-Range',
             'Accept-Ranges',
             'X-Clip-Start',
+            'X-Clip-Offset',
         ],
         ...corsConfig,
     }));
@@ -2039,6 +2040,9 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
 
         if (streamInfo.type === 'proxy') {
             streamInfo.range = req.headers['range'];
+        }
+        if (streamInfo.type === 'youtube-clip') {
+            streamInfo.clipOffset = req.query.clip_offset;
         }
 
         return stream(res, streamInfo);

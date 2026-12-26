@@ -21,6 +21,8 @@ export type ClipOptions = {
 };
 export type ClipProgress = {
     waiting?: boolean;
+    // The connection dropped; the transfer continues once it is back.
+    reconnecting?: boolean;
     height?: number;
     clipStart?: number;
     received: number;
@@ -101,6 +103,7 @@ const receive = (url: string, filename: string, signal: AbortSignal, onProgress:
                 startedAt = performance.now();
                 onProgress({ ...progress });
             }
+            if (data.stage === 'reconnecting') onProgress({ ...progress, reconnecting: true });
             if (data.stage === 'progress' && Number.isFinite(data.received)) {
                 progress.received = data.received;
                 const elapsed = (performance.now() - startedAt) / 1000;

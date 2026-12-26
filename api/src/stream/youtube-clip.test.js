@@ -146,6 +146,11 @@ test("tracks that fail together share one refresh, and refreshes are limited", a
     assert.equal(await urls.renew(0, "v1"), true);
     assert.equal(await urls.renew(0, "v2"), false);
     assert.equal(refreshes, 2);
+    // A successful read shows that refreshing helps, so more are allowed.
+    urls.confirm(0, "v1");
+    assert.equal(await urls.renew(0, "v2"), false, "an old URL proves nothing");
+    urls.confirm(0, "v2");
+    assert.equal(await urls.renew(0, "v2"), true);
 });
 
 test("a client that disconnects mid-read does not leave an unhandled rejection", async () => {

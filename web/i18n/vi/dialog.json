@@ -255,6 +255,7 @@
     "youtube_clip.download_episodes": "Tải mục đã chọn ({{ count }})",
     "youtube_clip.episodes_note": "Mỗi tập dài khoảng một giờ và được tải lần lượt. Điểm được tính theo độ dài của từng tập; với thành viên, mỗi tập tính là một lượt tải.",
     "youtube_clip.keep_open": "Giữ cửa sổ này mở cho đến khi tải xong. Nếu trình duyệt hỏi, hãy cho phép tải nhiều tệp.",
+    "youtube_clip.reconnecting": "Mất kết nối. Đang kết nối lại để tải tiếp từ chỗ bị ngắt...",
     "youtube_clip.mobile_tip": "Video dài tạo ra tệp lớn và việc tải trên điện thoại dễ bị gián đoạn. Bạn nên tải trên máy tính, sau đó gửi tệp sang điện thoại.",
     "youtube_clip.mobile_1080": "Tệp 1080p lớn hơn nhiều và dễ tải thất bại trên điện thoại. Hãy chọn 480p hoặc 720p để an toàn hơn.",
     "youtube_clip.mobile_keep_on": "Hãy giữ màn hình bật và ở lại trang này. Chuyển ứng dụng hoặc khóa điện thoại có thể làm dừng quá trình tải.",

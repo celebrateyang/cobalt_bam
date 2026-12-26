@@ -286,6 +286,7 @@
     "youtube_clip.download_episodes": "Descargar selección ({{ count }})",
     "youtube_clip.episodes_note": "Cada episodio dura aproximadamente una hora y se descargan uno tras otro. Los puntos se cobran por la duración de cada episodio; para los miembros, cada episodio cuenta como una descarga.",
     "youtube_clip.keep_open": "Mantén esta ventana abierta hasta que terminen las descargas. Si el navegador lo pregunta, permite descargar varios archivos.",
+    "youtube_clip.reconnecting": "Se perdió la conexión. Reconectando para continuar donde se detuvo...",
     "youtube_clip.mobile_tip": "Los videos largos generan archivos grandes y las descargas en el teléfono se interrumpen con facilidad. Recomendamos descargar en una computadora y luego enviar el archivo al teléfono.",
     "youtube_clip.mobile_1080": "Los archivos en 1080p son mucho más grandes y es más probable que fallen en un teléfono. Elige 480p o 720p para mayor seguridad.",
     "youtube_clip.mobile_keep_on": "Mantén la pantalla encendida y permanece en esta página. Cambiar de aplicación o bloquear el teléfono puede detener la descarga.",

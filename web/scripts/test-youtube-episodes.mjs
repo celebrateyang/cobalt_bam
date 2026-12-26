@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { File } from "node:buffer";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
@@ -151,4 +152,72 @@ test("cancelling stops the transfer, releases the hold and removes the partial f
     assert.deepEqual(log.settled, [["h1", "released"]]);
     await new Promise(resolve => setTimeout(resolve, 5));
     assert.deepEqual(log.removed, ["partial"]);
+});
+
+// Runs the real worker against a local server that drops connections.
+const runWorker = async (handler, { write } = {}) => {
+    const messages = [], requests = [];
+    const stored = [];
+    let destroyed = false;
+    const storage = {
+        getName: () => "part", destroy: async () => { destroyed = true; },
+        write: async (data, offset) => { write?.(offset); stored.push([offset, Buffer.from(data)]); return data.length; },
+        res: async () => new File(stored.map(([, data]) => data), "part"),
+    };
+    const server = createServer((req, res) => {
+        const url = new URL(req.url, "http://localhost");
+        const offset = url.searchParams.get("clip_offset");
+        requests.push(offset);
+        handler({ res, offset: offset === null ? null : Number(offset), attempt: requests.length });
+    });
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    const self = { addEventListener() {}, removeEventListener() {} };
+    try {
+        await new Promise(resolve => {
+            self.postMessage = message => {
+                messages.push(message);
+                if (message.stage === "done" || message.stage === "error") resolve();
+            };
+            load("src/lib/youtube-clip/download-worker.ts", { "$lib/storage": { init: async () => storage } }, {
+                self, fetch, Response, clearTimeout, setTimeout: (fn, ms) => setTimeout(fn, ms < 10_000 ? 1 : ms),
+            });
+            self.onmessage({ data: { url: `http://127.0.0.1:${server.address().port}/tunnel?id=1`, filename: "a.webm" } });
+        });
+    } finally { server.closeAllConnections(); server.close(); }
+    const last = messages.at(-1);
+    return { messages, requests, last, stored, destroyed,
+        bytes: last.file ? Buffer.from(await last.file.arrayBuffer()) : null };
+};
+const clipBytes = Buffer.from(Array.from({ length: 5000 }, (_, i) => i % 251));
+const sendThenDrop = (res, data) => res.write(data, () => setTimeout(() => res.destroy(), 20));
+
+test("an interrupted transfer continues after the last stored byte", async () => {
+    const { bytes, requests, messages, stored } = await runWorker(({ res, offset, attempt }) => {
+        if (attempt === 3) { res.statusCode = 502; res.end(); return; }
+        if (offset !== null) res.setHeader("X-Clip-Offset", String(offset));
+        const from = offset ?? 0;
+        if (attempt < 5) sendThenDrop(res, clipBytes.subarray(from, from + 1000));
+        else res.end(clipBytes.subarray(from));
+    });
+    assert.deepEqual(bytes, clipBytes);
+    assert.deepEqual(requests, [null, "1000", "2000", "2000", "3000"]);
+    assert.equal(messages.filter(item => item.stage === "reconnecting").length, 4);
+    let position = 0;
+    for (const [offset, data] of stored) { assert.equal(offset, position); position += data.length; }
+});
+
+test("a lost clip or a server without resume support is never joined", async () => {
+    for (const answer of [res => { res.statusCode = 410; res.end(); }, res => res.end(clipBytes)]) {
+        const { last, requests, destroyed } = await runWorker(({ res, attempt }) =>
+            attempt === 1 ? sendThenDrop(res, clipBytes.subarray(0, 1000)) : answer(res));
+        assert.equal(last.stage, "error");
+        assert.equal(requests.length, 2);
+        assert.equal(destroyed, true);
+    }
+});
+
+test("a full disk fails without reconnecting", async () => {
+    const { last, requests } = await runWorker(({ res }) => res.end(clipBytes), { write: () => { throw new Error("storage_write"); } });
+    assert.equal(last.error, "storage_write");
+    assert.equal(requests.length, 1);
 });

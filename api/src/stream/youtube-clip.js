@@ -5,6 +5,7 @@ import { setMaxListeners } from "node:events";
 import { render, selectFfmpegExecutable } from "./ffmpeg.js";
 import { getHeaders } from "./shared.js";
 import { acquireClipSlot } from "./youtube-clip-slots.js";
+import { ClipOutput } from "./youtube-clip-output.js";
 
 // googlevideo throttles open-ended Range reads (~0.5 MB/s measured) while
 // bounded 10 MB ranges are served at full speed. FFmpeg always issues
@@ -15,8 +16,10 @@ const PROBE_TIMEOUT_MS = 30_000;
 const CHUNK_TIMEOUT_MS = 60_000;
 // Attempts for one source range before the clip fails.
 const SOURCE_ATTEMPTS = 5;
-// yt-dlp runs allowed for one clip.
+// yt-dlp runs allowed without any successful read in between. A long clip can
+// meet 403 many times; the total only stops a clip that barely progresses.
 const MAX_URL_REFRESHES = 3;
+const MAX_TOTAL_URL_REFRESHES = 20;
 const RETRY_DELAY_MS = 500;
 
 export const parseByteRange = (header, size) => {
@@ -63,16 +66,20 @@ const statusError = (message, status) => Object.assign(new Error(message), { sta
 export function createClipUrls(urls, refresh, maxRefreshes = MAX_URL_REFRESHES) {
     let current = [...urls];
     let refreshes = 0;
+    let unproven = 0;
     let pending = null;
     return {
         get: index => current[index],
+        // A read from a current URL succeeded.
+        confirm(index, url) { if (current[index] === url) unproven = 0; },
         // Resolves to true when a URL other than the failed one is available.
         async renew(index, failedUrl) {
             if (current[index] !== failedUrl) return true;
             if (!refresh) return false;
             if (!pending) {
-                if (refreshes >= maxRefreshes) return false;
+                if (unproven >= maxRefreshes || refreshes >= MAX_TOTAL_URL_REFRESHES) return false;
                 refreshes++;
+                unproven++;
                 pending = (async () => {
                     const next = await refresh().catch(error => {
                         console.warn("[youtube-clip] refresh failed:", error?.message || String(error));
@@ -97,7 +104,9 @@ export async function withSourceRetry(attemptRequest, { urls, index, signal, ret
     for (let attempt = 1; ; attempt++) {
         const url = urls.get(index);
         try {
-            return await attemptRequest(url);
+            const result = await attemptRequest(url);
+            urls.confirm(index, url);
+            return result;
         } catch (error) {
             if (signal?.aborted || error?.permanent || attempt >= SOURCE_ATTEMPTS) throw error;
             if (error?.status === 403 && ++forbidden > 1 && !await urls.renew(index, url)) throw error;
@@ -307,16 +316,58 @@ export const estimateAudioClipBytes = ({ seconds, format, bitrate }) =>
     // WAV is 16-bit stereo PCM at 48 kHz and ignores the bitrate.
     Math.ceil(seconds * (format === "wav" ? 192_000 : Number(bitrate) * 125) * 1.02);
 
-export default async function youtubeClipStream(streamInfo, res, deps = {}) {
-    // The browser repeats the same tunnel request until a slot is free.
-    const releaseSlot = acquireClipSlot();
-    if (!releaseSlot) {
-        res.statusCode = 503;
-        res.setHeader("Retry-After", "5");
-        res.end();
+// A disconnected browser normally returns within seconds. After this time its
+// slot may go to someone else.
+const PAUSED_SLOT_MS = 30_000;
+// Each completed clip keeps up to the resume window in memory for a while.
+const MAX_COMPLETED_OUTPUTS = 3;
+// Running and recently completed clips by tunnel ID.
+const outputs = new Map();
+
+const parseClipOffset = value => {
+    const offset = /^\d{1,15}$/.test(String(value ?? "")) ? Number(value) : 0;
+    return Number.isSafeInteger(offset) ? offset : 0;
+};
+
+export default async function youtubeClipStream(streamInfo, client, deps = {}) {
+    const { tunnelId } = streamInfo;
+    const offset = parseClipOffset(streamInfo.clipOffset);
+    const existing = tunnelId ? outputs.get(tunnelId) : undefined;
+    if (existing?.attach(client, offset)) {
+        console.log("[youtube-clip] resumed:", { offset, totalBytes: existing.totalBytes, completed: existing.completed });
         return;
     }
-    if (res.destroyed) { releaseSlot(); return; }
+    if (offset > 0) {
+        // Never answer with the start of a clip when its middle was requested.
+        console.warn("[youtube-clip] cannot resume:", { offset, known: !!existing, totalBytes: existing?.totalBytes });
+        client.statusCode = 410;
+        client.end();
+        return;
+    }
+    existing?.expire();
+
+    const res = new ClipOutput(deps.output);
+    // The browser repeats the same tunnel request until a slot is free.
+    const releaseSlot = acquireClipSlot(undefined, {
+        isIdle: () => res.pausedAt !== null && Date.now() - res.pausedAt >= PAUSED_SLOT_MS,
+        evict: () => res.expire(),
+    });
+    if (!releaseSlot) {
+        client.statusCode = 503;
+        client.setHeader("Retry-After", "5");
+        client.end();
+        return;
+    }
+    if (client.destroyed) { releaseSlot(); return; }
+    if (tunnelId) {
+        outputs.set(tunnelId, res);
+        res.on("expired", () => { if (outputs.get(tunnelId) === res) outputs.delete(tunnelId); });
+        res.on("finish", () => {
+            const completed = [...outputs.values()].filter(output => output.completed);
+            for (const output of completed.slice(0, -MAX_COMPLETED_OUTPUTS)) output.expire();
+        });
+    }
+    res.attach(client);
     const clip = streamInfo.youtubeClip;
     const urls = Array.isArray(streamInfo.urls) ? streamInfo.urls : [];
     const controller = new AbortController();
@@ -335,7 +386,8 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
             upstreamBytes: sources.reduce((sum, s) => sum + s.stats.upstreamBytes, 0),
             upstreamRequests: sources.reduce((sum, s) => sum + s.stats.upstreamRequests, 0),
             sourceFailed: sources.some(s => s.stats.failed),
-            completed: res.writableFinished,
+            completed: res.completed,
+            outputBytes: res.totalBytes,
         });
     });
 

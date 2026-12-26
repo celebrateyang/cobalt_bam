@@ -982,6 +982,8 @@ export default async function({ host, patternMatch, params, authType, durationOn
                 || !Array.isArray(r.urls) || (r.urls.length !== 1 && r.urls.length !== 2)) {
                 return createResponse("error", { code: "error.api.youtube.clip.unsupported" });
             }
+            // A phone may have to resume a large clip long after it started.
+            const lifespanSec = Math.max(env.streamLifespan, 4 * 60 * 60);
             // One server tunnel that emits only the selected range. There is no
             // fallback to a complete download.
             if (r.youtubeClip.audioOnly) {
@@ -989,13 +991,13 @@ export default async function({ host, patternMatch, params, authType, durationOn
                 const audioFormat = best ? r.bestAudio : params.audioFormat;
                 return createResponse("tunnel", {
                     type: "youtube-clip", service: "youtube", url: r.urls, filename: `${r.filename}.${audioFormat}`,
-                    duration: r.duration, youtubeClip: r.youtubeClip, originalRequest: r.originalRequest,
+                    duration: r.duration, youtubeClip: r.youtubeClip, originalRequest: r.originalRequest, lifespanSec,
                     audioFormat, audioBitrate: best ? "160" : params.audioBitrate,
                 });
             }
             return createResponse("tunnel", {
                 type: "youtube-clip", service: "youtube", url: r.urls, filename: r.filename,
-                duration: r.duration, youtubeClip: r.youtubeClip, originalRequest: r.originalRequest,
+                duration: r.duration, youtubeClip: r.youtubeClip, originalRequest: r.originalRequest, lifespanSec,
             });
         }
         if (host === "youtube" && params.youtubeClip) {

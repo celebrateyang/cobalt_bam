@@ -255,6 +255,7 @@
     "youtube_clip.download_episodes": "Ausgewählte herunterladen ({{ count }})",
     "youtube_clip.episodes_note": "Jede Folge ist etwa eine Stunde lang; sie werden nacheinander heruntergeladen. Punkte werden pro Folge nach Länge berechnet; bei Mitgliedern zählt jede Folge als ein Download.",
     "youtube_clip.keep_open": "Lass dieses Fenster geöffnet, bis alle Downloads fertig sind. Erlaube deinem Browser bei Nachfrage, mehrere Dateien herunterzuladen.",
+    "youtube_clip.reconnecting": "Verbindung unterbrochen. Es wird neu verbunden und an derselben Stelle fortgesetzt...",
     "youtube_clip.mobile_tip": "Lange Videos ergeben große Dateien, und Downloads auf dem Smartphone brechen leicht ab. Wir empfehlen, am Computer herunterzuladen und die Datei dann an das Smartphone zu senden.",
     "youtube_clip.mobile_1080": "1080p-Dateien sind deutlich größer und schlagen auf dem Smartphone eher fehl. Sicherer ist 480p oder 720p.",
     "youtube_clip.mobile_keep_on": "Lassen Sie den Bildschirm an und bleiben Sie auf dieser Seite. Ein App-Wechsel oder das Sperren des Smartphones kann den Download abbrechen.",

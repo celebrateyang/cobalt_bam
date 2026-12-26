@@ -60,13 +60,14 @@ const fixture = (pref = "download", browserWindow) => {
     return { api, params, device, navigator, dialogs, callbacks, timers, dom, events };
 };
 
-const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvailable = true) => {
+const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvailable = true, { spaceFits = true, leftoverFiles = 0 } = {}) => {
     const pipelines = [], downloads = [], states = [], dialogs = [];
     const releases = [], subtitleNotices = [], finalizes = [], apiRequests = [];
     let nextApiResponse = null;
     const page = { params: { lang: 'en' }, route: { id: '/[lang]' } };
     const settings = { save: { localProcessing: 'disabled', downloadMode: 'auto' } };
     let probes = 0;
+    const visited = [];
     const source = readFileSync(new URL('src/lib/api/saving-handler.ts', root), 'utf8');
     const compiled = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -76,10 +77,12 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         '$lib/env': { default: { ENABLE_DEPRECATED_YOUTUBE_HLS: false } },
         '$lib/device': { device: { is: { mobile } } },
         '$lib/storage/opfs-probe?worker': { default: class {
-            postMessage() { queueMicrotask(() => this.onmessage({ data: diskAvailable })); }
+            postMessage() { queueMicrotask(() => this.onmessage({ data: { available: diskAvailable, fits: diskAvailable ? spaceFits : undefined } })); }
             terminate() {}
         } },
-        '$lib/api/mobile-large-download': load('src/lib/api/mobile-large-download.ts', {}, { URL }),
+        '$lib/api/mobile-large-download': load('src/lib/api/mobile-large-download.ts', { '$lib/storage/space': { mergeSpaceBytes: size => size * 2 } }, { URL }),
+        '$lib/storage/opfs': { getFileStorageUsage: async () => ({ files: leftoverFiles }) },
+        '$app/navigation': { goto: async path => visited.push(path) },
         '$app/stores': { page },
         '$lib/state/settings': { default: settings },
         '$lib/settings/lazy-get': { default: state => (section, key) => key === 'downloadMode' && state[section][key] !== 'auto' ? state[section][key] : undefined },
@@ -113,7 +116,7 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         window: { location: { origin: 'https://example.com' } },
         require: name => dependencies[name] || {},
     });
-    return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes,
+    return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes, visited,
         finalizes, apiRequests, setNextApiResponse: (value) => { nextApiResponse = value; } };
 };
 
@@ -631,4 +634,30 @@ test('desktop keeps the two-button 720p dialog', async () => {
     f.dialogs[0].buttons[0].action();
     await pending;
     assert.equal(f.pipelines.length, 1);
+});
+
+test('a small YouTube merge that does not fit offers to clear leftover files', async () => {
+    const url = 'https://www.youtube.com/watch?v=Y8cLVEl6daQ';
+    const response = { status: 'local-processing', type: 'merge', service: 'youtube', tunnel: ['a', 'b'],
+        output: { type: 'video/mp4', filename: 'v.mp4' }, estimatedSizeBytes: 141635173, points: { holdId: 'hold-small' } };
+    const start = async (leftoverFiles) => {
+        const f = tunnelFixture(false, { getDirectory() {} }, true, { spaceFits: false, leftoverFiles });
+        const pending = f.savingHandler({ url, response });
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(f.dialogs.length, 1);
+        assert.equal(f.dialogs[0].bodyText, 'dialog.youtube_storage.storage_low');
+        return { f, pending, buttons: f.dialogs[0].buttons };
+    };
+    const cleared = await start(2);
+    assert.equal(cleared.buttons.length, 3);
+    cleared.buttons[0].action(); await cleared.pending;
+    assert.deepEqual(cleared.f.visited, ['/en/settings/local']);
+    assert.equal(cleared.f.releases[0][0], 'hold-small');
+    assert.equal(cleared.f.pipelines.length, 0);
+
+    const kept = await start(0);
+    assert.equal(kept.buttons.length, 2, 'nothing to clear');
+    kept.buttons[0].action(); await kept.pending;
+    assert.equal(kept.f.pipelines.length, 1);
+    assert.equal(kept.f.releases.length, 0);
 });

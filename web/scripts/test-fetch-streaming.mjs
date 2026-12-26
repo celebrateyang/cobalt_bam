@@ -20,6 +20,7 @@ const download = async (responses, onWrite = () => {}, tuning) => {
     vm.runInNewContext(workerCode, {
         exports: {}, self, console, URL, Date, Error, TypeError, DOMException, AbortController,
         require(name) {
+            if (name === '$lib/storage/space') return { describeStorage: async () => ({ storageFreeBytes: 0 }) };
             assert.equal(name, '$lib/storage');
             return { init: async () => storage, retype: file => file };
         },
@@ -52,6 +53,7 @@ test('reports browser storage quota exhaustion while downloading', async () => {
         throw new DOMException('storage full', 'QuotaExceededError');
     });
     assert.equal(f.messages.at(-1).error, 'queue.storage.quota_exceeded');
+    assert.deepEqual({ ...f.messages.at(-1).diagnostic }, { errorName: 'QuotaExceededError', storedBytes: 0, storageFreeBytes: 0 });
     assert.equal(f.messages.some(message => message.result), false);
     assert.equal(f.calls.length, 1);
 });
@@ -189,6 +191,7 @@ const downloadWithClock = async (responses, { tuning, resume, storageInit } = {}
     vm.runInNewContext(workerCode, {
         exports: {}, self, console, URL, Date: FakeDate, Error, TypeError, DOMException, AbortController,
         require(name) {
+            if (name === '$lib/storage/space') return {};
             assert.equal(name, '$lib/storage');
             return {
                 init: async () => storage,

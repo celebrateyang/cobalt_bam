@@ -60,6 +60,10 @@ export type CobaltFetchFailureDiagnostic = {
     errorName?: string;
     inputBytes?: number;
     outputBytes?: number;
+    storedBytes?: number;
+    storageQuotaBytes?: number;
+    storageUsageBytes?: number;
+    storageFreeBytes?: number;
     resumedBytes?: number;
     zeroByteStalls?: number;
     stalledWithHeaders?: boolean;

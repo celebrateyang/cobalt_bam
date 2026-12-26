@@ -2,6 +2,8 @@ import { AbstractStorage } from "./storage";
 import { uuid } from "$lib/util";
 
 const COBALT_PROCESSING_DIR = "cobalt-processing-data";
+// One fixed name: a terminated probe is reused and never leaves several files.
+const SPACE_PROBE_FILE = "space-probe";
 export const FILE_STORAGE_CHANGE_EVENT = "cobalt-file-storage-change";
 
 export type FileStorageUsage = {
@@ -63,6 +65,26 @@ export class OPFSStorage extends AbstractStorage {
         const reader = await handle.createSyncAccessHandle();
 
         return new this(cobaltDir, handle, reader);
+    }
+
+    // An empty file that can be extended to test how much space is available.
+    static async openProbe() {
+        const root = await navigator.storage.getDirectory();
+        const cobaltDir = await root.getDirectoryHandle(COBALT_PROCESSING_DIR, { create: true });
+        const handle = await cobaltDir.getFileHandle(SPACE_PROBE_FILE, { create: true });
+        // The bundled type lacks truncate(), which older Safari runs asynchronously.
+        const io = await handle.createSyncAccessHandle() as FileSystemSyncAccessHandle
+            & { truncate(size: number): void | Promise<void> };
+        return {
+            async reserve(bytes: number) {
+                await io.truncate(0);
+                await io.truncate(bytes);
+            },
+            async remove() {
+                io.close();
+                await cobaltDir.removeEntry(SPACE_PROBE_FILE);
+            },
+        };
     }
 
     getName() {

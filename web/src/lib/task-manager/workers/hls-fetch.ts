@@ -1,4 +1,5 @@
 import * as Storage from "$lib/storage";
+import { describeStorage } from "$lib/storage/space";
 import { createTsTransmuxer } from "@freesavevideo/amazon-direct/transmux";
 
 // Multi-gigabyte videos can legitimately take hours; stalls end much sooner.
@@ -210,6 +211,8 @@ const hlsFetch = async (url: string, mimeType?: string) => {
         self.postMessage({
             cobaltHlsFetchWorker: {
                 error: code,
+                diagnostic: code === "queue.storage.quota_exceeded"
+                    ? { errorName: "QuotaExceededError", ...await describeStorage() } : undefined,
             },
         });
 

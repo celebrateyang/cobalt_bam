@@ -6,7 +6,7 @@ import ts from 'typescript';
 
 const source = readFileSync(new URL('../src/lib/api/mobile-large-download.ts', import.meta.url), 'utf8');
 const exports = {};
-runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, URL });
+runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports, URL, require: () => ({ mergeSpaceBytes: size => size * 2 }) });
 const warn = exports.needsMobileLargeDownloadWarning;
 const storageWarning = exports.youtubeStorageWarning;
 const url = 'https://youtube.com/watch?v=HB8CZzDnKHI';
@@ -20,13 +20,28 @@ test('checks browser storage for large queued YouTube downloads without guessing
     assert.equal(await storageWarning(false, response, url, undefined), 'storage_unavailable');
     assert.equal(await storageWarning(false, response, url, { getDirectory() {}, estimate: async () => ({ quota: 800, usage: 400 }) }), 'storage_low');
     assert.equal(await storageWarning(false, response, url, { getDirectory() {}, estimate: async () => { throw new Error('denied'); } }), null);
-    assert.equal(await storageWarning(false, response, url, { getDirectory() {} }, async () => false), 'storage_unavailable');
+    assert.equal(await storageWarning(false, response, url, { getDirectory() {} }, async () => 'unavailable'), 'storage_unavailable');
     assert.equal(await storageWarning(false, { ...response, status: 'local-processing' }, url, {
         getDirectory() {}, estimate: async () => ({ quota: big.estimatedSizeBytes * 1.5, usage: 0 }),
     }), 'storage_low');
     assert.equal(await storageWarning(true, response, url, undefined), null);
     assert.equal(await storageWarning(false, { ...response, status: 'redirect' }, url, undefined), null);
     assert.equal(await storageWarning(false, { ...response, estimatedSizeBytes: undefined, duration: 3700 }, url, undefined), 'storage_unavailable');
+});
+test('checks small merged YouTube downloads by reserving space, on phones too', async () => {
+    const small = { status: 'local-processing', type: 'merge', service: 'youtube', estimatedSizeBytes: 141635173 };
+    // Chromium reports a fixed allowance even when the real limit is lower.
+    const storage = { getDirectory() {}, estimate: async () => ({ quota: 10737418240, usage: 0 }) };
+    for (const mobile of [false, true]) {
+        const asked = [];
+        assert.equal(await storageWarning(mobile, small, url, storage, async bytes => { asked.push(bytes); return 'low'; }), 'storage_low');
+        assert.deepEqual(asked, [141635173 * 2]);
+        assert.equal(await storageWarning(mobile, small, url, storage, async () => 'ok'), null);
+        assert.equal(await storageWarning(mobile, small, url, storage, async () => 'unavailable'), null);
+        assert.equal(await storageWarning(mobile, small, url, undefined), null);
+        assert.equal(await storageWarning(mobile, { ...small, estimatedSizeBytes: undefined }, url, storage, async () => 'low'), null);
+        assert.equal(await storageWarning(mobile, { ...small, status: 'redirect' }, url, storage, async () => 'low'), null);
+    }
 });
 test('does not warn desktop, other services, errors, unknown or small sizes', () => {
     assert.equal(warn(false, big, url), false);

@@ -1,6 +1,7 @@
 {
     "mobile_large.unknown_size": "inconnue",
     "youtube_storage.title": "Vérifier le stockage du navigateur",
+    "youtube_storage.clear": "Effacer les fichiers locaux",
     "youtube_storage.storage_unavailable": "Ce navigateur ne prend peut-être pas en charge le stockage sur disque. Une grande vidéo peut utiliser beaucoup de mémoire et échouer. Essayez un autre navigateur ou libérez des ressources.",
     "youtube_storage.storage_low": "Le stockage disponible du navigateur pourrait être insuffisant pour la vidéo et son traitement. Libérez de l'espace ou utilisez un autre navigateur.",
     "youtube_auto_quality.title": "Vidéo volumineuse",

@@ -161,7 +161,8 @@ test("probe timeout and render failure do not retry initialization", async () =>
 test("storage quota failure is terminal even during initialization", async () => {
     const f = fixture(); await f.run();
     f.workers[0].message({ stage: "initializing" });
-    f.workers[0].message({ error: "queue.storage.quota_exceeded", errorName: "QuotaExceededError" });
+    f.workers[0].message({ error: "queue.storage.quota_exceeded", errorName: "QuotaExceededError", storage: { storageFreeBytes: 5 } });
+    assert.equal(f.errors[0][3].storageFreeBytes, 5);
     assert.equal(f.workers.length, 1);
     assert.equal(f.errors[0][2], "queue.storage.quota_exceeded");
     assert.equal(f.errors[0][3].errorName, "QuotaExceededError");
@@ -202,7 +203,7 @@ test("the actual worker separates initialization from probing and supports singl
         async terminate() {}
     }
     const self = { postMessage: e => events.push(e.cobaltFFmpegWorker) };
-    load("../src/lib/task-manager/workers/ffmpeg.ts", { "$lib/libav": { default: LibAV }, "$lib/task-manager/suno-decrypt": { decryptSunoFile: async file => file } }, { self });
+    load("../src/lib/task-manager/workers/ffmpeg.ts", { "$lib/libav": { default: LibAV }, "$lib/storage/space": { describeStorage: async () => ({ storageFreeBytes: 0 }) }, "$lib/task-manager/suno-decrypt": { decryptSunoFile: async file => file } }, { self });
     const pending = self.onmessage({ data: { cobaltFFmpegWorker: {
         variant: "encode", files: [{ type: "audio/webm" }], args: [], output: { type: "audio/mpeg" }, yesthreads: false,
     } } });
@@ -222,16 +223,18 @@ test("the actual worker reports quota exhaustion without misclassifying other re
         class LibAV {
             init() { this.libav = Promise.resolve({}); }
             async probe() { return { format: { duration: 2 }, streams: [{ codec_type: "video" }] }; }
-            async render() { throw failure; }
+            async render() { this.storedBytes = 7; throw failure; }
             async terminate() {}
         }
         const self = { postMessage: e => events.push(e.cobaltFFmpegWorker) };
-        load("../src/lib/task-manager/workers/ffmpeg.ts", { "$lib/libav": { default: LibAV }, "$lib/task-manager/suno-decrypt": { decryptSunoFile: async file => file } }, { self });
+        load("../src/lib/task-manager/workers/ffmpeg.ts", { "$lib/libav": { default: LibAV }, "$lib/storage/space": { describeStorage: async () => ({ storageFreeBytes: 0 }) }, "$lib/task-manager/suno-decrypt": { decryptSunoFile: async file => file } }, { self });
         await self.onmessage({ data: { cobaltFFmpegWorker: {
             variant: "remux", files: [{ type: "video/mp4" }], args: [], output: { type: "video/mp4" },
         } } });
         assert.equal(events.at(-1).error, expected);
         assert.equal(events.at(-1).errorName, failure.name);
+        assert.deepEqual(events.at(-1).storage && { ...events.at(-1).storage },
+            expected === "queue.storage.quota_exceeded" ? { storedBytes: 7, storageFreeBytes: 0 } : undefined);
     }
 });
 

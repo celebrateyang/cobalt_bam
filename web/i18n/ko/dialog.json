@@ -1,6 +1,7 @@
 {
     "mobile_large.unknown_size": "알 수 없음",
     "youtube_storage.title": "브라우저 저장 공간 확인",
+    "youtube_storage.clear": "로컬 파일 지우기",
     "youtube_storage.storage_unavailable": "이 브라우저는 디스크 저장을 지원하지 않을 수 있습니다. 큰 동영상은 많은 메모리를 사용해 실패할 수 있습니다. 다른 브라우저를 사용하거나 리소스를 확보하세요.",
     "youtube_storage.storage_low": "브라우저의 사용 가능한 저장 공간이 동영상을 저장하고 처리하기에 부족할 수 있습니다. 공간을 확보하거나 다른 브라우저를 사용하세요.",
     "youtube_auto_quality.title": "큰 동영상",

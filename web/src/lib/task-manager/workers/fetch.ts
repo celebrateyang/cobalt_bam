@@ -1,4 +1,5 @@
 import * as Storage from "$lib/storage";
+import { describeStorage } from "$lib/storage/space";
 
 // Long videos at modest speeds can legitimately take more than an hour.
 // Lack of progress is handled by the stall timers below.
@@ -528,6 +529,9 @@ const fetchFile = async (
             }
         }
 
+        const quotaDiagnostic = code === "queue.storage.quota_exceeded"
+            ? { errorName: "QuotaExceededError", storedBytes: receivedBytes, ...await describeStorage() } : undefined;
+
         logDebug("worker_error", {
             code,
             elapsedMs: Date.now() - startedAt,
@@ -537,7 +541,7 @@ const fetchFile = async (
             cobaltFetchWorker: {
                 error: code,
                 resume: resumeSnapshot,
-                diagnostic: effectiveDiagnostic,
+                diagnostic: quotaDiagnostic ?? effectiveDiagnostic,
                 resumedBytes,
             }
         });

@@ -32,13 +32,16 @@ test("accepts browser trace IDs generated without crypto.randomUUID", () => {
 test("bounds client diagnostics without persisting URLs, filenames or arbitrary fields", () => {
     const result = normalizeBrowserDownloadOutcome({ requestId, state: "failed", errorCode: "queue.worker_didnt_start",
         diagnostic: { workerStage: "initializing", elapsedMs: 240000, initializationMs: -1,
-            attempt: 2, threaded: false, errorName: "TimeoutError", url: "https://private.test", unexpected: "secret" },
+            attempt: 2, threaded: false, storageFreeBytes: 5, storageQuotaBytes: 2 ** 60, storedBytes: 0, errorName: "TimeoutError", url: "https://private.test", unexpected: "secret" },
     }, "x".repeat(1000));
     assert.equal(result.outcome.userAgent.length, 300);
     assert.equal(result.outcome.diagnostic.workerStage, "initializing");
     assert.equal(result.outcome.diagnostic.elapsedMs, 240000);
     assert.equal(result.outcome.diagnostic.initializationMs, null);
     assert.equal(result.outcome.diagnostic.threaded, false);
+    assert.equal(result.outcome.diagnostic.storageFreeBytes, 5);
+    assert.equal(result.outcome.diagnostic.storedBytes, 0);
+    assert.equal(result.outcome.diagnostic.storageQuotaBytes, null);
     assert.equal(result.outcome.diagnostic.url, undefined);
     assert.equal(result.outcome.diagnostic.unexpected, undefined);
 });

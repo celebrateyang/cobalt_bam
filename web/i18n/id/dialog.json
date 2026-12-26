@@ -1,6 +1,7 @@
 {
     "mobile_large.unknown_size": "tidak diketahui",
     "youtube_storage.title": "Periksa penyimpanan browser",
+    "youtube_storage.clear": "Hapus file lokal",
     "youtube_storage.storage_unavailable": "Browser ini mungkin tidak mendukung penyimpanan disk. Video besar dapat memakai banyak memori dan gagal. Gunakan browser lain atau kosongkan sumber daya sebelum melanjutkan.",
     "youtube_storage.storage_low": "Penyimpanan browser yang tersedia mungkin tidak cukup untuk video dan pemrosesannya. Kosongkan ruang atau gunakan browser lain.",
     "youtube_auto_quality.title": "Video berukuran besar",

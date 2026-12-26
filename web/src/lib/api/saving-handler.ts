@@ -1,4 +1,5 @@
 import { page } from "$app/stores";
+import { goto } from "$app/navigation";
 
 import env from "$lib/env";
 import API from "$lib/api/api";
@@ -28,8 +29,10 @@ import {
     needsMobileLargeDownloadWarning,
     shouldQueueTunnel,
     youtubeStorageWarning,
+    type StorageProbeResult,
 } from "$lib/api/mobile-large-download";
 import OPFSProbeWorker from "$lib/storage/opfs-probe?worker";
+import { getFileStorageUsage } from "$lib/storage/opfs";
 import { markCollectionDownloadedItems } from "$lib/api/collection-memory";
 import { savePendingLaunchIntent } from "$lib/pwa/launch-intent";
 import { uuid } from "$lib/util";
@@ -59,24 +62,34 @@ export type SavingStage = 'authenticating' | 'confirming' | 'resolving' | 'start
 
 const mobileLargeDownloadApprovals = new Set<string>();
 const iosRemuxApprovals = new Set<string>();
+const storageApprovals = new Set<string>();
 
-const probeBrowserDiskStorage = () => new Promise<boolean>((resolve) => {
+const probeBrowserDiskStorage = (requiredBytes?: number) => new Promise<StorageProbeResult>((resolve) => {
     let worker: Worker;
     try { worker = new OPFSProbeWorker(); }
-    catch { resolve(false); return; }
+    catch { resolve("unavailable"); return; }
     let settled = false;
-    const timer = setTimeout(() => finish(false), 8000);
-    const finish = (available: boolean) => {
+    let available = false;
+    const timer = setTimeout(() => finish(available ? "ok" : "unavailable"), 8000);
+    const finish = (result: StorageProbeResult) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         worker.terminate();
-        resolve(available);
+        resolve(result);
     };
-    worker.onmessage = (event) => finish(event.data === true);
-    worker.onerror = () => finish(false);
-    worker.onmessageerror = () => finish(false);
-    try { worker.postMessage(null); } catch { finish(false); }
+    worker.onmessage = ({ data }) => {
+        if (data?.available === false) finish("unavailable");
+        else if (data?.fits !== undefined) finish(data.fits === false ? "low" : "ok");
+        else if (data?.available) {
+            available = true;
+            if (!requiredBytes) finish("ok");
+        }
+    };
+    const failed = () => finish(available ? "ok" : "unavailable");
+    worker.onerror = failed;
+    worker.onmessageerror = failed;
+    try { worker.postMessage(requiredBytes ?? null); } catch { failed(); }
 });
 
 type SavingHandlerArgs = {
@@ -894,36 +907,49 @@ const runSavingHandler = async ({
     }
 
     const warningKey = `${effectiveTaskId}:${selectedRequest.url}`;
-    const desktopStorageWarning = response.status !== "error"
+    // One answer covers a whole batch.
+    const storageKey = queueMeta?.batchSessionId ? `batch:${queueMeta.batchSessionId}` : warningKey;
+    // Reserving space could make a running download fail. Use the estimate then.
+    const downloading = Object.values(get(queue)).some(item => item.state === "running");
+    const storageWarning = response.status !== "error" && !storageApprovals.has(storageKey)
         ? await youtubeStorageWarning(device.is.mobile, response, selectedRequest.url,
-            typeof navigator === "undefined" ? undefined : navigator.storage, probeBrowserDiskStorage)
+            typeof navigator === "undefined" ? undefined : navigator.storage,
+            (bytes) => probeBrowserDiskStorage(downloading ? undefined : bytes))
         : null;
-    if (response.status !== "error" && desktopStorageWarning && !mobileLargeDownloadApprovals.has(warningKey)) {
+    if (response.status !== "error" && storageWarning) {
         const lang = get(page)?.params?.lang || "en";
         await loadTranslations(lang, "dialog");
+        const leftovers = storageWarning === "storage_low"
+            ? await getFileStorageUsage().catch(() => null) : null;
         onStage?.("confirming");
-        const proceed = await new Promise<boolean>((resolve) => createDialog({
+        const decision = await new Promise<"continue" | "clear" | null>((resolve) => createDialog({
             id: `youtube-storage-${effectiveTaskId}`,
             type: "small",
             dismissable: false,
             title: get(t)("dialog.youtube_storage.title"),
-            bodyText: get(t)(`dialog.youtube_storage.${desktopStorageWarning}`),
+            bodyText: get(t)(`dialog.youtube_storage.${storageWarning}`),
             buttons: [
-                { text: get(t)("button.continue"), main: true, action: () => resolve(true) },
-                { text: get(t)("dialog.mobile_large.cancel"), main: false, action: () => resolve(false) },
+                ...(leftovers?.files ? [{
+                    text: get(t)("dialog.youtube_storage.clear"),
+                    main: true,
+                    action: () => resolve("clear" as const),
+                }] : []),
+                { text: get(t)("button.continue"), main: !leftovers?.files, action: () => resolve("continue" as const) },
+                { text: get(t)("dialog.mobile_large.cancel"), main: false, action: () => resolve(null) },
             ],
         }));
-        if (!proceed) {
+        if (decision !== "continue") {
             if (response.points?.holdId) {
                 await releasePointsHold(response.points.holdId, "youtube_storage_cancelled", {
                     queueId: effectiveTaskId, itemId: effectiveTaskId,
                 }).catch(() => false);
             }
             downloadButtonState.set("idle");
+            if (decision === "clear") await goto(`/${lang}/settings/local`);
             return null;
         }
-        if (mobileLargeDownloadApprovals.size >= 100) mobileLargeDownloadApprovals.clear();
-        mobileLargeDownloadApprovals.add(warningKey);
+        if (storageApprovals.size >= 100) storageApprovals.clear();
+        storageApprovals.add(storageKey);
         onStage?.("starting");
     }
     // iOS: the generic phone warning below is skipped once this was answered.

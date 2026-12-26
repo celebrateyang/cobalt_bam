@@ -1,3 +1,5 @@
+import { mergeSpaceBytes } from "$lib/storage/space";
+
 export const MOBILE_LARGE_DOWNLOAD_BYTES = 500 * 1024 * 1024;
 // Phone limit sent with automatic YouTube quality. Mobile downloads over
 // roughly ten minutes of 1080p (about 200 MB) failed far more often.
@@ -26,33 +28,44 @@ export const needsMobileLargeDownloadWarning = (
     );
 };
 
+export type StorageProbeResult = "ok" | "low" | "unavailable";
+
+// Checks every YouTube download that the browser stores and merges. Missing
+// disk storage only matters for large files; smaller ones fit in memory.
 export const youtubeStorageWarning = async (
     mobile: boolean,
     response: { status: string; type?: string; service?: string; estimatedSizeBytes?: number; duration?: number },
     sourceUrl: string,
     storage: { getDirectory?: unknown; estimate?: () => Promise<{ quota?: number; usage?: number }> } | undefined,
-    probe?: () => Promise<boolean>,
+    probe?: (requiredBytes?: number) => Promise<StorageProbeResult>,
 ) => {
-    if (mobile || !isYoutube(response.service, sourceUrl)) return null;
+    if (!isYoutube(response.service, sourceUrl)) return null;
     const usesQueue = response.status === "local-processing" ||
         (response.status === "tunnel" && ["merge", "remux", "mute", "audio", "gif"].includes(response.type || ""));
-    const size = response.estimatedSizeBytes;
-    const large = (Number.isSafeInteger(size) && size! >= MOBILE_LARGE_DOWNLOAD_BYTES)
-        || (Number.isFinite(response.duration) && response.duration! >= 3600);
-    if (!usesQueue || !large) return null;
-    if (typeof storage?.getDirectory !== "function") return "storage_unavailable";
+    if (!usesQueue) return null;
+    const size = Number.isSafeInteger(response.estimatedSizeBytes) && response.estimatedSizeBytes! > 0
+        ? response.estimatedSizeBytes : undefined;
+    // Phones get their own warning for large files.
+    const large = !mobile && ((size !== undefined && size >= MOBILE_LARGE_DOWNLOAD_BYTES)
+        || (Number.isFinite(response.duration) && response.duration! >= 3600));
+    if (!large && !size) return null;
+    const unavailable = large ? "storage_unavailable" as const : null;
+    if (typeof storage?.getDirectory !== "function") return unavailable;
+    // Client-side muxing keeps input tracks while writing an output file.
+    const required = size && response.status === "local-processing" && response.type !== "proxy"
+        ? mergeSpaceBytes(size) : size;
     try {
         const estimate = await storage.estimate?.();
-        // Client-side muxing keeps input tracks while writing an output file.
         // This is an estimate, not a reservation or a guarantee of success.
-        const required = size && response.status === "local-processing" && response.type !== "proxy"
-            ? size * 2 : size;
-        if (size && Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage)
-            && estimate!.quota! - estimate!.usage! < required!) return "storage_low";
+        if (required && Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage)
+            && estimate!.quota! - estimate!.usage! < required) return "storage_low";
     } catch { /* An unavailable estimate is not proof that space is insufficient. */ }
     if (probe) {
-        try { if (!await probe()) return "storage_unavailable"; }
-        catch { return "storage_unavailable"; }
+        try {
+            const result = await probe(required);
+            if (result === "low") return "storage_low";
+            if (result === "unavailable") return unavailable;
+        } catch { return unavailable; }
     }
     return null;
 };

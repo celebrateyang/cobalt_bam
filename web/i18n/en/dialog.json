@@ -1,5 +1,6 @@
 {
     "youtube_storage.title": "Check browser storage",
+    "youtube_storage.clear": "Clear local files",
     "youtube_storage.storage_unavailable": "This browser may not support disk-backed storage. A large video may use substantial memory and fail. Try a browser with disk storage or free up resources before continuing.",
     "youtube_storage.storage_low": "The browser reports that storage may be insufficient for this video and its processing. Free up space or use another browser before continuing.",
     "youtube_auto_quality.title": "Large video",

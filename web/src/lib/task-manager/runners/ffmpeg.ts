@@ -36,7 +36,7 @@ export const runFFmpegWorker = async (
             unsubscribe();
             worker?.terminate();
         };
-        const fail = (code: string, errorName?: string, retryRemux = false) => {
+        const fail = (code: string, errorName?: string, retryRemux = false, storage?: Partial<CobaltFetchFailureDiagnostic>) => {
             if (settled) return;
             const diagnostic: CobaltFetchFailureDiagnostic = {
                 workerStage: stage,
@@ -47,6 +47,7 @@ export const runFFmpegWorker = async (
                 errorName,
                 inputBytes,
                 outputBytes: outputSize,
+                ...storage,
             };
             cleanup();
             // Retry initialization or a remux idle timeout once in a fresh
@@ -95,7 +96,7 @@ export const runFFmpegWorker = async (
                     if (Number.isFinite(data.initializationMs)) initializationMs = data.initializationMs;
                     armDeadline();
                 }
-                if (data.error) { fail(data.error, data.errorName); return; }
+                if (data.error) { fail(data.error, data.errorName, false, data.storage); return; }
                 if (data.progress) {
                     if (stage === "encoding" && variant === "remux") {
                         const advanced = data.progress.durationProcessed > processedDuration || data.progress.size > outputSize;

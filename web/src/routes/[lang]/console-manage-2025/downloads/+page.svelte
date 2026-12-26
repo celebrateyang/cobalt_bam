@@ -48,7 +48,8 @@
                 reason?: string | null;
                 errorCode?: string | null;
                 userAgent?: string | null;
-                diagnostic?: { workerStage?: string | null; elapsedMs?: number | null; initializationMs?: number | null; attempt?: number | null; threaded?: boolean | null; errorName?: string | null };
+                diagnostic?: { workerStage?: string | null; elapsedMs?: number | null; initializationMs?: number | null; attempt?: number | null; threaded?: boolean | null; errorName?: string | null;
+                    storedBytes?: number | null; storageQuotaBytes?: number | null; storageUsageBytes?: number | null; storageFreeBytes?: number | null };
             };
             browserLifecycle?: BrowserLifecycleEntry[];
         };
@@ -184,6 +185,8 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
     }
 
+    const formatStorage = (bytes?: number | null) =>
+        bytes == null ? "-" : `${Math.round(bytes / (1024 * 1024))} MB`;
     function formatDuration(ms: number | null | undefined) {
         if (ms == null || !Number.isFinite(ms)) return "-";
         if (ms < 1000) return `${ms}ms`;
@@ -664,6 +667,15 @@
                                         / init {formatDuration(diagnostic.initializationMs)}
                                         / attempt {diagnostic.attempt ?? "-"}
                                         / {diagnostic.threaded == null ? "unknown" : diagnostic.threaded ? "threads" : "single"}
+                                    </div>
+                                {/if}
+                                {#if item.metadata?.browserOutcome?.errorCode === "queue.storage.quota_exceeded"}
+                                    {@const storage = item.metadata.browserOutcome.diagnostic}
+                                    <div class="sub mono">
+                                        stored {formatStorage(storage?.storedBytes)}
+                                        / free {formatStorage(storage?.storageFreeBytes)}
+                                        / used {formatStorage(storage?.storageUsageBytes)}
+                                        / quota {formatStorage(storage?.storageQuotaBytes)}
                                     </div>
                                 {/if}
                             </td>

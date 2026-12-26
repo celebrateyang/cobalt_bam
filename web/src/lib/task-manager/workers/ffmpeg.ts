@@ -1,4 +1,5 @@
 import LibAVWrapper from "$lib/libav";
+import { describeStorage } from "$lib/storage/space";
 import type { FileInfo } from "$lib/types/libav";
 import { decryptSunoFile } from "$lib/task-manager/suno-decrypt";
 
@@ -33,13 +34,17 @@ const ffmpeg = async (
         })
     });
 
-    const error = (code: string, cause?: unknown) => {
+    const error = async (code: string, cause?: unknown) => {
         const errorName = typeof cause === "object" && cause !== null && "name" in cause
             && typeof cause.name === "string" ? cause.name : undefined;
+        const quotaExceeded = errorName === "QuotaExceededError";
+        const storage = quotaExceeded
+            ? { storedBytes: ff.storedBytes, ...await describeStorage() } : undefined;
         self.postMessage({
             cobaltFFmpegWorker: {
-                error: errorName === "QuotaExceededError" ? "queue.storage.quota_exceeded" : code,
+                error: quotaExceeded ? "queue.storage.quota_exceeded" : code,
                 errorName,
+                storage,
             }
         });
         void ff.terminate().catch(() => undefined);
@@ -81,7 +86,7 @@ const ffmpeg = async (
             console.error("error from ffmpeg worker @ file_info:");
             if (e instanceof Error && e?.message?.toLowerCase().includes("out of memory")) {
                 console.error(e);
-                error("queue.ffmpeg.out_of_memory", e);
+                await error("queue.ffmpeg.out_of_memory", e);
                 return self.close();
             } else {
                 console.error(e);

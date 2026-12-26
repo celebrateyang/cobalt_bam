@@ -11,6 +11,8 @@ export default class LibAVWrapper {
     onProgress?: FFmpegProgressCallback;
     debugEnabled: boolean;
     debugStartedAt: number;
+    // Output bytes stored before the first failed write.
+    storedBytes?: number;
 
     constructor(onProgress?: FFmpegProgressCallback) {
         this.libav = null;
@@ -179,6 +181,7 @@ export default class LibAVWrapper {
                     .catch((e) => {
                         if (!writeError) {
                             writeError = e;
+                            this.storedBytes = pos;
                         }
                     })
                     .finally(() => {

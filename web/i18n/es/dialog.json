@@ -1,6 +1,7 @@
 {
     "mobile_large.unknown_size": "desconocido",
     "youtube_storage.title": "Comprueba el almacenamiento del navegador",
+    "youtube_storage.clear": "Borrar archivos locales",
     "youtube_storage.storage_unavailable": "Este navegador podría no admitir almacenamiento en disco. Un video grande puede consumir mucha memoria y fallar. Usa otro navegador o libera recursos antes de continuar.",
     "youtube_storage.storage_low": "El almacenamiento disponible del navegador podría no ser suficiente para el video y su procesamiento. Libera espacio o usa otro navegador.",
     "youtube_auto_quality.title": "Vídeo grande",

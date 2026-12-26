@@ -1,10 +1,14 @@
 import { OPFSStorage } from "$lib/storage/opfs";
+import { canReserveSpace } from "$lib/storage/space";
 
 // The synchronous access handle is available only inside a dedicated worker.
-self.onmessage = async () => {
+// Replies { available } first, then { fits } when a size was requested.
+self.onmessage = async (event: MessageEvent<number | null>) => {
     try {
-        self.postMessage(await OPFSStorage.isAvailable());
+        const available = await OPFSStorage.isAvailable();
+        self.postMessage({ available });
+        if (available && event.data) self.postMessage({ fits: await canReserveSpace(event.data) });
     } catch {
-        self.postMessage(false);
+        self.postMessage({ available: false });
     }
 };

@@ -1,6 +1,5 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { get } from 'svelte/store';
     import { page } from '$app/stores';
     import dialogs from '$lib/state/dialogs';
     import type { SeoLandingLocaleContent } from '$lib/seo/landing-pages';
@@ -88,11 +87,6 @@
 
     onMount(() => {
         ready = true;
-        if (config.audioChoice) {
-            void import('$lib/state/settings').then(({ default: settings }) => {
-                if (!disposed && get(settings).save.downloadMode === 'audio') mode = 'audio';
-            });
-        }
         const candidate = $page.url.searchParams.get('url') || $page.url.searchParams.get('u');
         if (candidate && parsePlatformDownloadInput(config.id, candidate)) input = candidate;
         else {

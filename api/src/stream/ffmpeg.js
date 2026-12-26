@@ -296,8 +296,10 @@ export const render = async (res, streamInfo, ffargs, estimateMultiplier, inputS
         }
 
         process.on('close', (code, signal) => {
-            if (code !== 0 || muxBytes === 0) {
+            const inputFailed = streamInfo.inputFailed?.() === true;
+            if (code !== 0 || muxBytes === 0 || inputFailed) {
                 console.warn('[ffmpeg.render] process failed:', {
+                    inputFailed,
                     executable,
                     service: streamInfo.service,
                     type: streamInfo.type,
@@ -307,7 +309,7 @@ export const render = async (res, streamInfo, ffargs, estimateMultiplier, inputS
                     stderr: stderrBuffer.slice(-2000),
                 });
             }
-            shutdown('process-close', streamInfo.service === 'youtube' && (code !== 0 || muxBytes === 0)
+            shutdown('process-close', streamInfo.service === 'youtube' && (code !== 0 || muxBytes === 0 || inputFailed)
                 ? new Error('ffmpeg_failed') : undefined);
         });
         process.on('error', error => shutdown('process-error', error));

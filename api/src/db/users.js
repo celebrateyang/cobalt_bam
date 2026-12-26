@@ -41,6 +41,9 @@ const normalizeDownloadSourceUrl = (value) => {
     return trimmed;
 };
 
+// The source video without the billing suffix of one clip or full-360 request.
+const getDownloadSourceVideo = (value) => normalizeDownloadSourceUrl(value).split("#fsv-")[0];
+
 export const hasDownloadSourceConflict = (storedSourceUrl, sourceUrl) => (
     Boolean(storedSourceUrl) &&
     Boolean(sourceUrl) &&
@@ -1468,23 +1471,43 @@ export const failDownloadRequest = async ({
     return { ok: result.rowCount > 0 };
 };
 
+const SUPERSEDED_HOLD_REASON = "superseded";
+
+// A page that was closed or lost its connection cannot release its hold, which
+// then blocks the user until it expires. A new request for the same source
+// takes its place. The replaced download may still be running in another tab,
+// so finalizePointsHold can settle it later.
+const supersedeHolds = async (client, holds, now) => {
+    if (!holds.length) return;
+    await client.query(`
+        UPDATE user_points_holds
+        SET status = 'released', reason = $2, updated_at = $3, released_at = $3
+        WHERE id = ANY($1::int[]) AND status = 'held';
+    `, [holds.map(hold => hold.id), SUPERSEDED_HOLD_REASON, now]);
+    console.log(`[points-hold] superseded holdIds=${holds.map(hold => hold.hold_id).join(",")}`);
+};
+
 // Extended new-user protection (after the initial window) covers one
 // unfinished download at a time and ends with the first successful download.
 // Must run inside the transaction that holds the user row lock.
 const resolveExclusiveProtection = async (client, {
-    userId, queueId, successCount, now, protectedDownload, protectionExclusive,
+    userId, queueId, sourceUrl, successCount, now, protectedDownload, protectionExclusive,
 }) => {
     if (!protectedDownload || !protectionExclusive) return protectedDownload;
     let allowed = Number(successCount ?? 0) === 0;
     if (allowed) {
         const other = await client.query(`
-            SELECT 1 FROM user_points_holds
+            SELECT id, hold_id, source_url FROM user_points_holds
             WHERE user_id = $1 AND status = 'held' AND expires_at > $2
               AND charge_policy = 'new_user_protection'
               AND queue_id IS DISTINCT FROM $3
-            LIMIT 1;
+            FOR UPDATE;
         `, [userId, now, queueId]);
-        allowed = other.rowCount === 0;
+        // Another part of the same video still counts as the same download.
+        const video = sourceUrl ? getDownloadSourceVideo(sourceUrl) : null;
+        allowed = other.rows.every(hold => video && hold.source_url
+            && getDownloadSourceVideo(hold.source_url) === video);
+        if (allowed) await supersedeHolds(client, other.rows, now);
     }
     if (!allowed && queueId) {
         // A retry of this queue item must not inherit protection from its claim.
@@ -1543,6 +1566,7 @@ export const createPointsHold = async ({
         const protectedDownload = await resolveExclusiveProtection(client, {
             userId,
             queueId,
+            sourceUrl,
             successCount: userRes.rows[0]?.download_success_count,
             now,
             protectedDownload: requestedProtection,
@@ -1630,9 +1654,27 @@ export const createPointsHold = async ({
         }
 
         const heldPoints = protectedDownload ? 0 : await getActiveHoldPoints(client, userId, now);
-        const available = userPoints - heldPoints;
+        let available = userPoints - heldPoints;
         const requiredPoints = existingHold?.required_points ?? points;
-        const charge = calculateDownloadCharge({ requiredPoints, availablePoints: available, protectedDownload });
+        let charge = calculateDownloadCharge({ requiredPoints, availablePoints: available, protectedDownload });
+        if (!charge.allowed && heldPoints > 0 && sourceUrl) {
+            // Points may only be missing because an earlier attempt at exactly
+            // this download still reserves them.
+            const held = await client.query(`
+                SELECT id, hold_id, points, source_url FROM user_points_holds
+                WHERE user_id = $1 AND status = 'held' AND expires_at > $2
+                  AND ($3::text IS NULL OR queue_id IS DISTINCT FROM $3)
+                FOR UPDATE;
+            `, [userId, now, queueId]);
+            const same = held.rows.filter(hold => hold.source_url && !hasDownloadSourceConflict(hold.source_url, sourceUrl));
+            const freed = available + same.reduce((sum, hold) => sum + Number(hold.points || 0), 0);
+            const retried = calculateDownloadCharge({ requiredPoints, availablePoints: freed, protectedDownload });
+            if (retried.allowed) {
+                await supersedeHolds(client, same, now);
+                available = freed;
+                charge = retried;
+            }
+        }
         const holdPoints = charge.chargedPoints;
 
         if (!charge.allowed) {
@@ -1775,7 +1817,7 @@ export const finalizePointsHold = async ({
         // Keep the lock order consistent with createPointsHold (user -> hold)
         // so a retry cannot deadlock with finalization of the same task.
         const userRes = await client.query(
-            `SELECT points FROM users WHERE id = $1 FOR UPDATE;`,
+            `SELECT points, download_success_count FROM users WHERE id = $1 FOR UPDATE;`,
             [userId],
         );
         if (!userRes.rowCount) {
@@ -1801,7 +1843,12 @@ export const finalizePointsHold = async ({
 
         const hold = holdRes.rows[0];
 
-        if (hold.status !== "held") {
+        // A replaced download that finished after all is settled normally. Free
+        // new-user protection still covers only the first successful download.
+        const settleSuperseded = hold.status === "released" && hold.reason === SUPERSEDED_HOLD_REASON
+            && (hold.charge_policy !== "new_user_protection"
+                || Number(userRes.rows[0].download_success_count ?? 0) === 0);
+        if (hold.status !== "held" && !settleSuperseded) {
             await client.query("COMMIT");
             return {
                 ok: true,
@@ -1881,6 +1928,7 @@ export const finalizePointsHold = async ({
             SET status = 'finalized',
                 updated_at = $2,
                 finalized_at = $2,
+                released_at = NULL,
                 reason = COALESCE(reason, $3)
             WHERE id = $1;
             `,

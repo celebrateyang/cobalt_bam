@@ -322,6 +322,54 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         assert.equal((await query('SELECT points FROM users WHERE id = $1', [user.id])).rows[0].points, 20);
     });
 
+    await t.test('a new request for the same video replaces a leftover hold', async () => {
+        const video = 'https://youtube.com/watch?v=abc';
+        const hold = (user, queueId, sourceUrl, extra = {}) => api.createPointsHold({ userId: user.id, points: 120,
+            queueId, sourceUrl, expiresAt: Date.now() + 60000, ...extra });
+        const settle = (user, item) => api.finalizePointsHold({ userId: user.id, holdId: item.holdId, markDownloadSuccess: true });
+        const status = async item => (await query('SELECT status FROM user_points_holds WHERE hold_id = $1', [item.holdId])).rows[0].status;
+        const free = { protectedDownload: true, protectionExclusive: true };
+
+        const user = await signup('leftover');
+        await query('UPDATE users SET points = 20 WHERE id = $1', [user.id]);
+        const first = await hold(user, 'left-1', `${video}#fsv-clip=0-3600`, free);
+        assert.equal((await hold(user, 'left-other', 'https://youtube.com/watch?v=other', free)).code, 'INSUFFICIENT_POINTS');
+        assert.equal(await status(first), 'held');
+        const second = await hold(user, 'left-2', `${video}#fsv-clip=3600-7200`, free);
+        assert.equal(second.chargePolicy, 'new_user_protection');
+        assert.equal(await status(first), 'released');
+        // The replaced download finishes in another tab: it is the first success.
+        const late = await settle(user, first);
+        assert.equal(late.status, 'finalized');
+        assert.equal(late.charged, 0);
+        assert.equal((await hold(user, 'left-3', video, free)).code, 'INSUFFICIENT_POINTS');
+
+        // A replaced free download is not settled after another first success.
+        const late2 = await signup('leftover-late');
+        await query('UPDATE users SET points = 20 WHERE id = $1', [late2.id]);
+        const old = await hold(late2, 'late-1', video, free);
+        assert.equal((await settle(late2, await hold(late2, 'late-2', video, free))).status, 'finalized');
+        assert.equal((await settle(late2, old)).status, 'released');
+
+        // Normal pricing: only a repeat of exactly the same download is replaced.
+        const paid = await signup('leftover-paid', rollout - 1);
+        await query('UPDATE users SET points = 150 WHERE id = $1', [paid.id]);
+        const paidFirst = await hold(paid, 'paid-1', `${video}#fsv-clip=0-3600`);
+        assert.equal((await hold(paid, 'paid-2', `${video}#fsv-clip=3600-7200`)).code, 'INSUFFICIENT_POINTS');
+        assert.equal(await status(paidFirst), 'held');
+        const paidRetry = await hold(paid, 'paid-3', `${video}#fsv-clip=0-3600`);
+        assert.equal(paidRetry.pointsHeld, 120);
+        assert.equal(await status(paidFirst), 'released');
+        assert.equal((await settle(paid, paidRetry)).charged, 120);
+        // The replaced one cannot be completed without paying for it.
+        assert.equal((await settle(paid, paidFirst)).code, 'INSUFFICIENT_POINTS');
+        assert.equal((await query('SELECT points FROM users WHERE id = $1', [paid.id])).rows[0].points, 30);
+        // A hold the browser released itself is never settled later.
+        const cancelled = await hold(paid, 'paid-4', video, { points: 10 });
+        await api.releasePointsHold({ userId: paid.id, holdId: cancelled.holdId, reason: 'cancelled' });
+        assert.equal((await settle(paid, cancelled)).charged, 0);
+    });
+
     await t.test('request retries retain original admission policy and protect hold ownership', async () => {
         const user = await signup('claims');
         const args = { userId: user.id, queueId: 'claim-queue', sourceUrl: 'https://example.com/video' };

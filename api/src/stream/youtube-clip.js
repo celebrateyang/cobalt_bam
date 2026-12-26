@@ -13,6 +13,11 @@ import { acquireClipSlot } from "./youtube-clip-slots.js";
 export const CLIP_SOURCE_CHUNK_BYTES = 10_000_000;
 const PROBE_TIMEOUT_MS = 30_000;
 const CHUNK_TIMEOUT_MS = 60_000;
+// Attempts for one source range before the clip fails.
+const SOURCE_ATTEMPTS = 5;
+// yt-dlp runs allowed for one clip.
+const MAX_URL_REFRESHES = 3;
+const RETRY_DELAY_MS = 500;
 
 export const parseByteRange = (header, size) => {
     if (!header) return { start: 0, end: size - 1 };
@@ -43,6 +48,73 @@ const readContentRangeTotal = (value) => {
     return Number.isSafeInteger(total) && total > 0 ? total : null;
 };
 
+const pause = (ms, signal) => new Promise(resolve => {
+    if (signal?.aborted) return resolve();
+    const done = () => { clearTimeout(timer); signal?.removeEventListener("abort", done); resolve(); };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done);
+});
+
+const statusError = (message, status) => Object.assign(new Error(message), { status });
+
+// Holds the current media URLs of one clip. googlevideo can reject a signed URL
+// with 403 at any time; the same formats are then extracted again. Tracks and
+// prefetched chunks that fail together share one extraction.
+export function createClipUrls(urls, refresh, maxRefreshes = MAX_URL_REFRESHES) {
+    let current = [...urls];
+    let refreshes = 0;
+    let pending = null;
+    return {
+        get: index => current[index],
+        // Resolves to true when a URL other than the failed one is available.
+        async renew(index, failedUrl) {
+            if (current[index] !== failedUrl) return true;
+            if (!refresh) return false;
+            if (!pending) {
+                if (refreshes >= maxRefreshes) return false;
+                refreshes++;
+                pending = (async () => {
+                    const next = await refresh().catch(error => {
+                        console.warn("[youtube-clip] refresh failed:", error?.message || String(error));
+                    });
+                    if (Array.isArray(next) && next.length === current.length
+                        && next.every(url => typeof url === "string" && url)) {
+                        current = [...next];
+                        console.log("[youtube-clip] refreshed source URLs:", { refreshes });
+                    }
+                })().finally(() => { pending = null; });
+            }
+            await pending;
+            return current[index] !== failedUrl;
+        },
+    };
+}
+
+// Runs one source request until it succeeds. The first 403 is retried with the
+// same URL, because some are transient; further ones need a new URL.
+export async function withSourceRetry(attemptRequest, { urls, index, signal, retryDelayMs = RETRY_DELAY_MS }) {
+    let forbidden = 0;
+    for (let attempt = 1; ; attempt++) {
+        const url = urls.get(index);
+        try {
+            return await attemptRequest(url);
+        } catch (error) {
+            if (signal?.aborted || error?.permanent || attempt >= SOURCE_ATTEMPTS) throw error;
+            if (error?.status === 403 && ++forbidden > 1 && !await urls.renew(index, url)) throw error;
+            await pause(retryDelayMs * attempt, signal);
+            if (signal?.aborted) throw error;
+        }
+    }
+}
+
+// Extracts the video again and returns the URLs of the same tracks.
+const refreshClipUrls = async (streamInfo) => {
+    const { default: youtube } = await import("../processing/services/youtube.js");
+    const response = await youtube({ ...streamInfo.originalRequest, __streamRetry: true });
+    if (response?.type !== "youtubeServerClip") throw new Error(response?.error || "youtube_clip_refresh_unusable");
+    return response.urls;
+};
+
 export async function probeSourceSize(url, { fetchImpl = fetch, headers = {}, signal } = {}) {
     const res = await fetchImpl(url, {
         headers: { ...headers, Range: "bytes=0-0" },
@@ -50,23 +122,31 @@ export async function probeSourceSize(url, { fetchImpl = fetch, headers = {}, si
     });
     await res.arrayBuffer().catch(() => undefined);
     const size = res.status === 206 ? readContentRangeTotal(res.headers.get("content-range")) : null;
-    if (!size) throw new Error(`youtube_clip_source_unavailable:${res.status}`);
+    if (!size) throw statusError(`youtube_clip_source_unavailable:${res.status}`, res.status);
     return size;
 }
 
 // Serve one remote track on 127.0.0.1. Every FFmpeg request is answered from
 // sequential bounded upstream ranges, with one chunk fetched ahead.
-export async function createChunkedSource(url, size, { fetchImpl = fetch, headers = {}, signal, chunkBytes = CLIP_SOURCE_CHUNK_BYTES } = {}) {
+export async function createChunkedSource(url, size, { fetchImpl = fetch, headers = {}, signal, chunkBytes = CLIP_SOURCE_CHUNK_BYTES,
+    urls = createClipUrls([url]), index = 0, retryDelayMs } = {}) {
     const stats = { upstreamBytes: 0, upstreamRequests: 0, failed: false };
-    const fetchChunk = async ([start, end], requestSignal) => {
+    const fetchChunk = (range, requestSignal) => withSourceRetry(
+        currentUrl => requestChunk(currentUrl, range, requestSignal),
+        { urls, index, signal: requestSignal, retryDelayMs });
+    const requestChunk = async (currentUrl, [start, end], requestSignal) => {
         stats.upstreamRequests++;
-        const res = await fetchImpl(url, {
+        const res = await fetchImpl(currentUrl, {
             headers: { ...headers, Range: `bytes=${start}-${end}` },
             signal: AbortSignal.any([requestSignal, AbortSignal.timeout(CHUNK_TIMEOUT_MS)]),
         });
         if (res.status !== 206 || res.headers.get("content-range") !== `bytes ${start}-${end}/${size}`) {
             await res.body?.cancel().catch(() => undefined);
-            throw new Error(`youtube_clip_chunk_http_${res.status}`);
+            const error = statusError(`youtube_clip_chunk_http_${res.status}`, res.status);
+            // A new URL can point to another encoding of the track. Its bytes
+            // must never be joined to those already read.
+            if (res.status === 206) error.permanent = true;
+            throw error;
         }
         const data = Buffer.from(await res.arrayBuffer());
         if (data.length !== end - start + 1) throw new Error("youtube_clip_chunk_short");
@@ -268,16 +348,22 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
         const headers = getHeaders("youtube");
         const options = { fetchImpl: deps.fetchImpl, headers, signal: controller.signal };
         if (!options.fetchImpl) delete options.fetchImpl;
-        const sizes = await Promise.all(urls.map(url => probeSourceSize(url, options)));
+        const clipUrls = createClipUrls(urls, deps.refreshUrls
+            || (streamInfo.originalRequest ? () => refreshClipUrls(streamInfo) : undefined));
+        const retry = { urls: clipUrls, signal: controller.signal, retryDelayMs: deps.retryDelayMs };
+        const sizes = await Promise.all(urls.map((_, index) =>
+            withSourceRetry(url => probeSourceSize(url, options), { ...retry, index })));
         for (let i = 0; i < urls.length; i++) {
-            sources.push(await createChunkedSource(urls[i], sizes[i], options));
+            sources.push(await createChunkedSource(urls[i], sizes[i], { ...options, ...retry, index: i }));
         }
+        // FFmpeg treats a source that breaks off as its end and exits with 0.
+        const inputFailed = () => sources.some(source => source.stats.failed);
         if (clip.audioOnly) {
             if (res.destroyed) return;
             const { audioFormat: format, audioBitrate: bitrate } = streamInfo;
             const args = buildAudioClipArgs({ input: sources[0].url, start: clip.start, end: clip.end, format, bitrate });
             res.setHeader("X-Clip-Start", clip.start.toFixed(3));
-            await (deps.render || render)(res, { ...streamInfo, urls: sources.map(s => s.url),
+            await (deps.render || render)(res, { ...streamInfo, inputFailed, urls: sources.map(s => s.url),
                 estimatedLength: estimateAudioClipBytes({ seconds: clip.end - clip.start, format, bitrate }) }, args);
             return;
         }
@@ -289,7 +375,7 @@ export default async function youtubeClipStream(streamInfo, res, deps = {}) {
             : -1;
         const args = buildClipArgs({ videoInput: sources[0].url, audioInput: sources[1]?.url, cutStart, end: clip.end });
         res.setHeader("X-Clip-Start", cutStart.toFixed(3));
-        await (deps.render || render)(res, { ...streamInfo, urls: sources.map(s => s.url), estimatedLength }, args);
+        await (deps.render || render)(res, { ...streamInfo, inputFailed, urls: sources.map(s => s.url), estimatedLength }, args);
     } catch (error) {
         console.warn("[youtube-clip] failed:", error?.message || String(error));
         closeSources();

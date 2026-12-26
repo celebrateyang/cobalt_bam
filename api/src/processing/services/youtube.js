@@ -972,6 +972,7 @@ export const buildYoutubeResult = ({
                 type: "youtubeServerClip", urls: [audio.url], bestAudio: audio.bestAudio,
                 duration: clip.duration,
                 youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration, audioOnly: true },
+                originalRequest: { ...o, dispatcher: undefined },
                 filename: sanitizeString(String(info.title || `youtube_${o.id}`)),
             };
         }
@@ -986,6 +987,7 @@ export const buildYoutubeResult = ({
                 duration: clip.duration,
                 youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration,
                     height: progressive.height },
+                originalRequest: { ...o, dispatcher: undefined },
                 filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.mp4`,
             };
         }
@@ -994,6 +996,7 @@ export const buildYoutubeResult = ({
             return {
                 type: "youtubeServerClip", urls: [selected.video.url, selected.audio.url],
                 duration: clip.duration,
+                originalRequest: { ...o, dispatcher: undefined },
                 youtubeClip: { version: 3, start: clip.start, end: clip.end, sourceDuration: duration,
                     height: selected.video.height },
                 filename: `${sanitizeString(String(info.title || `youtube_${o.id}`))}.webm`,

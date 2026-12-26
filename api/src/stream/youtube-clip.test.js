@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 
-import youtubeClipStream, { buildAudioClipArgs, buildClipArgs, chunkRanges, createChunkedSource, parseByteRange, parseFirstPacketSeconds } from "./youtube-clip.js";
+import youtubeClipStream, { buildAudioClipArgs, buildClipArgs, chunkRanges, createChunkedSource, createClipUrls, parseByteRange, parseFirstPacketSeconds } from "./youtube-clip.js";
 import { acquireClipSlot, hasFreeClipSlot } from "./youtube-clip-slots.js";
 import { hasVerifiedYoutubeClip } from "../processing/upstream/youtube.js";
 import { isBrowserQueuedDownload } from "../core/browser-queue.js";
@@ -78,6 +78,74 @@ test("loopback source only issues bounded upstream ranges", async () => {
         assert.deepEqual(requested, ["bytes=10-49", "bytes=50-89", "bytes=90-94"]);
         assert.equal(source.stats.upstreamBytes, 85);
     } finally { source.close(); }
+});
+
+const rangeResponse = (data, header, size = data.length) => {
+    const [, s, e] = /^bytes=(\d+)-(\d+)$/.exec(header).map(Number);
+    return new Response(data.subarray(s, e + 1), { status: 206,
+        headers: { "content-range": `bytes ${s}-${Math.min(e, data.length - 1)}/${size}` } });
+};
+
+test("a rejected chunk is retried, then read from a refreshed URL", async () => {
+    const data = Buffer.from(Array.from({ length: 95 }, (_, i) => i));
+    const requests = [];
+    let refreshes = 0;
+    const fetchImpl = async (url, { headers }) => {
+        requests.push(url);
+        // The old URL stops working after the first chunk.
+        if (url === "old" && !headers.Range.startsWith("bytes=0-")) return new Response("", { status: 403 });
+        return rangeResponse(data, headers.Range);
+    };
+    const urls = createClipUrls(["old"], async () => { refreshes++; return ["new"]; });
+    const source = await createChunkedSource("old", data.length, { fetchImpl, chunkBytes: 40, urls, retryDelayMs: 1 });
+    try {
+        const res = await fetch(source.url);
+        assert.deepEqual(Buffer.from(await res.arrayBuffer()), data);
+        assert.equal(refreshes, 1);
+        assert.deepEqual(requests, ["old", "old", "old", "new", "new"]);
+        assert.equal(source.stats.failed, false);
+    } finally { source.close(); }
+});
+
+test("a temporary error is retried without a new URL", async () => {
+    const data = Buffer.alloc(50, 7);
+    let calls = 0;
+    const urls = createClipUrls(["u"], async () => assert.fail("must not refresh"));
+    const fetchImpl = async (_url, { headers }) => {
+        calls++;
+        if (calls === 1) return new Response("", { status: 403 });
+        if (calls === 2) throw new Error("socket closed");
+        if (calls === 3) return new Response("", { status: 503 });
+        return rangeResponse(data, headers.Range);
+    };
+    const source = await createChunkedSource("u", data.length, { fetchImpl, urls, retryDelayMs: 1 });
+    try {
+        assert.deepEqual(Buffer.from(await (await fetch(source.url)).arrayBuffer()), data);
+    } finally { source.close(); }
+});
+
+test("a refreshed URL for another encoding is never joined", async () => {
+    const data = Buffer.alloc(95, 1);
+    const urls = createClipUrls(["old"], async () => ["new"]);
+    const fetchImpl = async (url, { headers }) => url === "new" ? rangeResponse(data, headers.Range, 200)
+        : headers.Range.startsWith("bytes=0-") ? rangeResponse(data, headers.Range) : new Response("", { status: 403 });
+    const source = await createChunkedSource("old", data.length, { fetchImpl, chunkBytes: 40, urls, retryDelayMs: 1 });
+    try {
+        await assert.rejects(async () => (await fetch(source.url)).arrayBuffer());
+        assert.equal(source.stats.failed, true);
+    } finally { source.close(); }
+});
+
+test("tracks that fail together share one refresh, and refreshes are limited", async () => {
+    let refreshes = 0;
+    const urls = createClipUrls(["v0", "a0"], async () => { refreshes++; return [`v${refreshes}`, `a${refreshes}`]; }, 2);
+    assert.deepEqual(await Promise.all([urls.renew(0, "v0"), urls.renew(1, "a0")]), [true, true]);
+    assert.equal(refreshes, 1);
+    assert.equal(await urls.renew(0, "v0"), true, "a stale URL just moves on to the current one");
+    assert.equal(refreshes, 1);
+    assert.equal(await urls.renew(0, "v1"), true);
+    assert.equal(await urls.renew(0, "v2"), false);
+    assert.equal(refreshes, 2);
 });
 
 test("a client that disconnects mid-read does not leave an unhandled rejection", async () => {
@@ -193,6 +261,44 @@ for (const format of ["mp3", "ogg", "wav", "opus", "m4a"]) {
         } finally { await rm(dir, { recursive: true, force: true }); }
     });
 }
+
+// FFmpeg reads past a broken source and still exits with 0.
+test("a source that breaks off never ends as a complete clip", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fsv-clip-"));
+    try {
+        const input = join(dir, "in.webm");
+        const made = spawnSync(ffmpeg, ["-loglevel", "error", "-f", "lavfi", "-i", "anoisesrc=duration=600",
+            "-c:a", "libopus", "-b:a", "128k", input]);
+        assert.equal(made.status, 0, String(made.stderr));
+        const data = await readFile(input);
+        assert.ok(data.length > 3_000_000);
+        const run = async recovers => {
+            let refreshes = 0;
+            const fetchImpl = async (url, { headers }) => {
+                const start = Number(/^bytes=(\d+)/.exec(headers.Range)[1]);
+                return start >= 1_000_000 && start < data.length - 100_000 && url !== "https://x.googlevideo.com/new"
+                    ? new Response("", { status: 403 }) : rangeResponse(data, headers.Range);
+            };
+            const server = createServer((_req, res) => youtubeClipStream({
+                type: "youtube-clip", service: "youtube", filename: "clip.mp3", urls: ["https://x.googlevideo.com/old"],
+                audioFormat: "mp3", audioBitrate: "128",
+                youtubeClip: { version: 3, start: 0, end: 600, sourceDuration: 600, audioOnly: true },
+            }, res, { fetchImpl, retryDelayMs: 1,
+                refreshUrls: async () => { refreshes++; return recovers ? ["https://x.googlevideo.com/new"] : undefined; } }));
+            await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+            try {
+                const res = await fetch(`http://127.0.0.1:${server.address().port}/`);
+                const body = res.ok ? await res.arrayBuffer().catch(() => null) : null;
+                return { bytes: body?.byteLength ?? null, refreshes };
+            } finally { server.closeAllConnections(); server.close(); }
+        };
+        const [broken, recovered] = [await run(false), await run(true)];
+        assert.equal(broken.bytes, null, "a truncated clip must fail for the browser");
+        assert.ok(broken.refreshes > 0);
+        assert.equal(recovered.refreshes, 1);
+        assert.ok(recovered.bytes > 9_000_000, `received ${recovered.bytes}`);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+});
 
 test("low-bitrate MP3 clips lower the sample rate", () => {
     const args = buildAudioClipArgs({ input: "a", start: 1, end: 2, format: "mp3", bitrate: "8" });

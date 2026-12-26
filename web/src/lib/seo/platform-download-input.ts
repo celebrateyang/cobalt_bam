@@ -70,6 +70,14 @@ export function parsePlatformDownloadInput(platform: DownloadPlatform, input: st
                 valid = (host === 'podcasts.apple.com' && /^\/(?:[a-z]{2}\/)?podcast\/(?:[^/]+\/)?id[0-9]{1,15}\/?$/i.test(path))
                     || /\.(?:xml|rss|atom)$/i.test(path);
                 break;
+            case 'youtube-long': {
+                // One video only: playlist and tracking parameters are dropped.
+                const id = host === 'youtu.be' ? path.match(/^\/([\w-]{11})\/?$/)?.[1]
+                    : !['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(host) ? undefined
+                        : /^\/watch\/?$/.test(path) ? url.searchParams.get('v')?.match(/^[\w-]{11}$/)?.[0]
+                            : path.match(/^\/live\/([\w-]{11})\/?$/)?.[1];
+                return id ? `https://www.youtube.com/watch?v=${id}` : null;
+            }
             case 'cctv':
                 // Mirrors the API pattern `:year/:month/:day/:id.shtml` on any
                 // cctv.com / cctv.cn subdomain and on 12371.cn.

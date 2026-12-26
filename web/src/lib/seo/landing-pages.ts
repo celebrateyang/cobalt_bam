@@ -3156,8 +3156,12 @@ const landingPages: SeoLandingPage[] = [
                         a: 'When the parsed result includes those options, you can choose HD MP4, a common video quality, or audio mode before saving. Availability depends on the source video and current parser result.',
                     },
                     {
-                        q: 'Do I need to install an app or sign in?',
-                        a: 'No app is required. Most public YouTube links can be tested directly in the browser. Private, restricted, or membership-only content may not be downloadable.',
+                        q: 'Can I download YouTube videos that are several hours long?',
+                        a: 'Yes. A video longer than one hour, up to 10 hours, can be saved in parts of about one hour each. If the connection drops, the part continues from where it stopped instead of starting again.',
+                    },
+                    {
+                        q: 'Do I need to install an app?',
+                        a: 'No app is required. FreeSaveVideo runs in the browser and may ask you to sign in before a download. Private, restricted, or membership-only content may not be downloadable.',
                     },
                 ],
             }),

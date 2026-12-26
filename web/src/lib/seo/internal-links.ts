@@ -214,6 +214,7 @@ const strategicDownloadOrder = [
     'dailymotion-video-downloader',
     'youtube-download',
     'suno-downloader',
+    'youtube-long-video-downloader',
     'youtube-playlist-downloader',
     'youtube-shorts-download',
     'youtube-playlist-to-mp3',
@@ -525,7 +526,9 @@ export const topicalRelatedDownloadSlugs: Record<string, string[]> = {
         'youtube-download',
         'youtube-shorts-download',
     ],
+    'youtube-long-video-downloader': ['youtube-download', 'youtube-playlist-downloader', 'youtube-playlist-to-mp3', 'podcast-downloader', 'youtube-shorts-download'],
     'youtube-download': [
+        'youtube-long-video-downloader',
         'youtube-playlist-downloader',
         'youtube-playlist-to-mp3',
         'playlist-downloader',

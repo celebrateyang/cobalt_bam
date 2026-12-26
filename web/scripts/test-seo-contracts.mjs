@@ -248,13 +248,30 @@ test('Suno has complete localized pages and matching FAQ and HowTo schema', asyn
     }
 });
 
+test('the long YouTube video page accepts one video and is linked from the YouTube page', async () => {
+    const { parsePlatformDownloadInput: parse } = load('src/lib/seo/platform-download-input.ts');
+    const video = 'https://www.youtube.com/watch?v=abcdefghi_1';
+    for (const value of [video, 'https://youtu.be/abcdefghi_1?si=share', 'https://m.youtube.com/watch?list=PL123&v=abcdefghi_1&t=90', 'https://www.youtube.com/live/abcdefghi_1?feature=share', 'Look: ' + video]) {
+        assert.equal(parse('youtube-long', value), video, value);
+    }
+    for (const value of ['', 'https://www.youtube.com/@channel', 'https://www.youtube.com/playlist?list=PL1234567890', 'https://www.youtube.com/watch?v=short', 'https://youtube.com.evil.test/watch?v=abcdefghi_1', 'https://user:pass@youtu.be/abcdefghi_1']) {
+        assert.equal(parse('youtube-long', value), null, value);
+    }
+    const page = await component('src/routes/[lang]/download/[slug]/+page.svelte');
+    const loader = load('src/routes/[lang]/download/[slug]/+page.ts');
+    for (const lang of ['en', 'de']) {
+        const rendered = page.render({ data: await loader.load({ params: { lang, slug: 'youtube-download' } }) });
+        assert.equal(rendered.html.includes('/en/download/youtube-long-video-downloader'), lang === 'en', lang);
+    }
+});
+
 test('focused landing pages have usable SSR, accurate schemas and deliberate locale routes', async () => {
     const { platformDownloadConfigs } = load('src/lib/seo/platform-download-landings.ts');
     const detail = await component('src/routes/[lang]/download/[slug]/+page.svelte');
     const loader = load('src/routes/[lang]/download/[slug]/+page.ts');
     const { capabilityServices } = load('src/lib/seo/capabilities.ts');
     const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
-    assert.equal(platformDownloadConfigs.length, 13);
+    assert.equal(platformDownloadConfigs.length, 14);
     for (const config of platformDownloadConfigs) {
         assert(capabilityServices.some(item => item.landingSlug === config.slug), config.slug);
         assert.deepEqual(routes.getDownloadSeoLanguages(config.slug).sort(), [...config.languages].sort());
@@ -279,15 +296,17 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
                     assert(rendered.html.includes(escapeText(source.note)));
                 }
                 const service = capabilityServices.find(item => item.landingSlug === config.slug);
+                // The long-video check has no public sample to link.
+                const check = config.id === 'youtube-long' ? load('src/lib/seo/youtube-long-landing.ts').youtubeLongVideoCheck : service.validation;
                 // The English evidence text is rendered verbatim; translated pages restate it in their own language.
                 if (lang === 'en') {
-                    assert(rendered.html.includes(escapeText(service.validation.summary)));
-                    assert(rendered.html.includes(escapeText(service.validation.scope)));
+                    assert(rendered.html.includes(escapeText(check.summary)));
+                    assert(rendered.html.includes(escapeText(check.scope)));
                 }
-                assert(rendered.html.includes(`href="${service.validation.sourceUrl}"`));
                 const context = load('src/lib/seo/llms.ts').buildLlmsFullText();
-                assert(context.includes(service.validation.summary));
-                assert(context.includes(service.validation.scope));
+                if (check.sourceUrl) assert(rendered.html.includes(`href="${check.sourceUrl}"`));
+                assert(context.includes(check.summary));
+                assert(context.includes(check.scope));
                 assert.doesNotMatch(rendered.html, /sign[ -]?in|log[ -]?in|registration/i);
             }
             for (const text of [content.h1, content.lede, ...content.steps, ...content.features, ...content.faqs.map(item => item.a), ...content.sections.flatMap(item => item.paragraphs)]) assert(rendered.html.includes(escapeText(text)), `${config.slug}/${lang}: ${text}`);
@@ -1131,7 +1150,7 @@ test('sitemap contains only indexed pages and the selected landing pages', async
     assert(!xml.includes('/zh/download/google-drive-video-downloader'));
     const hubs = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/es/download', '/ja/download'];
     for (const path of hubs) assert(xml.includes(`<loc>https://freesavevideo.online${path}</loc>`));
-    const slugs = ['suno-downloader', 'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader', 'cctv-video-downloader', 'ok-ru-video-downloader', 'niconico-video-downloader', 'kugou-music-downloader', 'podcast-downloader'];
+    const slugs = ['suno-downloader', 'youtube-download', 'youtube-long-video-downloader', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader', 'cctv-video-downloader', 'ok-ru-video-downloader', 'niconico-video-downloader', 'kugou-music-downloader', 'podcast-downloader'];
     const expected = new Set(hubs);
     for (const slug of slugs) expected.add(`/en/download/${slug}`);
     // WeChat Channels is a Chinese-market platform, so its Chinese page stays indexable.

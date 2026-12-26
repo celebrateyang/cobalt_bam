@@ -1,5 +1,6 @@
 import { personalAgentDiscovery } from './agent-discovery';
 import { platformDownloadConfigs } from './platform-download-landings';
+import { youtubeLongVideoCheck, YOUTUBE_LONG_VIDEO_SLUG } from './youtube-long-landing';
 import { getDownloadEvidence, type DownloadEvidence } from './download-evidence';
 
 export type CapabilityService = {
@@ -101,6 +102,7 @@ export const siteCapabilities = {
     ],
     coreFeatures: [
         'online video download',
+        'YouTube long video download (1 to 10 hours) in one-hour parts, with automatic resume after a dropped connection',
         'batch download',
         'collection and playlist parsing',
         'selectable multi-video parsing for WeChat Official Account articles',
@@ -134,7 +136,7 @@ export const capabilityServices: CapabilityService[] = [
         notes: ['Supports individual public song and share links when the song page exposes an MP4.', 'Audio mode extracts audio from the video in the browser; it is not an original Suno audio export.'],
     },
     // Threads and the media-platform pages below keep hand-written entries.
-    ...platformDownloadConfigs.filter(config => !['threads', 'ok', 'niconico', 'kugou', 'podcast'].includes(config.id)).map(config => ({
+    ...platformDownloadConfigs.filter(config => !['threads', 'ok', 'niconico', 'kugou', 'podcast', 'youtube-long'].includes(config.id)).map(config => ({
         id: config.id === 'bluesky' ? 'bsky' : config.id,
         name: config.name,
         category: 'video' as const,
@@ -184,9 +186,29 @@ export const capabilityServices: CapabilityService[] = [
         batchFriendly: true,
         collectionFriendly: true,
         landingSlug: 'youtube-download',
-        notes: ['Supports watch, embed, Shorts-style links, video and audio options when available.'],
+        notes: ['Supports watch, embed, Shorts-style links, video and audio options when available.', 'Videos longer than one hour, up to 10 hours, can be saved in one-hour parts that resume after a dropped connection.'],
         searchIntents: ['youtube downloader', 'download youtube video', 'youtube shorts download'],
         unsupportedCases: defaultUnsupportedCases,
+    },
+    {
+        id: 'youtube-long-video',
+        name: 'YouTube long videos',
+        category: 'video',
+        publicOnly: true,
+        audioMode: true,
+        noWatermark: false,
+        batchFriendly: true,
+        collectionFriendly: false,
+        landingSlug: YOUTUBE_LONG_VIDEO_SLUG,
+        notes: [
+            'Splits one public YouTube video longer than one hour, up to 10 hours, into parts of about one hour. The user saves one part, several parts, all parts or a custom time range, as video up to 1080p or as audio.',
+            'An interrupted part reconnects automatically and continues from the last received byte, including after a switch between Wi-Fi and mobile data. The page must stay open; the server keeps the place for about five minutes.',
+            youtubeLongVideoCheck.summary,
+            youtubeLongVideoCheck.phone,
+            youtubeLongVideoCheck.scope,
+        ],
+        searchIntents: ['youtube long video downloader', 'download 3 hour youtube video', 'download youtube video in parts', 'resume youtube download', 'youtube podcast download'],
+        unsupportedCases: [...defaultUnsupportedCases, 'videos longer than 10 hours', 'live streams that have not ended', 'resuming after the page was closed'],
     },
     {
         id: 'tiktok',

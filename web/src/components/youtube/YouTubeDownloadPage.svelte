@@ -298,6 +298,7 @@
         {#if !SearchHelpers}<div class="search-actions"><button class="paste" on:click={paste} disabled={downloadBusy}>{copy.paste}</button></div>{/if}
     </section>
 
+    {#if lang === 'en'}<p class="muted long-video">Longer than one hour? <a href="/en/download/youtube-long-video-downloader">Download long YouTube videos in one-hour parts</a> that resume if your connection drops.</p>{/if}
     {#if message}<p class="error" role="alert">{message}</p>{/if}
 
     {#if selected}
@@ -445,6 +446,7 @@
     .secondary { border:1px solid var(--yt-line);border-radius:8px;padding:10px;background:var(--popup-bg);color:var(--text);font-size:12px; }
     .sr-only { position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
     button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible { outline:2px solid var(--yt-accent);outline-offset:4px; }
+    .long-video { margin:14px 4px 0; } .long-video a { color:var(--text); }
     @media(max-width:900px) { .download-panel { grid-template-columns:1fr 1.5fr;gap:18px; }.video-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:600px) { .youtube-page { padding:12px 4px 36px; }.hero { padding:10px 4px 18px; }.search-box { max-width:100%;padding:4px 0 0; }.input-with-feedback { flex-direction:column;align-items:stretch;gap:0; }.input-row { padding:12px 16px;gap:10px; }.input-row.has-input { padding-right:8px; }.input-row input { font-size:16px; }.search-actions { flex-direction:column;align-items:stretch;gap:12px; }.paste { width:100%; }.examples { gap:6px; }.examples>span { width:100%;margin-bottom:4px; }.examples button { padding:7px 9px;gap:8px; }.download-panel { grid-template-columns:1fr;padding:14px;gap:16px; }.video-grid { gap:12px; }.card-copy { padding:11px; }.card-copy h3 { font-size:12px;min-height:39px; }.card-copy p,.card-action { font-size:11px; }.steps { grid-template-columns:1fr;gap:22px; }.download-actions { flex-wrap:wrap; }.download-actions .primary { min-width:65%; }.section-heading h2 { font-size:20px; }.section-heading { flex-wrap:wrap; }.duration { font-size:10px;bottom:6px;right:6px; } }
     @media(prefers-reduced-motion:reduce) { .video-card,.input-row { transition:none; }.search-icon.loading svg,.download-spinner { animation:none; }.input-row:focus-within { transform:none; }.video-card:hover:not(:disabled) { transform:none; } }

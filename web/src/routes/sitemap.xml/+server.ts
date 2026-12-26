@@ -20,7 +20,7 @@ const hubPaths = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/
 // Dedicated pages reviewed in the November 2026 landing-page traffic analysis.
 const featuredLandingSlugs = [
     'suno-downloader',
-    'youtube-download', 'aparat-video-downloader', 'dailymotion-video-downloader',
+    'youtube-download', 'youtube-long-video-downloader', 'aparat-video-downloader', 'dailymotion-video-downloader',
     'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader',
     'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader',
     'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download',

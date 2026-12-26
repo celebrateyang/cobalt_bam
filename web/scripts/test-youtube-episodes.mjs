@@ -51,7 +51,7 @@ const clipResponse = (extra = {}) => ({ status: "tunnel", type: "youtube-clip", 
     youtubeClip: { version: 3, ...range, sourceDuration: 18000, audioOnly: true }, ...extra });
 const errorResponse = code => ({ status: "error", error: { code } });
 
-const fixture = (responses, messages = [{ stage: "start" }, { stage: "done", received: 3 }]) => {
+const fixture = (responses, messages = [{ stage: "start" }, { stage: "done", received: 3 }], connectionStatus) => {
     const log = { requests: [], settled: [], removed: [], workers: [] };
     let settleOk = true;
     class Worker {
@@ -78,6 +78,7 @@ const fixture = (responses, messages = [{ stage: "start" }, { stage: "done", rec
         "$lib/api/points": { finalizePointsHold: settle("finalized"), releasePointsHold: settle("released") },
         "$lib/storage/opfs": { removeFromFileStorage: async name => { log.removed.push(name); } },
         "$lib/youtube-clip/download-worker?worker": { default: Worker },
+        "$lib/youtube-clip/connection-status": connectionStatus ?? load("src/lib/youtube-clip/connection-status.ts", {}, { setTimeout, clearTimeout }),
     }, { crypto: { randomUUID: () => `q${log.requests.length}` },
         setTimeout: fn => setTimeout(fn, 0), clearTimeout });
     const progress = [];
@@ -152,6 +153,82 @@ test("cancelling stops the transfer, releases the hold and removes the partial f
     assert.deepEqual(log.settled, [["h1", "released"]]);
     await new Promise(resolve => setTimeout(resolve, 5));
     assert.deepEqual(log.removed, ["partial"]);
+});
+
+// The connection notice on a clock the test moves by hand.
+const connectionClock = () => {
+    let now = 0, id = 0;
+    const timers = new Map();
+    const module = load("src/lib/youtube-clip/connection-status.ts", {}, {
+        Date: { now: () => now }, clearTimeout: key => timers.delete(key),
+        setTimeout: (fn, ms) => { timers.set(++id, { fn, at: now + ms }); return id; },
+    });
+    const advance = ms => {
+        const target = now + ms;
+        for (;;) {
+            const [key, timer] = [...timers].filter(([, item]) => item.at <= target).sort((a, b) => a[1].at - b[1].at)[0] ?? [];
+            if (!timer) break;
+            timers.delete(key); now = timer.at; timer.fn();
+        }
+        now = target;
+    };
+    return { module, advance, timers };
+};
+
+test("silence is reported after five seconds and cleared by the next data", () => {
+    const { module, advance } = connectionClock();
+    let changes = 0;
+    const connection = module.watchConnection(() => { changes++; });
+    advance(60_000);
+    assert.equal(connection.state.stalled, false, "server preparation is not a stall");
+    connection.received(); advance(4_000); connection.received(); advance(4_999);
+    assert.equal(connection.state.stalled, false);
+    advance(1);
+    assert.deepEqual([connection.state.stalled, changes], [true, 1]);
+    connection.received();
+    assert.equal(connection.state.stalled, false);
+});
+
+test("a quick reconnect stays visible for three seconds", () => {
+    const { module, advance, timers } = connectionClock();
+    let changes = 0;
+    const connection = module.watchConnection(() => { changes++; });
+    connection.received(); advance(6_000);
+    connection.lost();
+    assert.deepEqual(plain(connection.state), { reconnecting: true, stalled: false });
+    advance(1_000); connection.received(); advance(1_000); connection.received();
+    assert.equal(connection.state.reconnecting, true);
+    // A second drop starts the notice again.
+    connection.lost(); advance(500); connection.received(); advance(2_499);
+    assert.equal(connection.state.reconnecting, true);
+    advance(1);
+    assert.deepEqual([connection.state.reconnecting, changes], [false, 2]);
+    // A long reconnect ends with the first data.
+    connection.lost(); advance(20_000);
+    assert.equal(connection.state.reconnecting, true);
+    connection.received();
+    assert.equal(connection.state.reconnecting, false);
+    connection.stop();
+    assert.equal(timers.size, 0);
+});
+
+test("the page hears about silence without a speed, and nothing after the end", async () => {
+    const clock = connectionClock();
+    const { log, run, progress } = fixture([clipResponse()], [{ stage: "start" }, { stage: "progress", received: 2 }], clock.module);
+    const pending = run();
+    while (!progress.some(item => item.received === 2)) await new Promise(resolve => setImmediate(resolve));
+    clock.advance(5_000);
+    assert.deepEqual([progress.at(-1).stalled, progress.at(-1).speed, progress.at(-1).received], [true, 0, 2]);
+    const send = data => log.workers[0].onmessage({ data });
+    send({ stage: "reconnecting", received: 2 });
+    assert.deepEqual([progress.at(-1).stalled, progress.at(-1).reconnecting], [false, true]);
+    send({ stage: "progress", received: 3 });
+    assert.deepEqual([progress.at(-1).reconnecting, progress.at(-1).received], [true, 3]);
+    send({ stage: "done", received: 3, storageName: "opfs-1", file: new File(["abc"], "a.mp3") });
+    assert.equal((await pending).state, "ready");
+    const count = progress.length;
+    clock.advance(60_000);
+    assert.equal(progress.length, count);
 });
 
 // Runs the real worker against a local server that drops connections.

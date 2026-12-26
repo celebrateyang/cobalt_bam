@@ -257,6 +257,7 @@
     "youtube_clip.episodes_note": "Episodes are about one hour each and download one after another. Points are charged by length for each episode; members use one download per episode.",
     "youtube_clip.keep_open": "Keep this window open until the downloads finish. If your browser asks, allow it to download multiple files.",
     "youtube_clip.reconnecting": "Connection lost. Reconnecting and continuing where it stopped...",
+    "youtube_clip.stalled": "No data is arriving. The connection may be unstable, waiting...",
     "youtube_clip.mobile_tip": "Long videos make large files, and downloads on a phone are easily interrupted. We recommend downloading on a computer, then sending the file to your phone.",
     "youtube_clip.mobile_1080": "1080p files are much larger and more likely to fail on a phone. Choose 480p or 720p for a safer download.",
     "youtube_clip.mobile_keep_on": "Keep the screen on and stay on this page. Switching apps or locking the phone can stop the download.",

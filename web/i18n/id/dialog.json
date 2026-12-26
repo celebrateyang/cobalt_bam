@@ -257,6 +257,7 @@
     "youtube_clip.episodes_note": "Setiap episode berdurasi sekitar satu jam dan diunduh satu per satu. Poin dihitung menurut durasi tiap episode; bagi anggota, setiap episode dihitung sebagai satu unduhan.",
     "youtube_clip.keep_open": "Biarkan jendela ini terbuka sampai unduhan selesai. Jika browser bertanya, izinkan mengunduh beberapa file.",
     "youtube_clip.reconnecting": "Koneksi terputus. Menghubungkan kembali untuk melanjutkan dari titik terakhir...",
+    "youtube_clip.stalled": "Belum ada data yang masuk. Koneksi mungkin tidak stabil, menunggu...",
     "youtube_clip.mobile_tip": "Video panjang menghasilkan file besar, dan unduhan di ponsel mudah terputus. Sebaiknya unduh di komputer, lalu kirim file ke ponsel Anda.",
     "youtube_clip.mobile_1080": "File 1080p jauh lebih besar dan lebih mudah gagal di ponsel. Pilih 480p atau 720p agar lebih aman.",
     "youtube_clip.mobile_keep_on": "Biarkan layar menyala dan tetap di halaman ini. Berpindah aplikasi atau mengunci ponsel dapat menghentikan unduhan.",

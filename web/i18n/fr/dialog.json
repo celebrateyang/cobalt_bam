@@ -257,6 +257,7 @@
     "youtube_clip.episodes_note": "Chaque épisode dure environ une heure ; ils se téléchargent l’un après l’autre. Les points sont débités selon la durée de chaque épisode ; pour les membres, chaque épisode compte comme un téléchargement.",
     "youtube_clip.keep_open": "Gardez cette fenêtre ouverte jusqu’à la fin des téléchargements. Si le navigateur le demande, autorisez le téléchargement de plusieurs fichiers.",
     "youtube_clip.reconnecting": "Connexion perdue. Reconnexion pour reprendre là où le téléchargement s’est arrêté...",
+    "youtube_clip.stalled": "Aucune donnée reçue pour le moment. La connexion est peut-être instable, en attente...",
     "youtube_clip.mobile_tip": "Les longues vidéos produisent de gros fichiers et les téléchargements sur téléphone sont facilement interrompus. Nous recommandons de télécharger sur un ordinateur, puis d’envoyer le fichier vers votre téléphone.",
     "youtube_clip.mobile_1080": "Les fichiers 1080p sont beaucoup plus lourds et échouent plus souvent sur téléphone. Choisissez plutôt 480p ou 720p.",
     "youtube_clip.mobile_keep_on": "Gardez l’écran allumé et restez sur cette page. Changer d’application ou verrouiller le téléphone peut arrêter le téléchargement.",

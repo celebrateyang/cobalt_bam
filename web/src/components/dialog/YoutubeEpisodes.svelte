@@ -24,6 +24,7 @@
         status: 'idle' | 'pending' | 'active' | 'done' | 'failed' | 'settlement';
         waiting: boolean;
         reconnecting: boolean;
+        stalled: boolean;
         received: number;
         estimated?: number;
         speed: number;
@@ -35,7 +36,7 @@
         retry?: () => Promise<ClipResult>;
     };
     let items: Item[] = episodes.map((range, i) => ({ ...range, number: i + 1, selected: i === 0, status: 'idle',
-        waiting: false, reconnecting: false, received: 0, speed: 0, errorKey: '', fileUrl: '', filename: '' }));
+        waiting: false, reconnecting: false, stalled: false, received: 0, speed: 0, errorKey: '', fileUrl: '', filename: '' }));
     let running = false;
     let statusBox: HTMLElement | undefined;
     const controller = new AbortController();
@@ -78,7 +79,7 @@
         }
     }
     async function apply(item: Item, result: ClipResult) {
-        item.waiting = false; item.reconnecting = false;
+        item.waiting = false; item.reconnecting = false; item.stalled = false;
         if (result.state === 'ready') {
             item.storageName = result.storageName;
             if (controller.signal.aborted) { releaseItem(item); return; }
@@ -113,6 +114,7 @@
                     audioFormat, audioBitrate, rename: name => addFilenameSuffix(name, label) }, controller.signal, progress => {
                     current.waiting = progress.waiting === true;
                     current.reconnecting = progress.reconnecting === true;
+                    current.stalled = progress.stalled === true;
                     current.received = progress.received;
                     current.estimated = progress.estimated;
                     current.speed = progress.speed;
@@ -210,6 +212,7 @@
             <span class="spinner" aria-hidden="true"></span>
             <span>{active.waiting ? $t('dialog.youtube_clip.waiting')
                 : active.reconnecting ? $t('dialog.youtube_clip.reconnecting')
+                : active.stalled ? $t('dialog.youtube_clip.stalled')
                 : $t(active.received ? 'dialog.youtube_clip.downloading_episode' : 'dialog.youtube_clip.preparing_episode', { number: active.number })}</span>
         </div>
     {/if}

@@ -7,6 +7,7 @@ import { buildSaveRequest } from '$lib/api/saving-handler';
 import { finalizePointsHold, releasePointsHold, settleClipMembership } from '$lib/api/points';
 import { removeFromFileStorage } from '$lib/storage/opfs';
 import type { CobaltPointsInfo, CobaltSaveRequestBody } from '$lib/types/api';
+import { watchConnection } from '$lib/youtube-clip/connection-status';
 import ClipDownloadWorker from '$lib/youtube-clip/download-worker?worker';
 
 export type ClipOptions = {
@@ -23,6 +24,8 @@ export type ClipProgress = {
     waiting?: boolean;
     // The connection dropped; the transfer continues once it is back.
     reconnecting?: boolean;
+    // Still connected as far as the browser knows, but no data arrives.
+    stalled?: boolean;
     height?: number;
     clipStart?: number;
     received: number;
@@ -81,8 +84,14 @@ const receive = (url: string, filename: string, signal: AbortSignal, onProgress:
         const worker = new ClipDownloadWorker();
         const progress: ClipProgress = { received: 0, speed: 0 };
         let startedAt = 0;
+        const connection = watchConnection(() => {
+            if (connection.state.stalled) progress.speed = 0;
+            report();
+        });
+        const report = () => onProgress({ ...progress, ...connection.state });
         const finish = (value: Parameters<typeof resolve>[0]) => {
             signal.removeEventListener('abort', abort);
+            connection.stop();
             worker.terminate();
             resolve(value);
         };
@@ -103,12 +112,17 @@ const receive = (url: string, filename: string, signal: AbortSignal, onProgress:
                 startedAt = performance.now();
                 onProgress({ ...progress });
             }
-            if (data.stage === 'reconnecting') onProgress({ ...progress, reconnecting: true });
+            if (data.stage === 'reconnecting') {
+                connection.lost();
+                progress.speed = 0;
+                report();
+            }
             if (data.stage === 'progress' && Number.isFinite(data.received)) {
                 progress.received = data.received;
                 const elapsed = (performance.now() - startedAt) / 1000;
                 progress.speed = elapsed > 0.5 ? data.received / elapsed : 0;
-                onProgress({ ...progress });
+                connection.received();
+                report();
             }
             if (data.stage === 'error') {
                 console.warn('[youtube-clip] download failed:', data.error);

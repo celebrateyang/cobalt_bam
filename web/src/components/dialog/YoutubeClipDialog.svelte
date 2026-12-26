@@ -6,6 +6,8 @@
     import type { CobaltSaveRequestBody } from '$lib/types/api';
     import { autoSaveClip, downloadClip, releaseClipFile, type ClipProgress, type ClipResult } from '$lib/youtube-clip/clip-download';
     import { splitIntoEpisodes } from '$lib/youtube-clip/episodes';
+    import { device } from '$lib/device';
+    import MobileClipTip from './MobileClipTip.svelte';
     import YoutubeEpisodes from './YoutubeEpisodes.svelte';
     import DialogContainer from './DialogContainer.svelte';
     import IconScissors from '@tabler/icons-svelte/IconScissors.svelte';
@@ -27,6 +29,8 @@
     const maxClipSeconds = Math.max(1, Math.floor(limit * 60));
     const qualities = ['360', '480', '720', '1080'] as const;
     const quickMinutes = [1, 5, 10, 30];
+    // Video clips from this length are large enough to often fail on phones.
+    const LARGE_CLIP_SECONDS = 30 * 60;
 
     // YouTube Music links are always processed as audio by the API.
     const musicOnly = /^(?:https?:\/\/)?music\.youtube\.com\//i.test(sourceUrl.trim());
@@ -44,6 +48,7 @@
     let state: 'editing' | 'processing' | 'settling' | 'ready' | 'failed' | 'settlement'
         | 'full-processing' | 'full-ready' = 'editing';
     let errorKey = '';
+    let clipFailed = false;
     let controller: AbortController | undefined;
     let fileUrl = '';
     let storageName: string | undefined;
@@ -82,6 +87,7 @@
     $: validation = start === null || end === null ? 'invalid'
         : end <= start ? 'order' : end > sourceDuration ? 'beyond'
         : end - start > limit * 60 ? 'too_long' : '';
+    $: largeOnPhone = device.is.mobile && clipMode === 'video' && (view === 'episodes' || length >= LARGE_CLIP_SECONDS);
     // Slider positions follow valid text input; invalid text keeps the last position.
     let sliderStart = 0;
     let sliderEnd = totalSeconds;
@@ -133,13 +139,13 @@
         } else if (result.state === 'settlement') {
             retrySettlement = result.retry; state = 'settlement';
         } else {
-            errorKey = result.errorKey; state = 'failed';
+            errorKey = result.errorKey; clipFailed = errorKey === 'failure'; state = 'failed';
         }
     }
     async function run() {
         if (validation || start === null || end === null) return;
         releaseFile();
-        state = 'processing'; errorKey = ''; receivedBytes = 0; estimatedBytes = undefined; speed = 0;
+        state = 'processing'; errorKey = ''; clipFailed = false; receivedBytes = 0; estimatedBytes = undefined; speed = 0;
         clipStart = undefined; actualHeight = undefined; requestedRange = { start, end };
         autoSaved = false; waiting = false;
         controller = new AbortController();
@@ -157,7 +163,7 @@
         onFull?.(audioOnly);
     }
     async function downloadFull() {
-        state = 'full-processing'; errorKey = '';
+        state = 'full-processing'; errorKey = ''; clipFailed = false;
         const request = { ...buildSaveRequest(sourceUrl), downloadMode: 'auto' as const,
             videoQuality: '360' as const, localProcessing: 'disabled' as const, subtitleLang: undefined,
             youtubeHLS: false, batch: false, queueId: crypto.randomUUID(), youtubeFull360: true as const };
@@ -210,6 +216,7 @@
 
         {#if state === 'editing'}
             {#if !episodesStarted}
+            {#if largeOnPhone}<MobileClipTip {sourceUrl} />{/if}
             <div class="segmented two" role="radiogroup" aria-label={$t('dialog.youtube_clip.long_title')}>
                 {#each views as option}
                     <button type="button" role="radio" aria-checked={view === option}
@@ -239,6 +246,7 @@
                     {/each}
                 </div>
                 <p class="hint">{$t('dialog.youtube_clip.quality_notice')} {$t(view === 'episodes' ? 'dialog.youtube_clip.overlap_note' : 'dialog.youtube_clip.keyframe_note')}</p>
+                {#if largeOnPhone && clipQuality === '1080'}<p class="alert" role="status">{$t('dialog.youtube_clip.mobile_1080')}</p>{/if}
             </section>
             {/if}
             {/if}
@@ -351,6 +359,7 @@
                     <div class="bar indeterminate"><div></div></div>
                     {#if receivedBytes > 0}<p class="muted">{formatMB(receivedBytes)}</p>{/if}
                 {/if}
+                {#if device.is.mobile}<p class="hint">{$t('dialog.youtube_clip.mobile_keep_on')}</p>{/if}
             </section>
 
         {:else if state === 'ready'}
@@ -382,6 +391,7 @@
         {:else}
             <section class="panel status">
                 <p class="alert" role="alert">{$t(`dialog.youtube_clip.${errorKey || 'failure'}`)}</p>
+                {#if clipFailed && largeOnPhone}<MobileClipTip {sourceUrl} failed />{/if}
                 <button type="button" class="primary" on:click={backToEditing}>{$t('dialog.youtube_clip.try_again')}</button>
             </section>
         {/if}

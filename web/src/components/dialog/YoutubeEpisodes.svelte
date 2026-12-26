@@ -3,6 +3,8 @@
     import { t } from '$lib/i18n/translations';
     import type { CobaltSaveRequestBody } from '$lib/types/api';
     import { autoSaveClip, downloadClip, releaseClipFile, type ClipOptions, type ClipResult } from '$lib/youtube-clip/clip-download';
+    import { device } from '$lib/device';
+    import MobileClipTip from './MobileClipTip.svelte';
     import { addFilenameSuffix, type EpisodeRange } from '$lib/youtube-clip/episodes';
     import IconDownload from '@tabler/icons-svelte/IconDownload.svelte';
     import IconCircleCheck from '@tabler/icons-svelte/IconCircleCheck.svelte';
@@ -46,6 +48,8 @@
     $: chosen = selectable.filter(item => item.selected);
     $: allSelected = selectable.length > 0 && chosen.length === selectable.length;
     $: active = items.find(item => item.status === 'active');
+    $: suggestComputer = device.is.mobile && !audioOnly && !active
+        && items.some(item => item.status === 'failed' && item.errorKey === 'failure');
     $: doneCount = items.filter(item => item.status === 'done').length;
 
     const refresh = () => { items = items; };
@@ -206,6 +210,7 @@
                 : $t(active.received ? 'dialog.youtube_clip.downloading_episode' : 'dialog.youtube_clip.preparing_episode', { number: active.number })}</span>
         </div>
     {/if}
+    {#if suggestComputer}<MobileClipTip {sourceUrl} failed />{/if}
     {#if selectable.length && (chosen.length || !active)}
         <button type="button" class="primary" disabled={!chosen.length} on:click={() => enqueue(chosen)}>
             {#if chosen.length}
@@ -216,6 +221,7 @@
         </button>
     {/if}
     <p class="hint">{$t(active ? 'dialog.youtube_clip.keep_open' : 'dialog.youtube_clip.episodes_note')}</p>
+    {#if active && device.is.mobile}<p class="hint">{$t('dialog.youtube_clip.mobile_keep_on')}</p>{/if}
 </section>
 
 <style>

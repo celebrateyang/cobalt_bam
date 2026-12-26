@@ -230,5 +230,27 @@
                 "answer": "Setelah terhubung, beralih antara file dan teks tanpa mengunggah file ke drive cloud terlebih dahulu. Kedua browser memerlukan koneksi online; pengiriman pesan offline tidak disediakan. Biarkan halaman tetap terbuka dan hindari mengubah jaringan selama transfer."
             }
         }
+    },
+    "qr_text": {
+        "nav_transfer": "Transfer file & chat",
+        "nav_text": "Kirim teks ke ponsel",
+        "title": "Kirim teks ke ponsel",
+        "description": "Ketik teks di komputer, pindai kode QR dengan ponsel, lalu salin dari halaman yang terbuka. Tanpa login dan tanpa aplikasi.",
+        "placeholder": "Ketik atau tempel teks di sini",
+        "qr_empty": "Masukkan teks dan kode QR akan muncul di sini",
+        "qr_hint": "Pindai dengan kamera atau browser ponsel",
+        "limit": "Hingga sekitar 900 huruf Latin. Aksara lain dan emoji memakan lebih banyak ruang.",
+        "too_long": "Teks terlalu panjang untuk kode QR. Persingkat, atau gunakan:",
+        "privacy": "Teks hanya tersimpan di kode QR dan tidak diunggah ke server kami. Siapa pun yang memiliki kodenya dapat membacanya, jadi jangan gunakan untuk kata sandi.",
+        "received_title": "Teks diterima",
+        "received_hint": "Teks ini berasal dari kode QR yang Anda pindai.",
+        "copy": "Salin teks",
+        "copied": "Tersalin",
+        "copy_failed": "Tidak dapat menyalin otomatis. Tekan dan tahan teks di atas untuk menyalinnya.",
+        "invalid": "Kode QR ini tidak lengkap. Silakan pindai lagi.",
+        "write_own": "Kirim teks saya sendiri",
+        "leave_confirm": "Berpindah halaman akan memutus sesi saat ini. Tetap pindah?",
+        "seo_title": "Kirim Teks dari Komputer ke Ponsel dengan Kode QR - FreeSaveVideo",
+        "seo_description": "Ketik teks di komputer, pindai kode QR dengan ponsel, lalu salin. Gratis, tanpa login dan tanpa aplikasi."
     }
 }

@@ -230,5 +230,27 @@
         "session_full": "会话已满",
         "connection_failed": "连接失败",
         "encryption_failed": "加密失败"
+    },
+    "qr_text": {
+        "nav_transfer": "文件互传与私聊",
+        "nav_text": "发文字到手机",
+        "title": "发文字到手机",
+        "description": "在电脑上输入文字，用手机扫码打开网页，就能复制。不用登录，也不用安装 App。",
+        "placeholder": "在这里输入或粘贴文字",
+        "qr_empty": "输入文字后，这里会显示二维码",
+        "qr_hint": "用手机相机或浏览器的扫一扫打开",
+        "limit": "最多约 300 个汉字，或 900 个英文字母。",
+        "too_long": "文字太长，二维码放不下。请删减一些，或改用：",
+        "privacy": "文字只存在二维码里，不会上传到我们的服务器。拿到二维码的人都能看到内容，请不要用来传密码。",
+        "received_title": "收到的文字",
+        "received_hint": "以下内容来自你扫描的二维码。",
+        "copy": "复制文字",
+        "copied": "已复制",
+        "copy_failed": "没能自动复制，请长按上面的文字手动复制。",
+        "invalid": "这个二维码的内容不完整，请重新扫描。",
+        "write_own": "我也要发文字",
+        "leave_confirm": "切换页面会断开当前会话。确定要切换吗？",
+        "seo_title": "电脑发文字到手机：扫码即可复制 - FreeSaveVideo",
+        "seo_description": "在电脑上输入文字并生成二维码，手机扫码打开网页后即可复制。免费使用，不用登录，也不用安装 App。"
     }
 }

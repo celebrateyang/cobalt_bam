@@ -237,5 +237,27 @@
         "session_full": "Die Sitzung ist voll",
         "connection_failed": "Verbindung fehlgeschlagen",
         "encryption_failed": "Die Verschlüsselung ist fehlgeschlagen"
+    },
+    "qr_text": {
+        "nav_transfer": "Dateien & Chat",
+        "nav_text": "Text ans Handy",
+        "title": "Text ans Handy senden",
+        "description": "Gib am Computer Text ein, scanne den QR-Code mit dem Handy und kopiere den Text auf der geöffneten Seite. Ohne Anmeldung und ohne App.",
+        "placeholder": "Text hier eingeben oder einfügen",
+        "qr_empty": "Sobald du Text eingibst, erscheint hier der QR-Code",
+        "qr_hint": "Mit der Handykamera oder dem Browser scannen",
+        "limit": "Bis zu etwa 900 Buchstaben. Umlaute, andere Schriften und Emojis brauchen mehr Platz.",
+        "too_long": "Der Text ist zu lang für einen QR-Code. Kürze ihn oder nutze:",
+        "privacy": "Der Text steckt nur im QR-Code und wird nicht auf unsere Server hochgeladen. Jeder mit dem Code kann ihn lesen, also nutze ihn nicht für Passwörter.",
+        "received_title": "Empfangener Text",
+        "received_hint": "Dieser Text stammt aus dem gescannten QR-Code.",
+        "copy": "Text kopieren",
+        "copied": "Kopiert",
+        "copy_failed": "Automatisches Kopieren hat nicht geklappt. Halte den Text oben gedrückt, um ihn zu kopieren.",
+        "invalid": "Dieser QR-Code ist unvollständig. Bitte scanne ihn erneut.",
+        "write_own": "Eigenen Text senden",
+        "leave_confirm": "Beim Seitenwechsel wird die aktuelle Sitzung getrennt. Trotzdem wechseln?",
+        "seo_title": "Text per QR-Code vom Computer ans Handy senden - FreeSaveVideo",
+        "seo_description": "Text am Computer eingeben, QR-Code mit dem Handy scannen und kopieren. Kostenlos, ohne Anmeldung und ohne App."
     }
 }

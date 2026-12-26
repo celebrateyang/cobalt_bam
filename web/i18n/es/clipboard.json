@@ -236,5 +236,27 @@
         "session_full": "La sesión está llena",
         "connection_failed": "La conexión falló",
         "encryption_failed": "Error de cifrado"
+    },
+    "qr_text": {
+        "nav_transfer": "Archivos y chat",
+        "nav_text": "Enviar texto al móvil",
+        "title": "Enviar texto al móvil",
+        "description": "Escribe un texto en el ordenador, escanea el código QR con el móvil y cópialo en la página que se abre. Sin iniciar sesión ni instalar nada.",
+        "placeholder": "Escribe o pega el texto aquí",
+        "qr_empty": "Escribe un texto y el código QR aparecerá aquí",
+        "qr_hint": "Escanéalo con la cámara o el navegador del móvil",
+        "limit": "Hasta unas 900 letras. Los acentos, otros alfabetos y los emojis ocupan más.",
+        "too_long": "El texto es demasiado largo para un código QR. Acórtalo o usa:",
+        "privacy": "El texto solo está en el código QR y no se sube a nuestros servidores. Cualquiera que tenga el código puede leerlo, así que no lo uses para contraseñas.",
+        "received_title": "Texto recibido",
+        "received_hint": "Este texto viene del código QR que has escaneado.",
+        "copy": "Copiar texto",
+        "copied": "Copiado",
+        "copy_failed": "No se pudo copiar automáticamente. Mantén pulsado el texto de arriba para copiarlo.",
+        "invalid": "Este código QR está incompleto. Escanéalo de nuevo.",
+        "write_own": "Enviar mi propio texto",
+        "leave_confirm": "Al cambiar de página se desconectará la sesión actual. ¿Quieres cambiar?",
+        "seo_title": "Enviar texto del ordenador al móvil con un QR - FreeSaveVideo",
+        "seo_description": "Escribe un texto en el ordenador, escanea el código QR con el móvil y cópialo. Gratis, sin iniciar sesión ni instalar nada."
     }
 }

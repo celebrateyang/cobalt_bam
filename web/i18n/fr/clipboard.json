@@ -230,5 +230,27 @@
         "session_full": "La séance est complète",
         "connection_failed": "La connexion a échoué",
         "encryption_failed": "Le cryptage a échoué"
+    },
+    "qr_text": {
+        "nav_transfer": "Fichiers et chat",
+        "nav_text": "Texte vers mobile",
+        "title": "Envoyer du texte vers votre téléphone",
+        "description": "Saisissez un texte sur l'ordinateur, scannez le QR code avec le téléphone, puis copiez-le sur la page qui s'ouvre. Sans connexion ni application.",
+        "placeholder": "Saisissez ou collez le texte ici",
+        "qr_empty": "Saisissez un texte et le QR code s'affichera ici",
+        "qr_hint": "Scannez avec l'appareil photo ou le navigateur du téléphone",
+        "limit": "Jusqu'à environ 900 lettres. Les accents, les autres alphabets et les emojis prennent plus de place.",
+        "too_long": "Ce texte est trop long pour un QR code. Raccourcissez-le ou utilisez :",
+        "privacy": "Le texte se trouve uniquement dans le QR code et n'est pas envoyé sur nos serveurs. Toute personne ayant le code peut le lire : ne l'utilisez pas pour des mots de passe.",
+        "received_title": "Texte reçu",
+        "received_hint": "Ce texte provient du QR code que vous avez scanné.",
+        "copy": "Copier le texte",
+        "copied": "Copié",
+        "copy_failed": "La copie automatique a échoué. Appuyez longuement sur le texte ci-dessus pour le copier.",
+        "invalid": "Ce QR code est incomplet. Veuillez le scanner à nouveau.",
+        "write_own": "Envoyer mon propre texte",
+        "leave_confirm": "Changer de page déconnectera la session en cours. Continuer ?",
+        "seo_title": "Envoyer du texte de l'ordinateur au téléphone par QR code - FreeSaveVideo",
+        "seo_description": "Saisissez un texte sur l'ordinateur, scannez le QR code avec le téléphone et copiez-le. Gratuit, sans connexion ni application."
     }
 }

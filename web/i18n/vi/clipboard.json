@@ -230,5 +230,27 @@
                 "answer": "Sau khi kết nối, hãy chuyển đổi giữa các tệp và văn bản mà không cần tải tệp lên ổ đĩa đám mây trước. Cả hai trình duyệt đều cần kết nối trực tuyến; việc gửi tin nhắn ngoại tuyến không được cung cấp. Giữ các trang mở và tránh thay đổi mạng trong quá trình chuyển."
             }
         }
+    },
+    "qr_text": {
+        "nav_transfer": "Truyền tệp & trò chuyện",
+        "nav_text": "Gửi văn bản sang điện thoại",
+        "title": "Gửi văn bản sang điện thoại",
+        "description": "Nhập văn bản trên máy tính, quét mã QR bằng điện thoại rồi sao chép từ trang vừa mở. Không cần đăng nhập hay cài ứng dụng.",
+        "placeholder": "Nhập hoặc dán văn bản vào đây",
+        "qr_empty": "Nhập văn bản và mã QR sẽ hiện ở đây",
+        "qr_hint": "Quét bằng camera hoặc trình duyệt trên điện thoại",
+        "limit": "Tối đa khoảng 600 chữ cái tiếng Việt hoặc 900 chữ cái không dấu.",
+        "too_long": "Văn bản quá dài cho mã QR. Hãy rút ngắn hoặc dùng:",
+        "privacy": "Văn bản chỉ nằm trong mã QR và không được tải lên máy chủ của chúng tôi. Ai có mã đều đọc được, vì vậy đừng dùng để gửi mật khẩu.",
+        "received_title": "Văn bản đã nhận",
+        "received_hint": "Văn bản này đến từ mã QR bạn vừa quét.",
+        "copy": "Sao chép văn bản",
+        "copied": "Đã sao chép",
+        "copy_failed": "Không thể tự động sao chép. Hãy nhấn giữ văn bản ở trên để sao chép.",
+        "invalid": "Mã QR này không đầy đủ. Vui lòng quét lại.",
+        "write_own": "Gửi văn bản của tôi",
+        "leave_confirm": "Chuyển trang sẽ ngắt phiên hiện tại. Bạn vẫn muốn chuyển?",
+        "seo_title": "Gửi văn bản từ máy tính sang điện thoại bằng mã QR - FreeSaveVideo",
+        "seo_description": "Nhập văn bản trên máy tính, quét mã QR bằng điện thoại và sao chép. Miễn phí, không cần đăng nhập hay cài ứng dụng."
     }
 }

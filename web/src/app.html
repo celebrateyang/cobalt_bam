@@ -10,6 +10,13 @@
         <link rel="preconnect" href="https://api.freesavevideo.online" crossorigin>
 
         <script>
+            // Text sent by QR code sits in the fragment. Take it out of the address
+            // before any analytics script can read it (see lib/clipboard/qr-text.ts).
+            if (/^\/[a-z]{2}\/clipboard\/text\/?$/.test(location.pathname) && location.hash.startsWith('#t=')) {
+                window.__fsvQrText = location.hash.slice(3);
+                try { sessionStorage.setItem('fsv_qr_text', window.__fsvQrText); } catch { /* storage blocked */ }
+                history.replaceState(history.state, '', location.pathname + location.search);
+            }
             window.deferredPrompt = null;
             window.__isZhPath = /^\/zh(?:\/|$)/.test(window.location.pathname);
             window.__disableMetaPixel = window.__isZhPath;

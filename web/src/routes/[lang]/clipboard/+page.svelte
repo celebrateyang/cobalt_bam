@@ -2,6 +2,7 @@
     import { t } from '$lib/i18n/translations';
     import { onDestroy, onMount, tick } from 'svelte';
     import { page } from '$app/stores';
+    import { beforeNavigate } from '$app/navigation';
 // Import clipboard components
     import FileTransfer from '$components/clipboard/FileTransfer.svelte';
     import SessionManager from '$components/clipboard/SessionManager.svelte';
@@ -361,6 +362,12 @@
             headerManualOverride = 'collapsed';
         }, HEADER_AUTO_COLLAPSE_DELAY_MS);
     }
+
+    // The side menu sits next to a live session, and leaving this page ends it.
+    beforeNavigate(({ to, cancel }) => {
+        if (!isConnected || !to?.url.pathname.endsWith('/clipboard/text')) return;
+        if (!window.confirm($t('clipboard.qr_text.leave_confirm'))) cancel();
+    });
 
 // Lifecycle functions
     onMount(async () => {

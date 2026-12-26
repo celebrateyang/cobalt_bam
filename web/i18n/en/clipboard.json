@@ -230,5 +230,27 @@
         "session_full": "Session is full",
         "connection_failed": "Connection failed",
         "encryption_failed": "Encryption failed"
+    },
+    "qr_text": {
+        "nav_transfer": "File transfer & chat",
+        "nav_text": "Send text to phone",
+        "title": "Send text to your phone",
+        "description": "Type text on your computer, scan the QR code with your phone, and copy it from the page that opens. No sign-in or app needed.",
+        "placeholder": "Type or paste text here",
+        "qr_empty": "Enter some text and the QR code will appear here",
+        "qr_hint": "Scan with your phone's camera or browser",
+        "limit": "Up to about 900 English letters. Other scripts and emoji take more space.",
+        "too_long": "This text is too long for a QR code. Shorten it, or use:",
+        "privacy": "The text is stored only in the QR code and is not uploaded to our servers. Anyone who has the code can read it, so don't use it for passwords.",
+        "received_title": "Text received",
+        "received_hint": "This text came from the QR code you scanned.",
+        "copy": "Copy text",
+        "copied": "Copied",
+        "copy_failed": "Couldn't copy automatically. Press and hold the text above to copy it.",
+        "invalid": "This QR code is incomplete. Please scan it again.",
+        "write_own": "Send my own text",
+        "leave_confirm": "Switching pages will disconnect the current session. Switch anyway?",
+        "seo_title": "Send Text from Computer to Phone by QR Code - FreeSaveVideo",
+        "seo_description": "Type text on your computer, scan the QR code with your phone and copy it. Free, with no sign-in or app to install."
     }
 }

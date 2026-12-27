@@ -12,11 +12,15 @@ const {redditPhotoHandoff,safeRedditPostUrl}=exports;
 const post='https://www.reddit.com/r/pics/comments/abc123/example';
 const error=code=>({status:'error',error:{code}});
 
-test('known gallery can open extension instructions before any API or points call',()=>{
+test('known gallery opens extension instructions after starting protection but before any cost prompt or download request',()=>{
     assert.equal(redditPhotoHandoff('https://www.reddit.com/gallery/abc123'),'confirmed');
     assert.equal(redditPhotoHandoff(post),null);
     const handler=readFileSync(new URL('../src/lib/api/saving-handler.ts',import.meta.url),'utf8');
-    assert.ok(handler.indexOf("redditPhotoHandoff(selectedRequest.url) === 'confirmed'")<handler.indexOf('const signedIn = await requireDownloadAuth()'));
+    // An explicit download click starts new-user protection first (docs/api.md).
+    const order=['const signedIn = await requireDownloadAuth()','await fetchCurrentUserPointsProfile(true)',
+        "redditPhotoHandoff(selectedRequest.url) === 'confirmed'",'await confirmPointsPreview(','await API.request('].map(step=>handler.indexOf(step));
+    assert.ok(order.every(index=>index>=0),String(order));
+    assert.deepEqual(order,[...order].sort((a,b)=>a-b));
 });
 test('explicit image response and blocked unknown post have different wording',()=>{
     assert.equal(redditPhotoHandoff(post,error('error.api.reddit.browser_required')),'confirmed');
@@ -38,5 +42,12 @@ test('dialog uses the configured store link component and safely renders origina
     assert.ok(dialog.includes('{errorText}'));
     assert.equal(dialog.includes('{@html'),false);
     const prompt=readFileSync(new URL('../src/components/dialog/ExtensionInstallPrompt.svelte',import.meta.url),'utf8');
-    assert.ok(prompt.includes('href={FREESAVEVIDEO_EXTENSION_STORE_URL}'));
+    assert.ok(prompt.includes('href={getFreeSaveVideoExtensionStoreUrl(preferredBrowser)}'));
+    const source=ts.transpileModule(readFileSync(new URL('../src/lib/extension/freesavevideo.ts',import.meta.url),'utf8'),{
+        compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+    }).outputText;
+    for(const [userAgent,host] of [['Chrome/140.0 Safari/537.36','chromewebstore.google.com'],['Chrome/140.0 Safari/537.36 Edg/140.0','microsoftedge.microsoft.com']]){
+        const extension={}; vm.runInNewContext(source,{exports:extension,navigator:{userAgent}});
+        assert.equal(new URL(extension.getFreeSaveVideoExtensionStoreUrl()).hostname,host);
+    }
 });

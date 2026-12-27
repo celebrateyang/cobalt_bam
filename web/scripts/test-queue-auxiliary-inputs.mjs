@@ -40,6 +40,7 @@ async function download(workerArgs, contentType, payload = 'auxiliary bytes') {
     vm.runInNewContext(fetchCode, {
         exports: {}, self, console: { ...console, debug() {} }, URL, Date, Error, TypeError, DOMException, AbortController,
         require(name) {
+            if (name === '$lib/storage/space') return { describeStorage: () => assert.fail('no storage error expected') };
             assert.equal(name, '$lib/storage');
             return { init: async () => ({
                 async write(data) { chunks.push(Buffer.from(data)); return data.length; },

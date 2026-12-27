@@ -99,6 +99,7 @@ const runHls = async ({ failLast = false, dropOnce = false, forbidden = false, i
         setTimeout:(fn, ms)=>{ if (ms <= 10_000) setImmediate(fn); return 1; }, clearTimeout(){}, setInterval:()=>1, clearInterval(){},
         require: name => {
             if (name === '@freesavevideo/amazon-direct/transmux') return transmux;
+            if (name === '$lib/storage/space') return { describeStorage: async () => ({ storageFreeBytes: 0 }) };
             assert.equal(name,'$lib/storage'); return {init:async()=>storage,retype:file=>file};
         },
         fetch:async(url, options)=>{
@@ -157,6 +158,7 @@ test('HLS storage quota exhaustion is reported and partial data is cleaned up', 
     const result = await runHls({quotaError:true});
     assert.equal(result.destroyed,true);
     assert.equal(result.messages.at(-1).error,'queue.storage.quota_exceeded');
+    assert.deepEqual({...result.messages.at(-1).diagnostic},{errorName:'QuotaExceededError',storageFreeBytes:0});
     assert.equal(result.messages.some(m=>m.result),false);
 });
 

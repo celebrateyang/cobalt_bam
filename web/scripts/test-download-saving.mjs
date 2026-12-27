@@ -443,6 +443,7 @@ test("iPhone queue saving and repeat saving reuse the result and dialog callback
     assert.deepEqual(f.dom, []);
 });
 
+// GA4 treats an event parameter named "source" as the traffic source.
 test("saving telemetry does not include filenames, links or account data", () => {
     const calls = [];
     const { trackSave } = load("src/lib/analytics/saving.ts", {}, {
@@ -450,7 +451,7 @@ test("saving telemetry does not include filenames, links or account data", () =>
     });
     trackSave("cancelled", "share", { source: "queue", repeat: true, taskId: "private-task" });
     assert.deepEqual(JSON.parse(JSON.stringify(calls[0][2])), {
-        action: "cancelled", method: "share", source: "queue", repeat: true,
+        action: "cancelled", method: "share", save_source: "queue", repeat: true,
     });
 });
 

@@ -15,10 +15,11 @@ function dialog({ ios = true, outcome = 'shared', directDownload = true } = {}) 
         }
     }
     source += '\nexports.api = { completeDownload, downloadFromUrl, save, state: () => ({ file, saveStarted, statusText, saving }) };';
-    const exports = {}, downloads = [], saves = [];
+    const exports = {}, downloads = [], saves = [], tracked = [];
     vm.runInNewContext(ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText, {
+        trackSave: (action, method) => tracked.push([action, method]),
         exports, File, Blob, TextDecoder, Uint8Array, AbortController,
         URL: { createObjectURL: () => 'blob:video', revokeObjectURL() {} },
         device: { is: { iOS: ios }, supports: { directDownload, share: true } }, get: value => value, t: key => key,
@@ -27,7 +28,7 @@ function dialog({ ios = true, outcome = 'shared', directDownload = true } = {}) 
         fetch: async () => new Response(new Uint8Array(2048), { headers: { 'content-type': 'application/octet-stream' } }),
         onMount() {}, onDestroy() {},
     });
-    return { ...exports.api, downloads, saves };
+    return { ...exports.api, downloads, saves, tracked };
 }
 
 test('iOS waits for a fresh tap and shares the actual ready file', async () => {
@@ -61,6 +62,7 @@ test('desktop keeps automatic download and generic video MIME becomes playable M
     await d.downloadFromUrl('https://cdn.example/video', new AbortController().signal);
     assert.equal(d.downloads.length, 1);
     assert.equal(d.downloads[0].type, 'video/mp4');
+    assert.deepEqual(d.tracked, [['attempt', 'download'], ['download', 'download']]);
 });
 
 test('preview dialog installed iOS uses native sharing for the ready file', async () => {

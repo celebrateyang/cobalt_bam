@@ -18,6 +18,9 @@ const fixture = ({ tokenStalled = false, syncFailed = false } = {}) => {
     };
     const dependencies = {
         '$app/environment': { browser: true },
+        '$app/navigation': { goto: () => assert.fail('startup must not navigate') },
+        '$lib/auth/clerk-router': { createClerkNavigate: () => () => assert.fail('startup must not navigate') },
+        '$lib/analytics/clarity-identity': { identifyClarityUser() {} },
         'svelte/store': { writable, get: store => store.value, derived() {} },
         '$lib/env': { default: { CLERK_PUBLISHABLE_KEY: 'pk_test' } },
         '$lib/i18n/translations': { INTERNAL_locale: writable('en') },

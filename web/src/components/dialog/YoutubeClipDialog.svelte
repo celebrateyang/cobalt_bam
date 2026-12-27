@@ -8,7 +8,7 @@
     import { isAudioDownload, splitIntoEpisodes } from '$lib/youtube-clip/episodes';
     import { device } from '$lib/device';
     import { page } from '$app/stores';
-    import { showSingleDownloadOffer } from '$lib/points/ui';
+    import { showDownloadOffer } from '$lib/points/ui';
     import { savePendingLaunchIntent } from '$lib/pwa/launch-intent';
     import MobileClipTip from './MobileClipTip.svelte';
     import YoutubeEpisodes from './YoutubeEpisodes.svelte';
@@ -200,7 +200,7 @@
     function getPoints({ current, required }: PointsShortage) {
         savePendingLaunchIntent(sourceUrl, { autostart: true });
         const { pathname, search, hash } = $page.url;
-        showSingleDownloadOffer(current, required, `${pathname}${search}${hash}`, cancel);
+        showDownloadOffer(current, required, `${pathname}${search}${hash}`, cancel);
     }
     function backToEditing() {
         state = 'editing'; errorKey = ''; autoSaved = false;

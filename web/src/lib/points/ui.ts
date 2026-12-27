@@ -269,26 +269,28 @@ export const showPointsInsufficientDialog = (
   });
 };
 
-// Only single-download failures opt into the offer. Batch and Discover retain
-// their existing dialog and navigation behavior.
-export const showSingleDownloadOffer = (
+// Single, batch and queue downloads share this offer. Discover retains its
+// existing dialog and navigation behavior.
+export const showDownloadOffer = (
   currentPoints: number,
   requiredPoints: number,
   redirectPath?: string | null,
   // Closes a dialog underneath once the user leaves for checkout.
   onLeave?: () => void,
+  source: "single_download" | "batch_download" = "single_download",
 ) => {
   if (/^\/[^/]+\/discover(?:\/|$)/.test(get(page)?.url?.pathname || "")) {
     showPointsInsufficientDialog(currentPoints, requiredPoints, onLeave, redirectPath);
     return;
   }
-  trackTopupPrompt("view", "single_download", currentPoints, requiredPoints);
+  trackTopupPrompt("view", source, currentPoints, requiredPoints);
   createDialog({
-    id: "single-download-offer",
+    id: "download-offer",
     type: "download-offer",
     currentPoints,
     requiredPoints,
     redirectPath,
+    source,
     onLeave,
   });
 };

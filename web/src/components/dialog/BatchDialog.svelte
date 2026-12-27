@@ -9,7 +9,7 @@
     } from "$lib/api/collection-memory";
     import {
         fetchCurrentUserPointsProfile,
-        showPointsInsufficientDialog as openPointsInsufficientDialog,
+        showDownloadOffer,
     } from "$lib/points/ui";
     import {
         clearPendingBatchIntent,
@@ -295,9 +295,8 @@
 
     const showPointsInsufficient = (currentPoints: number, requiredPoints: number) => {
         persistCurrentBatchIntent(true);
-        openPointsInsufficientDialog(currentPoints, requiredPoints, () => {
-            close?.();
-        }, `${$page.url.pathname}${$page.url.search}${$page.url.hash}`);
+        showDownloadOffer(currentPoints, requiredPoints,
+            `${$page.url.pathname}${$page.url.search}${$page.url.hash}`, () => close?.(), "batch_download");
     };
 
     const showPointsError = () => {

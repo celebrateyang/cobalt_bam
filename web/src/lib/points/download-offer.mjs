@@ -17,6 +17,13 @@ export const PASS_PRODUCT_KEY = "member_3day_buymeacoffee";
  * @property {string[]} [entitlements]
  * @property {{dailySuccessfulDownloads?: number}} [limits]
  */
+/**
+ * Passes shorter than a month end before a monthly limit matters.
+ * @param {{durationDays?: number, limits?: {monthlySuccessfulDownloads?: number}}} pass
+ */
+export const hasMonthlyLimit = (pass) => Number(pass.durationDays) >= 30 &&
+    Number(pass.limits?.monthlySuccessfulDownloads) > 0;
+
 /** @param {OfferProduct | null | undefined} product @param {string} [currency] */
 export const isAvailableOffer = (product, currency = "USD") => Boolean(product &&
     product.enabled === true && product.currency === currency &&

@@ -61,6 +61,7 @@ type DownloadOfferDialog = Dialog & {
     currentPoints: number,
     requiredPoints: number,
     redirectPath?: string | null,
+    source?: "single_download" | "batch_download",
     onLeave?: () => void,
 };
 

@@ -40,8 +40,7 @@ import { redditPhotoHandoff } from "$lib/api/reddit-photo-handoff";
 import { isAparatMediaURL } from "$lib/api/aparat-media";
 import {
     fetchCurrentUserPointsProfile,
-    showSingleDownloadOffer,
-    showPointsInsufficientDialog,
+    showDownloadOffer,
 } from "$lib/points/ui";
 import {
     clerkEnabled,
@@ -1160,11 +1159,7 @@ const runSavingHandler = async ({
                 }
 
                 if (!shouldSuppressError(response.error.code)) {
-                    if (queueMeta) {
-                        showPointsInsufficientDialog(current, required, null, getCurrentRedirectPath());
-                    } else {
-                        showSingleDownloadOffer(current, required, getCurrentRedirectPath());
-                    }
+                    showDownloadOffer(current, required, getCurrentRedirectPath());
                 }
                 return response;
             }

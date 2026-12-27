@@ -70,6 +70,27 @@ test('Chinese insufficient-points offers keep their existing flow', () => {
     assert.equal(h.calls.dialogs[0].buttons[1].main, true);
 });
 
+test('batch downloads open the shared offer and close the batch dialog when leaving', () => {
+    const h = dialogHarness('en');
+    const onLeave = () => {};
+    const offer = (path, source) => { h.context.page.url = { pathname: path };
+        vm.runInContext('showDownloadOffer', h.context)(2, 4, path, onLeave, source); return h.calls.dialogs.at(-1); };
+    const batch = offer('/en', 'batch_download');
+    assert.equal(batch.type, 'download-offer');
+    assert.deepEqual([batch.currentPoints, batch.requiredPoints, batch.redirectPath, batch.source], [2, 4, '/en', 'batch_download']);
+    assert.equal(batch.onLeave, onLeave);
+    assert.deepEqual(h.calls.events.at(-1), ['view', 'batch_download', 2, 4]);
+    assert.equal(offer('/en').source, 'single_download');
+    assert.equal(offer('/en/discover').type, 'small');
+});
+
+test('only passes of a month or longer mention the monthly limit', async () => {
+    const { hasMonthlyLimit } = await import('../src/lib/points/download-offer.mjs');
+    const limits = { monthlySuccessfulDownloads: 5000 };
+    assert.deepEqual([1, 3, 30, 365].map(durationDays => hasMonthlyLimit({ durationDays, limits })), [false, false, true, true]);
+    assert.equal(hasMonthlyLimit({ durationDays: 30 }), false);
+});
+
 const account = readFileSync(new URL('../src/routes/[lang]/account/+page.svelte', import.meta.url), 'utf8');
 const accountAst = ts.createSourceFile('account.ts', account.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1], ts.ScriptTarget.Latest, true);
 const checkout = accountAst.statements.find(s => ts.isVariableStatement(s) &&

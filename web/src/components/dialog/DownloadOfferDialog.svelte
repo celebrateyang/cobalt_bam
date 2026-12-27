@@ -5,7 +5,7 @@
     import { t } from "$lib/i18n/translations";
     import { currentApiURL } from "$lib/api/api-url";
     import { accountPath, fetchCurrentUserPointsProfile } from "$lib/points/ui";
-    import { isAvailableOffer, OFFER_PROVIDER, SHARE_REWARD_POINTS, sortPassOffers } from "$lib/points/download-offer.mjs";
+    import { hasMonthlyLimit, isAvailableOffer, OFFER_PROVIDER, SHARE_REWARD_POINTS, sortPassOffers } from "$lib/points/download-offer.mjs";
     import { trackTopupPrompt, trackShareRewardStep } from "$lib/analytics/commerce";
     import { formatOfferEnd, originalYearlyPrice } from "$lib/membership/yearly-offer";
     import DialogContainer from "./DialogContainer.svelte";
@@ -17,6 +17,7 @@
     export let currentPoints: number;
     export let requiredPoints: number;
     export let redirectPath: string | null = null;
+    export let source: "single_download" | "batch_download" = "single_download";
     export let onLeave: (() => void) | undefined = undefined;
     type Offer = { key: string; points?: number; durationDays?: number; amountFen: number; currency: string; enabled?: boolean; billingType?: string;
         limits?: { dailySuccessfulDownloads?: number; monthlySuccessfulDownloads?: number };
@@ -98,7 +99,7 @@
         busyAction = kind;
         purchaseError = "";
         try {
-            try { trackTopupPrompt(kind === "credit" ? "topup" : "membership", "single_download", currentPoints, requiredPoints); } catch { /* Best-effort analytics. */ }
+            try { trackTopupPrompt(kind === "credit" ? "topup" : "membership", source, currentPoints, requiredPoints); } catch { /* Best-effort analytics. */ }
             const target = new URL(accountPath(kind === "credit" ? "topup" : "membership", redirectPath), window.location.origin);
             target.searchParams.set("provider", provider);
             target.searchParams.set("checkout_product", product.key);
@@ -133,7 +134,7 @@
     <div class="dialog-body offer-dialog offer-controls">
         <header>
             <h2>{sharing ? $t("dialog.offer.share_title", { count: SHARE_REWARD_POINTS }) : $t("dialog.offer.title")}</h2>
-            <button class="close" aria-label={$t("dialog.offer.close")} on:click={() => { trackTopupPrompt("dismiss", "single_download", currentPoints, requiredPoints); close(); }}>&times;</button>
+            <button class="close" aria-label={$t("dialog.offer.close")} on:click={() => { trackTopupPrompt("dismiss", source, currentPoints, requiredPoints); close(); }}>&times;</button>
         </header>
         <p class="balance">{$t("dialog.offer.balance", { current: currentPoints, required: requiredPoints, gap })}</p>
         <div class="offer-layout">
@@ -170,7 +171,7 @@
                             <strong class="price">{price(pass)}</strong></div></div>
                             {#if originalPrice}<p class="note">{$t("auth.membership_original_price", { price: price({ ...pass, amountFen: originalPrice.amountFen }), from: originalPrice.from, to: originalPrice.to })}</p>{/if}
                             {#if pass.offer}<p class="offer-until">{$t("auth.membership_offer_until", { date: formatOfferEnd(pass.offer.endsAt, $page.params.lang), price: price({ ...pass, amountFen: pass.offer.regularAmountFen }) })}</p>{/if}
-                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if pass.limits?.monthlySuccessfulDownloads}{$t("auth.membership_monthly_limit", { limit: pass.limits.monthlySuccessfulDownloads })}{/if}</p>
+                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if hasMonthlyLimit(pass)}{$t("auth.membership_monthly_limit", { limit: pass.limits?.monthlySuccessfulDownloads })}{/if}</p>
                             <button class="offer-action offer-action--primary" disabled={busy} aria-busy={busyAction === "membership"} on:click={() => buy("membership", pass)}>
                                 {#if busyAction === "membership"}<span class="offer-spinner" aria-hidden="true"></span>{/if}
                                 <span>{busyAction === "membership" ? $t("dialog.offer.opening") : $t("dialog.offer.buy_pass", { days: pass.durationDays })}</span>

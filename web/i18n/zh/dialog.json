@@ -29,7 +29,7 @@
     "offer.opening": "正在打开…",
     "offer.scroll_more": "向下滑动查看更多",
     "offer.all_plans": "查看更多方案",
-    "offer.title": "继续下载这个视频",
+    "offer.title": "继续下载",
     "offer.balance": "本次需要 {{ required }} 积分，当前余额 {{ current }} 积分，还差 {{ gap }} 积分。",
     "offer.pass_title": "{{ days }} 天下载通行证",
     "offer.pass_body": "下载无需消耗积分。",

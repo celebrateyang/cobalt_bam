@@ -19,7 +19,8 @@ spec:
       template:
         metadata:
           labels:
-            {{- include "cobalt-chart.selectorLabels" . | nindent 12 }}
+            # Must not match the API Service selector, or this pod receives API traffic.
+            app.kubernetes.io/component: points-holds-cleanup
         spec:
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:

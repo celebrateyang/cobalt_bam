@@ -5,7 +5,8 @@ import {
     getGuidePriority,
     isDownloadAvailableInLanguage,
 } from '$lib/seo/internal-links';
-import { getSeoLandingLocale, getSeoLandingPage } from '$lib/seo/landing-pages';
+import { getGuideContent } from '$lib/seo/guide-content';
+import { loadPlatformCopy } from '$lib/seo/platform-copy';
 
 export const prerender = true;
 
@@ -14,21 +15,19 @@ const languages = ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', '
 export const entries = () => languages.map((lang) => ({ lang }));
 
 export const load: PageLoad = async ({ params }) => {
+    await loadPlatformCopy(params.lang);
     const guides = guidePages
         .filter((guide) => isDownloadAvailableInLanguage(guide.landingSlug, params.lang))
         .map((guide) => {
-            const landing = getSeoLandingPage(guide.landingSlug);
-            if (!landing) return null;
-            const locale = getSeoLandingLocale(landing, params.lang);
+            const content = getGuideContent(guide, params.lang);
             return {
                 slug: guide.slug,
                 landingSlug: guide.landingSlug,
                 platform: guide.platform,
-                title: locale.h1,
-                lede: locale.lede,
+                title: content.title,
+                lede: content.lede,
             };
         })
-        .filter((guide): guide is NonNullable<typeof guide> => Boolean(guide))
         .sort((a, b) => {
             const priorityDiff = getGuidePriority(a.slug) - getGuidePriority(b.slug);
             return priorityDiff !== 0 ? priorityDiff : a.title.localeCompare(b.title, params.lang);

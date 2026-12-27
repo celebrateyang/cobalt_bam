@@ -3,11 +3,11 @@
     "meowbalt": "FreeSaveVideo",
     "beta": "stabil",
     "or": "atau",
-    "embed.description": "Unduh video gratis dari YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Amazon Live, NAVER, Instagram, Threads, Facebook, dan Twitter. Tidak diperlukan registrasi. Unduhan cepat dan bebas tanda air.",
+    "embed.description": "Tempel satu link, playlist, atau beberapa link, lalu simpan videonya sebagai MP4 atau suaranya saja. Bisa untuk YouTube, TikTok, Instagram, Facebook, dan banyak situs lain.",
     "guide": {
-        "title": "Cara Download Video Online dengan FreeSaveVideo",
-        "description1": "FreeSaveVideo memungkinkan Anda mengunduh video online tanpa menginstal perangkat lunak. Tempel tautan platform yang didukung, termasuk tautan NAVER / Naver Korea, dan simpan video HD yang tersedia jika memungkinkan.",
-        "description2": "Anda dapat memproses tautan tunggal, unduhan batch, halaman koleksi dan daftar putar, lalu beralih ke mode audio saja atau senyap sebelum menyimpan."
+        "title": "Cara download video online",
+        "description1": "Salin link video dari aplikasi atau situs tempat kamu menonton, tempel di kolom di atas, lalu tekan unduh. Tidak perlu memasang apa pun.",
+        "description2": "Sebelum mulai, kamu bisa memilih suaranya saja atau video tanpa suara. Kalau menempel beberapa link atau playlist, centang video yang diinginkan."
     },
     "notification": {
         "youtube_outage": "Unduhan YouTube sementara tidak tersedia karena gangguan jaringan. Layanan diperkirakan pulih 18 jam setelah pengumuman ini diterbitkan ({{date}} UTC). Terima kasih atas kesabaran Anda.",
@@ -50,9 +50,9 @@
     },
     "seo": {
         "home": {
-            "title": "Daftar Putar & Pengunduh Video Batch - FreeSaveVideo",
-            "description": "Unduh daftar putar publik, koleksi, dan beberapa tautan video yang didukung di satu tempat. Tinjau tugas batch, coba lagi kegagalan, pilih kualitas yang tersedia, dan simpan ke folder di browser yang kompatibel. Ini juga mendukung video Saluran WeChat publik dan unduhan multi-video yang dapat dipilih dari artikel Akun Resmi WeChat.",
-            "keywords": "pengunduh daftar putar, pengunduh video batch, unduh banyak video, pengunduh daftar putar YouTube, pengunduh video massal, simpan video ke folder, pengunduh video online pengunduh video Saluran WeChat, pengunduhan video Akun Resmi WeChat, unduh video mp.weixin.qq.com"
+            "title": "Download Playlist & Banyak Video Sekaligus - FreeSaveVideo",
+            "description": "Tempel satu link, playlist, atau beberapa link, lalu simpan videonya sebagai MP4 atau suaranya saja. Bisa untuk YouTube, TikTok, Instagram, Facebook, dan banyak situs lain.",
+            "keywords": "download playlist, download banyak video, download video online, download video dari link"
         },
         "transfer": {
             "title": "Transfer File Online Gratis - Tidak Perlu Aplikasi | Bagikan P2P | Lintas Perangkat | FreeSaveVideo",

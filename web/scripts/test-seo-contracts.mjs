@@ -50,6 +50,7 @@ function evaluate(source, filename) {
 
 function load(filename) {
     filename = resolve(root, filename);
+    if (existsSync(resolve(filename, 'index.ts'))) filename = resolve(filename, 'index.ts');
     if (!existsSync(filename)) filename += '.ts';
     if (!cache.has(filename)) {
         const source = readFileSync(filename, 'utf8');
@@ -110,6 +111,8 @@ const routes = load('src/lib/seo/route-locales.ts');
 const links = load('src/lib/seo/internal-links.ts');
 const { supportedLanguages } = load('src/lib/seo/language-routing.ts');
 const { seoLandingSlugs, getSeoLandingPage, getSeoLandingLocale } = load('src/lib/seo/landing-pages.ts');
+const { loadPlatformCopy } = load('src/lib/seo/platform-copy/index.ts');
+await Promise.all(supportedLanguages.map(loadPlatformCopy));
 
 test('focused platform forms accept source pages and reject lookalikes, feeds and cross-platform input', () => {
     const { parsePlatformDownloadInput: parse } = load('src/lib/seo/platform-download-input.ts');
@@ -935,9 +938,7 @@ test('every advertised download and guide detail renders localized shared labels
                     || params.slug === 'suno-downloader'
                     || params.slug === 'google-drive-video-downloader'
                     || load('src/lib/seo/tiktok-content.ts').isTiktokLanding(params.slug)
-                    || (params.lang === 'en' && params.slug === 'vimeo-video-download')
-                    || (params.lang === 'de' && load('src/lib/seo/de-priority-landings.ts').isDePriorityLanding(params.slug))
-                    || (params.lang === 'th' && load('src/lib/seo/th-priority-landings.ts').isThPriorityLanding(params.slug));
+                    || (params.lang === 'en' && params.slug === 'vimeo-video-download');
                 if (!focused) assert(hasLabel('h2', labels.toolsWithoutPoints), context);
                 assert(hasLabel('h3', labels.corePages), context);
                 assert(hasLabel('h3', labels.similarDownloads), context);
@@ -1099,16 +1100,12 @@ test('TikTok pilot SSR separates download tasks from saving guides without dupli
     assert.equal(getTiktokGuideContent('youtube-download-guide', 'en'), null);
 });
 
-test('TikTok sitemap dates track the edited pages without refreshing unrelated content', async () => {
-    const { tiktokContentUpdatedAt } = load('src/lib/seo/tiktok-content.ts');
+test('Every landing and guide page has a stable sitemap date', async () => {
     const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
     const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map(match => match[1]);
-    const tiktokEntries = entries.filter(entry => /\/(download|guide)\/tiktok-/.test(entry));
-    assert(tiktokEntries.length > supportedLanguages.length, 'translated TikTok pages must be listed');
-    for (const entry of tiktokEntries) assert(entry.includes(`<lastmod>${tiktokContentUpdatedAt}</lastmod>`));
-    for (const entry of entries.filter(entry => !tiktokEntries.includes(entry))) {
-        assert(!entry.includes(`<lastmod>${tiktokContentUpdatedAt}</lastmod>`));
-    }
+    const copyEntries = entries.filter(entry => /\/(download|guide)\/[a-z]/.test(entry));
+    assert(copyEntries.length > supportedLanguages.length, 'translated landing and guide pages must be listed');
+    for (const entry of copyEntries) assert(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(entry), entry);
 });
 
 test('Korean guide hubs and usage notes do not fall back to English', async () => {
@@ -1176,17 +1173,13 @@ test('English and Chinese home and FAQ copy avoid unsupported service and privat
             assert.doesNotMatch(JSON.stringify({ home, faq }), /100\s*\+/, lang);
             assert.doesNotMatch(home.platforms.facebook.desc, /public and private|\u516c\u5f00\/\u79c1\u5bc6/, lang);
             if (lang === 'en') {
-                assert.match(home.platforms.description, /supported services list/);
-                assert.match(home.platforms.description, /source and parsing result/);
-                assert.match(home.platforms.facebook.desc, /public Facebook videos and Reels/);
-                assert.match(home.platforms.facebook.desc, /Private or login-required content is not supported/);
-                assert.match(faq.items.supported_platforms.a, /Only publicly accessible content is supported/);
+                assert.match(home.platforms.facebook.desc, /public Facebook videos, Reels/);
+                assert.match(home.platforms.facebook.desc, /Private videos and videos behind a login do not work/);
+                assert.match(faq.items.supported_platforms.a, /has to be public[\s\S]*Private, paid and copy-protected videos cannot be saved/);
             } else {
-                assert.match(home.platforms.description, /\u652f\u6301\u7684\u7f51\u7ad9/);
-                assert.match(home.platforms.description, /\u5b9e\u9645\u89e3\u6790\u7ed3\u679c/);
                 assert.match(home.platforms.facebook.desc, /\u516c\u5f00\u7684 Facebook/);
                 assert.match(home.platforms.facebook.desc, /\u4e0d\u652f\u6301\u79c1\u5bc6\u6216\u5fc5\u987b\u767b\u5f55/);
-                assert.match(faq.items.supported_platforms.a, /\u4ec5\u652f\u6301\u516c\u5f00\u53ef\u8bbf\u95ee\u7684\u5185\u5bb9/);
+                assert.match(faq.items.supported_platforms.a, /\u5fc5\u987b\u662f\u516c\u5f00\u7684[\s\S]*\u79c1\u5bc6\u3001\u4ed8\u8d39\u548c\u52a0\u5bc6\u7684\u89c6\u9891\u4e0d\u80fd\u4fdd\u5b58/);
             }
             setTestLocale(lang, '');
             const homeHtml = homeSections.render({
@@ -1228,9 +1221,9 @@ test('Thai downloader copy matches production account, public-content and loggin
 
     assert.match(faq.youtube_supported.a, /YouTube/);
     assert.match(faq.youtube_supported.a, /สาธารณะ/);
-    assert.match(faq.need_login.a, /เข้าสู่ระบบ/);
+    assert.match(faq.need_login.a, /เข้าสู่ระบบ|ล็อกอิน/);
     assert.match(home.platforms.facebook.desc, /สาธารณะ/);
-    assert.match(faq.supported_platforms.a, /yt-dlp/);
+    assert.match(faq.supported_platforms.a, /สาธารณะ/);
     assert.doesNotMatch(faq.supported_platforms.a, /100\+/);
     assert.doesNotMatch(privacy, /URL ต้นทาง/);
     assert.match(privacy, /2 วัน/);
@@ -1249,7 +1242,7 @@ test('Japanese downloader copy matches production account, public-content and lo
     assert.match(faq.youtube_supported.a, /公開/);
     assert.match(faq.need_login.a, /ログイン/);
     assert.match(home.platforms.facebook.desc, /公開/);
-    assert.match(faq.supported_platforms.a, /yt-dlp/);
+    assert.match(faq.supported_platforms.a, /公開/);
     assert.doesNotMatch(faq.supported_platforms.a, /100\+|100以上/);
     assert.doesNotMatch(privacy, /URL.*(?:保存|保持|記録)|(?:保存|保持|記録).*URL/);
     assert.match(privacy, /2 日/);

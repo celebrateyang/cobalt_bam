@@ -191,13 +191,13 @@
         "invalid_url_alert": "Bitte geben Sie einen Link ein, der mit http(s) beginnt."
     },
     "environment": {
-        "checking_label": "Kompatibilitaetscheck",
-        "checking_title": "Browser wird geprueft",
+        "checking_label": "Kompatibilitätsprüfung",
+        "checking_title": "Browser wird geprüft",
         "checking_body": "Recorder wird vorbereitet...",
-        "blocked_label": "Geraet nicht unterstuetzt",
+        "blocked_label": "Gerät nicht unterstützt",
         "mobile_title": "Nutze diesen Recorder am Computer",
-        "mobile_body": "Diese Aufnahmeseite ist auf Smartphones sehr rechenintensiv. Oeffne sie bitte auf einem Desktop oder Laptop.",
-        "wechat_title": "Oeffne diese Seite in Chrome oder Edge",
-        "wechat_body": "Der WeChat-In-App-Browser unterstuetzt diesen Recorder nicht zuverlaessig. Kopiere den Link und oeffne ihn in Chrome oder Microsoft Edge."
+        "mobile_body": "Diese Aufnahmeseite ist auf Smartphones sehr rechenintensiv. Öffne sie bitte auf einem Desktop oder Laptop.",
+        "wechat_title": "Öffne diese Seite in Chrome oder Edge",
+        "wechat_body": "Der In-App-Browser von WeChat unterstützt diesen Recorder nicht zuverlässig. Kopiere den Link und öffne ihn in Chrome oder Microsoft Edge."
     }
 }

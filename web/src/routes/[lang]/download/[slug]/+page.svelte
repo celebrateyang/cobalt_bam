@@ -5,9 +5,9 @@
     import { getSeoLandingLocale } from '$lib/seo/landing-pages';
     import { getDailymotionUi } from '$lib/seo/dailymotion-ui';
     import { getYouTubeCopy } from '$lib/youtube/copy';
-    import { isDePriorityLanding } from '$lib/seo/de-priority-landings';
-    import { isThPriorityLanding } from '$lib/seo/th-priority-landings';
-    import { getPlatformKey, getSeoRuntimeContent } from '$lib/seo/runtime-content';
+    import { getGuideContent } from '$lib/seo/guide-content';
+    import { getGuidePage } from '$lib/seo/guide-pages';
+    import { getSeoRuntimeContent } from '$lib/seo/runtime-content';
     import { FREESAVEVIDEO_EXTENSION_STORE_URL } from '$lib/extension/freesavevideo';
     import { socialPlatformForSlug } from '$lib/seo/social-download-content';
     import { isTiktokLanding } from '$lib/seo/tiktok-content';
@@ -43,13 +43,13 @@
     $: isJa = data.lang === 'ja';
     $: isTh = data.lang === 'th';
     const extraCopy: Record<string, Record<string, string>> = {
-        es: { directory: 'Directorio de descargadores populares', guide: 'Cómo usar', guides: 'Guías de descarga populares', faq: 'Preguntas frecuentes de descarga', discover: 'Descubrir vídeos populares', related: 'Enlaces relacionados', core: 'Páginas principales', similar: 'Descargas similares', home: 'Inicio', download: 'Descargar', breadcrumb: 'Ruta de navegación', browser: 'Navegador web', capability: 'Resumen de funciones', collection: 'Otros formatos de colecciones compatibles', practical: 'Consejos prácticos de descarga', flow: 'Proceso de descarga y guardado', advantages: 'Ventajas de la plataforma', troubleshooting: 'Solución de problemas por plataforma', guidance: 'Indicaciones clave', checklist: 'Lista de comprobación', failures: 'Casos de error y soluciones' },
-        fr: { directory: 'Répertoire des téléchargeurs populaires', guide: 'Comment utiliser', guides: 'Guides de téléchargement populaires', faq: 'FAQ sur le téléchargement', discover: 'Découvrir les vidéos populaires', related: 'Liens associés', core: 'Pages principales', similar: 'Téléchargements similaires', home: 'Accueil', download: 'Télécharger', breadcrumb: 'Fil d’Ariane', browser: 'Navigateur web', capability: 'Résumé des fonctionnalités', collection: 'Autres formats de collections compatibles', practical: 'Conseils pratiques de téléchargement', flow: 'Parcours de téléchargement et d’enregistrement', advantages: 'Avantages de la plateforme', troubleshooting: 'Dépannage par plateforme', guidance: 'Conseils essentiels', checklist: 'Liste de vérification', failures: 'Cas d’échec et solutions' },
-        de: { directory: 'Beliebte Video-Downloader', guide: 'Verwendung von', guides: 'Beliebte Download-Anleitungen', faq: 'Häufige Downloadfragen', discover: 'Beliebte Videos entdecken', related: 'Verwandte Links', core: 'Hauptseiten', similar: 'Ähnliche Downloads', home: 'Startseite', download: 'Download', downloader: 'Downloader öffnen', breadcrumb: 'Brotkrümelnavigation', browser: 'Webbrowser', capability: 'Funktionsübersicht', collection: 'Weitere unterstützte Sammlungsformate', practical: 'Praktische Download-Tipps', flow: 'Download- und Speichervorgang', advantages: 'Plattformvorteile', troubleshooting: 'Plattformspezifische Fehlerbehebung', guidance: 'Wichtige Hinweise', checklist: 'Erfolgscheckliste', failures: 'Fehlerfälle und Lösungen' },
-        vi: { directory: 'Danh mục công cụ tải video phổ biến', guide: 'Cách sử dụng', guides: 'Hướng dẫn tải xuống phổ biến', faq: 'Câu hỏi thường gặp', discover: 'Khám phá video phổ biến', related: 'Liên kết liên quan', core: 'Trang chính', similar: 'Nội dung tải tương tự', home: 'Trang chủ', download: 'Tải xuống', breadcrumb: 'Đường dẫn điều hướng', browser: 'Trình duyệt web', capability: 'Tóm tắt tính năng', collection: 'Các định dạng bộ sưu tập khác được hỗ trợ', practical: 'Mẹo tải xuống hữu ích', flow: 'Quy trình tải và lưu', advantages: 'Ưu điểm nền tảng', troubleshooting: 'Khắc phục sự cố theo nền tảng', guidance: 'Hướng dẫn chính', checklist: 'Danh sách kiểm tra', failures: 'Trường hợp lỗi và cách khắc phục' },
-        ko: { directory: '인기 동영상 다운로더 목록', guide: '사용 방법', guides: '인기 다운로드 가이드', faq: '다운로드 자주 묻는 질문', discover: '인기 동영상 둘러보기', related: '관련 링크', core: '주요 페이지', similar: '비슷한 다운로드 도구', home: '홈', download: '다운로드', breadcrumb: '이동 경로', browser: '웹 브라우저', capability: '기능 요약', collection: '지원되는 다른 컬렉션 형식', practical: '실용적인 다운로드 팁', flow: '다운로드 및 저장 과정', advantages: '플랫폼별 장점', troubleshooting: '플랫폼별 문제 해결', guidance: '핵심 안내', checklist: '확인 목록', failures: '실패 사례와 해결 방법' },
-        id: { directory: 'Direktori pengunduh video populer', guide: 'Cara menggunakan', guides: 'Panduan unduhan populer', faq: 'Tanya jawab unduhan', discover: 'Temukan video populer', related: 'Tautan terkait', core: 'Halaman utama', similar: 'Unduhan serupa', home: 'Beranda', download: 'Unduh', breadcrumb: 'Jejak navigasi', browser: 'Peramban web', capability: 'Ringkasan kemampuan', collection: 'Format koleksi lain yang didukung', practical: 'Tips unduhan praktis', flow: 'Alur unduh dan simpan', advantages: 'Keunggulan platform', troubleshooting: 'Pemecahan masalah per platform', guidance: 'Panduan utama', checklist: 'Daftar pemeriksaan', failures: 'Kasus kegagalan dan solusi' },
-        ru: { directory: 'Каталог популярных загрузчиков', guide: 'Как использовать', guides: 'Популярные руководства', faq: 'Частые вопросы о загрузке', discover: 'Популярные видео', related: 'Связанные ссылки', core: 'Основные страницы', similar: 'Похожие загрузки', home: 'Главная', download: 'Скачать', breadcrumb: 'Навигационная цепочка', browser: 'Веб-браузер', capability: 'Обзор возможностей', collection: 'Другие поддерживаемые форматы подборок', practical: 'Практические советы по загрузке', flow: 'Процесс загрузки и сохранения', advantages: 'Преимущества платформы', troubleshooting: 'Устранение неполадок платформы', guidance: 'Основные рекомендации', checklist: 'Контрольный список', failures: 'Ошибки и способы исправления' },
+        es: { directory: 'Directorio de descargadores populares', guides: 'Guías de descarga populares', faq: 'Preguntas frecuentes de descarga', discover: 'Descubrir vídeos populares', related: 'Enlaces relacionados', core: 'Páginas principales', similar: 'Descargas similares', home: 'Inicio', download: 'Descargar', downloader: 'Abrir el descargador', breadcrumb: 'Ruta de navegación', browser: 'Navegador web', capability: 'Resumen de funciones', collection: 'Otros formatos de colecciones compatibles', failures: 'Casos de error y soluciones' },
+        fr: { directory: 'Répertoire des téléchargeurs populaires', guides: 'Guides de téléchargement populaires', faq: 'FAQ sur le téléchargement', discover: 'Découvrir les vidéos populaires', related: 'Liens associés', core: 'Pages principales', similar: 'Téléchargements similaires', home: 'Accueil', download: 'Télécharger', downloader: 'Ouvrir le téléchargeur', breadcrumb: 'Fil d’Ariane', browser: 'Navigateur web', capability: 'Résumé des fonctionnalités', collection: 'Autres formats de collections compatibles', failures: 'Cas d’échec et solutions' },
+        de: { directory: 'Beliebte Video-Downloader', guides: 'Beliebte Download-Anleitungen', faq: 'Häufige Downloadfragen', discover: 'Beliebte Videos entdecken', related: 'Verwandte Links', core: 'Hauptseiten', similar: 'Ähnliche Downloads', home: 'Startseite', download: 'Download', downloader: 'Downloader öffnen', breadcrumb: 'Brotkrümelnavigation', browser: 'Webbrowser', capability: 'Funktionsübersicht', collection: 'Weitere unterstützte Sammlungsformate', failures: 'Fehlerfälle und Lösungen' },
+        vi: { directory: 'Danh mục công cụ tải video phổ biến', guides: 'Hướng dẫn tải xuống phổ biến', faq: 'Câu hỏi thường gặp', discover: 'Khám phá video phổ biến', related: 'Liên kết liên quan', core: 'Trang chính', similar: 'Nội dung tải tương tự', home: 'Trang chủ', download: 'Tải xuống', downloader: 'Mở trình tải xuống', breadcrumb: 'Đường dẫn điều hướng', browser: 'Trình duyệt web', capability: 'Tóm tắt tính năng', collection: 'Các định dạng bộ sưu tập khác được hỗ trợ', failures: 'Trường hợp lỗi và cách khắc phục' },
+        ko: { directory: '인기 동영상 다운로더 목록', guides: '인기 다운로드 가이드', faq: '다운로드 자주 묻는 질문', discover: '인기 동영상 둘러보기', related: '관련 링크', core: '주요 페이지', similar: '비슷한 다운로드 도구', home: '홈', download: '다운로드', downloader: '다운로더 열기', breadcrumb: '이동 경로', browser: '웹 브라우저', capability: '기능 요약', collection: '지원되는 다른 컬렉션 형식', failures: '실패 사례와 해결 방법' },
+        id: { directory: 'Direktori pengunduh video populer', guides: 'Panduan unduhan populer', faq: 'Tanya jawab unduhan', discover: 'Temukan video populer', related: 'Tautan terkait', core: 'Halaman utama', similar: 'Unduhan serupa', home: 'Beranda', download: 'Unduh', downloader: 'Buka pengunduh', breadcrumb: 'Jejak navigasi', browser: 'Peramban web', capability: 'Ringkasan kemampuan', collection: 'Format koleksi lain yang didukung', failures: 'Kasus kegagalan dan solusi' },
+        ru: { directory: 'Каталог популярных загрузчиков', guides: 'Популярные руководства', faq: 'Частые вопросы о загрузке', discover: 'Популярные видео', related: 'Связанные ссылки', core: 'Основные страницы', similar: 'Похожие загрузки', home: 'Главная', download: 'Скачать', downloader: 'Открыть загрузчик', breadcrumb: 'Навигационная цепочка', browser: 'Веб-браузер', capability: 'Обзор возможностей', collection: 'Другие поддерживаемые форматы подборок', failures: 'Ошибки и способы исправления' },
     };
     $: localCopy = extraCopy[data.lang];
     $: canonicalUrl = `https://${fallbackHost}/${data.lang}/download/${data.slug}`;
@@ -61,25 +61,20 @@
     $: learnUrl = '/en/learn';
     $: homeUrl = `/${data.lang}`;
     $: downloadHubLabel = isZh ? '\u70ed\u95e8\u5e73\u53f0\u89c6\u9891\u4e0b\u8f7d\u76ee\u5f55' : isTh ? 'รายการเครื่องมือดาวน์โหลดวิดีโอยอดนิยม' : localCopy?.directory ?? 'Popular video downloader directory';
-    $: currentGuideLabel = isZh
-        ? `${localeContent.h1}\u4f7f\u7528\u6307\u5357`
-        : isTh
-          ? `คู่มือการใช้ ${localeContent.h1}`
-           : `${localCopy?.guide ?? 'How to use'} ${localeContent.h1}`;
+    $: currentGuide = data.guideSlug ? getGuidePage(data.guideSlug) : undefined;
+    $: currentGuideLabel = currentGuide ? getGuideContent(currentGuide, data.lang).title : '';
     $: guideHubLabel = isZh ? '\u70ed\u95e8\u5e73\u53f0\u4e0b\u8f7d\u6307\u5357' : isTh ? 'คู่มือดาวน์โหลดยอดนิยม' : localCopy?.guides ?? 'Popular download guides';
     $: faqLabel = isZh ? '\u89c6\u9891\u4e0b\u8f7d\u5e38\u89c1\u95ee\u9898' : isTh ? 'คำถามที่พบบ่อยเกี่ยวกับการดาวน์โหลดวิดีโอ' : localCopy?.faq ?? 'Video download FAQ';
     $: discoverLabel = isZh ? '\u70ed\u95e8\u89c6\u9891\u53d1\u73b0' : isTh ? 'ค้นพบวิดีโอยอดนิยม' : localCopy?.discover ?? 'Trending video discovery';
     $: localizedDownloadHubLabel = isJa ? '人気動画ダウンローダー一覧' : downloadHubLabel;
-    $: localizedCurrentGuideLabel = isJa ? `${localeContent.h1} の使い方` : currentGuideLabel;
     $: localizedGuideHubLabel = isJa ? '人気プラットフォームのダウンロードガイド' : guideHubLabel;
     $: localizedFaqLabel = isJa ? '動画ダウンロードのよくある質問' : faqLabel;
     $: localizedDiscoverLabel = isJa ? '人気動画を探す' : discoverLabel;
     $: pageTitle = localeContent.metaTitle;
     $: youtubeCopy = getYouTubeCopy(data.lang);
-    $: pageDesc = data.slug === 'youtube-download' && data.lang !== 'en' ? youtubeCopy.description : localeContent.metaDescription;
+    $: pageDesc = localeContent.metaDescription;
     $: pageKeywords = localeContent.metaKeywords.join(',');
     $: runtimeContent = getSeoRuntimeContent(data.lang);
-    $: platformKey = getPlatformKey(data.slug);
     $: socialPlatform = socialPlatformForSlug(data.slug);
     $: isTiktok = isTiktokLanding(data.slug);
     $: isEnglishVimeo = data.lang === 'en' && data.slug === 'vimeo-video-download';
@@ -91,52 +86,21 @@
         slug: landing.slug,
         name: getPlatformDownloadConfig(landing.slug)?.name ?? getSeoLandingLocale(landing, data.lang).h1,
     }));
-    $: usesFocusedPriorityContent =
-        isGoogleDrive || isAparat || isWechatChannels || data.slug === 'suno-downloader' || Boolean(focusedPlatform) ||
-        isTiktok ||
-        Boolean(socialPlatform) ||
-        isEnglishVimeo ||
-        data.slug === 'dailymotion-video-downloader' ||
-        (data.lang === 'de' && isDePriorityLanding(data.slug)) ||
-        (data.lang === 'th' && isThPriorityLanding(data.slug));
-    $: productFaqs = usesFocusedPriorityContent ? [] : runtimeContent.productFaqs;
-    $: productTips = usesFocusedPriorityContent ? [] : runtimeContent.productTips;
-    $: productAdvantages = usesFocusedPriorityContent ? [] : runtimeContent.productAdvantages;
-    $: platformFaqs = usesFocusedPriorityContent
-        ? []
-        : runtimeContent.platformFaqs[platformKey] ?? runtimeContent.platformFaqs.generic;
-    $: platformPlaybook =
-        usesFocusedPriorityContent
-            ? { heading: '', notes: [], checklist: [] }
-            : runtimeContent.platformPlaybooks[platformKey] ?? runtimeContent.platformPlaybooks.generic;
-    $: platformFailureCases =
-        usesFocusedPriorityContent
-            ? []
-            : runtimeContent.platformFailureCases[platformKey] ?? runtimeContent.platformFailureCases.generic;
-    $: landingFaqs = usesFocusedPriorityContent
-        ? localeContent.faqs
-        : data.slug === 'youtube-download'
-        ? localeContent.faqs.slice(1)
-        : localeContent.faqs;
-    $: freeTools = (usesFocusedPriorityContent ? [] : runtimeContent.freeTools).map((tool) => ({
+    // Extra troubleshooting written for one platform. Every other page relies on its own copy.
+    $: landingFaqs = localeContent.faqs;
+    $: showsFreeTools = !(
+        isGoogleDrive || isAparat || isWechatChannels || focusedPlatform || isTiktok || socialPlatform || isEnglishVimeo ||
+        ['suno-downloader', 'dailymotion-video-downloader'].includes(data.slug)
+    );
+    $: freeTools = (showsFreeTools ? runtimeContent.freeTools : []).map((tool) => ({
         title: tool.title,
-        desc: tool.desc,
         href: `/${data.lang}/${tool.path}`,
     }));
-    $: mergedFaqs = (() => {
-        const ordered = [...platformFaqs, ...productFaqs, ...landingFaqs];
-        const seen = new Set<string>();
-        return ordered.filter((item) => {
-            if (seen.has(item.q)) return false;
-            seen.add(item.q);
-            return true;
-        });
-    })();
-    $: faqJsonLd = canonicalUrl
+    $: faqJsonLd = landingFaqs.length
         ? {
               '@context': 'https://schema.org',
               '@type': 'FAQPage',
-              mainEntity: mergedFaqs.map((item) => ({
+              mainEntity: landingFaqs.map((item) => ({
                   '@type': 'Question',
                   name: item.q,
                   acceptedAnswer: {
@@ -178,7 +142,6 @@
               '@type': 'HowTo',
               name: localeContent.stepsTitle,
               description: localeContent.lede,
-              ...(focusedPlatform || socialPlatform || ['xinpianchang-video-download', 'dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) || isEnglishVimeo || isGoogleDrive ? {} : { totalTime: 'PT1M' }),
               tool: [
                   {
                       '@type': 'HowToTool',
@@ -220,18 +183,8 @@
                   description: pageDesc,
                   applicationCategory: 'MultimediaApplication',
                    operatingSystem: data.slug === 'dailymotion-video-downloader' ? dailymotionUi.browserLabel : data.slug === 'xinpianchang-video-download' ? 'Chrome or Edge on desktop' : isJa ? 'Web ブラウザ' : isZh ? '\u6d4f\u89c8\u5668' : isTh ? 'เว็บเบราว์เซอร์' : localCopy?.browser ?? 'Web browser',
-                  featureList: localeContent.features,
-                  knowsAbout: [
-                      localeContent.h1,
-                      ...localeContent.metaKeywords,
-                      'public video download',
-                        ...(focusedPlatform || socialPlatform || isTiktok || isEnglishVimeo || isGoogleDrive || ['dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) ? [] : ['batch download', 'playlist download', 'audio extraction']),
-                  ],
-                    ...(focusedPlatform || socialPlatform || isTiktok || isEnglishVimeo || isGoogleDrive || isWechatChannels || ['dailymotion-video-downloader', 'suno-downloader'].includes(data.slug) ? {} : { offers: {
-                      '@type': 'Offer',
-                      price: '0',
-                      priceCurrency: 'USD',
-                  } }),
+                  ...(localeContent.features.length ? { featureList: localeContent.features } : {}),
+                  knowsAbout: [...new Set([localeContent.h1, ...localeContent.metaKeywords])],
                   potentialAction: {
                       '@type': 'UseAction',
                       target: canonicalUrl,
@@ -301,7 +254,7 @@
 {:else if isAparat}
     <AparatDownloadPage lang={data.lang} content={localeContent} />
 {:else if data.slug === 'youtube-download'}
-    <YouTubeDownloadPage lang={data.lang} content={{ ...localeContent, faqs: mergedFaqs }} guideSlug={data.guideSlug} />
+    <YouTubeDownloadPage lang={data.lang} content={{ ...localeContent, faqs: landingFaqs }} guideSlug={data.guideSlug} />
 {:else if socialPlatform === 'reddit'}
     <RedditDownloadPage lang={data.lang} content={localeContent} guideSlug={data.guideSlug} />
 {:else if socialPlatform === 'pinterest'}
@@ -321,7 +274,7 @@
                 <h1>{localeContent.h1}</h1>
                 <p class="lede">{localeContent.lede}</p>
                 {#if localeContent.heroTags?.length}
-                    <ul class="hero-tags" aria-label={isJa ? '対応機能' : isZh ? '支持功能' : isTh ? 'คุณสมบัติที่รองรับ' : data.slug === 'dailymotion-video-downloader' ? dailymotionUi.featuresLabel : 'Supported features'}>
+                    <ul class="hero-tags" aria-label={isJa ? '対応機能' : isZh ? '支持功能' : isTh ? 'คุณสมบัติที่รองรับ' : data.slug === 'dailymotion-video-downloader' ? dailymotionUi.featuresLabel : localCopy?.capability ?? 'Supported features'}>
                         {#each localeContent.heroTags as tag}
                             <li>{tag}</li>
                         {/each}
@@ -483,6 +436,7 @@
                 </ol>
             </section>
 
+            {#if localeContent.features.length}
             <section class="card features">
                 <h2>{localeContent.featuresTitle}</h2>
                 <ul class="feature-list">
@@ -494,6 +448,7 @@
                     <a class="related-link" href={FREESAVEVIDEO_EXTENSION_STORE_URL} target="_blank" rel="noreferrer noopener">FreeSaveVideo - Chrome Web Store</a>
                 {/if}
             </section>
+            {/if}
         </section>
 
         {#each localeContent.sections ?? [] as section}
@@ -505,92 +460,11 @@
             </section>
         {/each}
 
-        {#if productTips.length || productAdvantages.length}
-        <section class="card practical">
-            <h2>{isJa ? '実用的なダウンロードのヒント' : isZh ? '实用下载提示' : isTh ? 'คำแนะนำสำหรับการดาวน์โหลด' : localCopy?.practical ?? 'Practical download tips'}</h2>
-            <div class="practical-grid">
-                <section>
-                    <h3>{isJa ? 'ダウンロードと保存の流れ' : isZh ? '下载与保存' : isTh ? 'ขั้นตอนดาวน์โหลดและบันทึกไฟล์' : localCopy?.flow ?? 'Download and save flow'}</h3>
-                    <ul class="feature-list">
-                        {#each productTips as tip}
-                            <li>{tip}</li>
-                        {/each}
-                    </ul>
-                </section>
-                <section>
-                    <h3>{isJa ? 'プラットフォーム別の特長' : isZh ? '平台优势' : isTh ? 'จุดเด่นของแพลตฟอร์ม' : localCopy?.advantages ?? 'Platform advantages'}</h3>
-                    <ul class="feature-list">
-                        {#each productAdvantages as item}
-                            <li>{item}</li>
-                        {/each}
-                    </ul>
-                </section>
-            </div>
-        </section>
-        {/if}
-
-        {#if platformFaqs.length}
-        <section class="card practical">
-            <h2>{isJa ? 'プラットフォーム別の問題解決' : isZh ? '按平台排查常见问题' : isTh ? 'แก้ปัญหาตามแพลตฟอร์ม' : localCopy?.troubleshooting ?? 'Platform-specific troubleshooting'}</h2>
-            <div class="faq-list">
-                {#each platformFaqs as item}
-                    <details class="faq-item">
-                        <summary>{item.q}</summary>
-                        <p>{item.a}</p>
-                    </details>
-                {/each}
-            </div>
-        </section>
-        {/if}
-
-        {#if platformPlaybook.notes.length || platformPlaybook.checklist.length}
-        <section class="card practical">
-            <h2>{platformPlaybook.heading}</h2>
-            <div class="practical-grid">
-                <section>
-                    <h3>{isZh ? '\u5173\u952e\u5efa\u8bae' : isTh ? 'คำแนะนำสำคัญ' : localCopy?.guidance ?? 'Key guidance'}</h3>
-                    <ul class="feature-list">
-                        {#each platformPlaybook.notes as note}
-                            <li>{note}</li>
-                        {/each}
-                    </ul>
-                </section>
-                <section>
-                    <h3>{isZh ? '\u6210\u529f\u68c0\u67e5\u6e05\u5355' : isTh ? 'รายการตรวจสอบก่อนดาวน์โหลด' : localCopy?.checklist ?? 'Success checklist'}</h3>
-                    <ul class="feature-list">
-                        {#each platformPlaybook.checklist as item}
-                            <li>{item}</li>
-                        {/each}
-                    </ul>
-                </section>
-            </div>
-        </section>
-        {/if}
-
-        {#if platformFailureCases.length}
-        <section class="card practical">
-            <h2>{isJa ? '失敗例と解決方法' : isZh ? '\u5e73\u53f0\u6545\u969c\u6848\u4f8b\u4e0e\u4fee\u590d\u8def\u5f84' : isTh ? 'กรณีที่ล้มเหลวและวิธีแก้ไข' : localCopy?.failures ?? 'Failure cases and fix paths'}</h2>
-            <div class="case-grid">
-                {#each platformFailureCases as failure}
-                    <article class="failure-case">
-                        <h3>{failure.title}</h3>
-                        <p class="case-symptoms">{failure.symptoms}</p>
-                        <ol class="case-fixes">
-                            {#each failure.fixes as step}
-                                <li>{step}</li>
-                            {/each}
-                        </ol>
-                    </article>
-                {/each}
-            </div>
-        </section>
-
-        {/if}
-
+        {#if landingFaqs.length}
         <section class="card faq">
             <h2>{localeContent.faqTitle}</h2>
             <div class="faq-list">
-                {#each mergedFaqs as item}
+                {#each landingFaqs as item}
                     <details class="faq-item">
                         <summary>{item.q}</summary>
                         <p>{item.a}</p>
@@ -598,6 +472,7 @@
                 {/each}
             </div>
         </section>
+        {/if}
 
         <section class="card related">
             <h2>{isJa ? '関連ページ' : isZh ? '\u76f8\u5173\u9875\u9762' : isTh ? 'ลิงก์ที่เกี่ยวข้อง' : localCopy?.related ?? 'Related links'}</h2>
@@ -610,7 +485,7 @@
                         </a>
                         {#if guideUrl}
                             <a class="related-link" href={guideUrl}>
-                                {localizedCurrentGuideLabel}
+                                {currentGuideLabel}
                             </a>
                         {/if}
                         <a class="related-link" href={guideIndexUrl}>
@@ -643,7 +518,6 @@
                                 title={relatedLocale.h1}
                             >
                                 <span class="related-link-title">{relatedLocale.h1}</span>
-                                <span class="related-link-desc">{relatedLocale.lede}</span>
                             </a>
                         {/each}
                     </div>
@@ -716,7 +590,6 @@
                 {#each freeTools as tool}
                     <a class="related-link related-link--download" href={tool.href}>
                         <span class="related-link-title">{tool.title}</span>
-                        <span class="related-link-desc">{tool.desc}</span>
                     </a>
                 {/each}
             </div>

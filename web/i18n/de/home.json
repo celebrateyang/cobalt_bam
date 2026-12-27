@@ -20,77 +20,83 @@
         "intro": "Füge einen Videolink, eine Playlist oder mehrere Links ein. Wähle das Format und speichere."
     },
     "platforms": {
-        "aparat": { "name": "Aparat Video Downloader", "desc": "Öffentliche Aparat-Videos und Shorts speichern oder Videos aus einer Playlist auswählen." },
-        "magnific": { "name": "Magnific Downloader für kostenlose Medien", "desc": "Speichere öffentliche Bilder und verfügbare Videovorschauen von ausdrücklich kostenlosen Magnific-Seiten. Premium und private Inhalte sind ausgeschlossen." },
-        "title": "Wasserzeichen-freier Download von beliebten Plattformen",
-        "description": "Unterstützt öffentliche Inhalte der in der Diensteliste aufgeführten Plattformen, darunter YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Weibo, Amazon Live, NAVER, Xiaohongshu, Instagram, Threads, X(Twitter) und Facebook. Prüfen und speichern Sie verfügbare Formate auf Mobilgeräten oder Computern.",
+        "aparat": {
+            "name": "Aparat Video Downloader",
+            "desc": "Öffentliche Aparat-Videos und Shorts speichern oder Videos aus einer Playlist auswählen."
+        },
+        "magnific": {
+            "name": "Kostenlose Bilder von Magnific herunterladen",
+            "desc": "Speichere Fotos, KI-Bilder und Videovorschauen, die Magnific (früher Freepik) kostenlos anbietet."
+        },
+        "title": "Beliebte Plattformen",
+        "description": "Zu jeder Plattform gibt es eine eigene Seite: welche Links funktionieren und was bei Problemen hilft.",
         "douyin": {
-            "name": "TikTok/Douyin-Downloader",
-            "desc": "Unterstützt inländische und internationale Versionen von TikTok/Douyin. Entfernung von Wasserzeichen mit einem Klick, HD-Audio und -Video bleiben erhalten."
+            "name": "Douyin-Videos ohne Wasserzeichen herunterladen",
+            "desc": "Lade Videos von Douyin, dem chinesischen TikTok, ohne App herunter."
         },
         "bilibili": {
-            "name": "Bilibili-Video-Downloader",
-            "desc": "Unterstützt Anime, Uploader-Beiträge und Kursvideos. Bewahrt Klarheit und Untertitel."
+            "name": "Bilibili-Videos herunterladen",
+            "desc": "Lade öffentliche Bilibili-Videos über einen BV- oder b23.tv-Link herunter, einzelne Teile oder ganze Sammlungen."
         },
         "iqiyi": {
-            "name": "iQIYI Video-Downloader",
-            "desc": "Öffentliche, kostenlose iQIYI-Videos als abspielbare MP4-Dateien speichern; separate Player-Werbeclips werden ausgeschlossen."
+            "name": "Kostenlose iQIYI-Videos herunterladen",
+            "desc": "Speichere kostenlose iQIYI-Videos als MP4, ohne die Werbung des Players."
         },
         "kuaishou": {
-            "name": "Kuaishou Wasserzeichen-Entferner",
-            "desc": "Kopieren Sie Kuaishou-Links zum Analysieren. Batch-Download ist effizienter."
+            "name": "Kuaishou-Videos herunterladen",
+            "desc": "Lade Kuaishou-Videos über einen v.kuaishou.com-Link als MP4 herunter, ohne Wasserzeichen, wenn es diese Fassung gibt."
         },
         "haokan": {
-            "name": "Haokan Video-Downloader",
-            "desc": "Speichere oeffentliche Haokan/Baidu-Videos als verfuegbare MP4-Qualitaeten, einschliesslich HD, wenn die Quelle sie anbietet."
+            "name": "Haokan-Videos (Baidu) herunterladen",
+            "desc": "Lade öffentliche Videos von Haokan, der Videoplattform von Baidu."
         },
         "toutiao": {
-            "name": "Toutiao Video-Downloader",
-            "desc": "Füge einen öffentlichen Toutiao-Videolink ein und speichere verfügbare MP4-Qualitäten, inklusive HD, wenn die Quelle sie anbietet."
+            "name": "Toutiao Video Downloader",
+            "desc": "Lade öffentliche Toutiao-Videos online herunter."
         },
         "sohu": {
-            "name": "Sohu Video-Downloader",
-            "desc": "Lade oeffentliche Videos von Sohu Video als MP4 herunter und nutze bei Bedarf Audio- oder Stumm-Modus."
+            "name": "Sohu Video",
+            "desc": "Speichere ein öffentliches Sohu-Video als MP4 oder nur den Ton."
         },
         "weibo": {
-            "name": "Weibo Video-Downloader",
-            "desc": "Kopiere die Weibo-Videoadresse oder einen t.cn-Kurzlink, um verfuegbare MP4-Qualitaeten zu extrahieren."
+            "name": "Weibo-Videos herunterladen",
+            "desc": "Lade öffentliche Weibo-Videos über einen Link von weibo.com, m.weibo.cn oder t.cn als MP4 herunter, in der besten angebotenen Version."
         },
         "amazon": {
-            "name": "Amazon-Live-Downloader",
-            "desc": "Speichern Sie öffentliche Amazon Live-Replay-Videos von amazon.com/live/video- oder amazon.com/vdp-Links mit verfügbaren HLS-Qualitätsoptionen."
+            "name": "Amazon Live",
+            "desc": "Speichere die Wiederholung eines öffentlichen Amazon-Live-Streams."
         },
         "xiaohongshu": {
-            "name": "Xiaohongshu-Video-Downloader",
-            "desc": "Entfernt In-App-Wasserzeichen, behält Titelbilder und originalen HD-Ton."
+            "name": "Xiaohongshu (RedNote): Videos und Fotos herunterladen",
+            "desc": "Speichere Videos und Fotoalben aus Xiaohongshu, auch RedNote genannt."
         },
         "instagram": {
-            "name": "Instagram-Reels-Downloader",
-            "desc": "Unterstützt Reels, Beiträge und Story-Videos. Speichern Sie direkt auf Ihrem lokalen Gerät."
+            "name": "Instagram: Videos und Fotos herunterladen",
+            "desc": "Speichere Videos, Fotos und Karussells aus öffentlichen Instagram-Beiträgen."
         },
         "youtube": {
-            "name": "YouTube Video-Downloader",
-            "desc": "Fügen Sie den Link zu einem öffentlichen YouTube-Video, Short oder einer öffentlichen Playlist ein und speichern Sie die von der Quelle angebotenen Video- oder Audioformate."
+            "name": "YouTube-Videos herunterladen",
+            "desc": "Suche auf YouTube oder füge einen Link ein und speichere das Video als MP4 oder nur den Ton als MP3."
         },
         "facebook": {
-            "name": "Facebook-Video-Downloader",
-            "desc": "Analysiert öffentliche Facebook-Videos und Reels und zeigt die von der Quelle angebotenen Auflösungen. Private oder anmeldepflichtige Inhalte werden nicht unterstützt."
+            "name": "Facebook-Videos herunterladen",
+            "desc": "Lade öffentliche Facebook-Videos und Reels als MP4 herunter, in HD, wenn vorhanden. Private Videos und solche, die nur nach Anmeldung sichtbar sind, gehen nicht."
         },
         "twitter": {
-            "name": "X-(Twitter)-Video-Downloader",
-            "desc": "Kopieren Sie Tweet-Links, um Originalvideos bei gleichbleibender Klarheit zu extrahieren."
+            "name": "Videos und GIFs von X (Twitter) herunterladen",
+            "desc": "Lade Videos, GIFs und Bilder aus Beiträgen auf X (Twitter) herunter."
         },
         "naver": {
-            "name": "NAVER Video-Downloader",
-            "desc": "Speichern Sie öffentliche NAVER-Videos über die Links naver.me und m.naver.com/shorts."
+            "name": "NAVER-Videos herunterladen",
+            "desc": "Lade öffentliche NAVER Shorts und Clips über einen Link von naver.me oder clip.naver.com als MP4 herunter."
         },
         "niconico": {
-            "name": "NicoNico Video-Downloader",
-            "desc": "Speichere oeffentliche NicoNico watch- und shorts-Videos mit verfuegbaren HLS-Qualitaeten."
+            "name": "Niconico",
+            "desc": "Speichere öffentliche Videos von nicovideo.jp mit Ton."
         },
         "threads": {
-            "name": "Threads-Video-Downloader",
-            "desc": "Fügen Sie einen öffentlichen Threads-Beitragslink ein, um verfügbare Videos oder Fotos direkt zu speichern."
+            "name": "Threads: Videos und Fotos herunterladen",
+            "desc": "Speichere Videos und Fotos aus einem öffentlichen Threads-Beitrag."
         }
     },
     "cards": {
@@ -118,7 +124,7 @@
     },
     "tools": {
         "title": "Weitere Tools",
-        "description": "Brauchst du mehr als Downloads? Diese Tools bleiben einen Klick entfernt, ohne die Startseite zu ueberladen."
+        "description": "Du kannst auch Dateien umwandeln, den Ton aus einem Video ziehen, Dateien an ein anderes Gerät schicken oder eine Unterrichtsstunde aufnehmen."
     },
     "ecosystem": {
         "badge": "Ein Produkt des FreeSaveVideo-Oekosystems",
@@ -129,23 +135,23 @@
     "capabilities": {
         "supported": {
             "title": "Unterstützte Plattformen",
-            "desc": "Verarbeitet öffentliche Inhalte wichtiger Plattformen aus der Diensteliste. Für die Analyse wird auch Technologie auf Basis von yt-dlp eingesetzt; Formate und Qualität hängen vom Quellinhalt ab."
+            "desc": "Öffentliche Videos von YouTube, TikTok, Instagram, Facebook und vielen anderen Seiten, am Handy oder am Computer."
         },
         "collection": {
             "title": "Sammlung / Playlist herunterladen",
-            "desc": "Erkennt Sammlungen, Staffeln und Playlists automatisch und stellt die komplette Liste bereit, wenn unterstuetzt."
+            "desc": "Füge den Link zu einer YouTube- oder TikTok-Playlist ein und wähle aus, welche Videos du speichern willst."
         },
         "batch": {
             "title": "Batch-Download",
-            "desc": "Fuege mehrere Links mit Leerzeichen oder Zeilenumbruechen getrennt ein und verarbeite sie gemeinsam."
+            "desc": "Füge mehrere Links ein, einen pro Zeile. Sie werden nacheinander heruntergeladen."
         },
         "watermark": {
             "title": "Download ohne Wasserzeichen",
-            "desc": "Speichert saubere Videodateien, wenn die Plattform eine no-watermark Quelle anbietet."
+            "desc": "Gibt es bei der Plattform eine Version ohne Wasserzeichen, bekommst du diese. Text, der zum Bild gehört, bleibt."
         },
         "audio": {
             "title": "Nur-Audio und Stumm-Modus",
-            "desc": "Wechsle vor dem Download zwischen Auto, Nur-Audio und Stumm-Modus."
+            "desc": "Speichere nur Musik oder Stimme, oder das Video ohne Ton."
         },
         "aria": "Download-Funktionen"
     },
@@ -171,5 +177,13 @@
         "checking": "Erweiterung wird geprüft..."
     },
     "agent_integration": "Anleitung zur Anbindung persönlicher KI-Agenten",
-    "browser_use": "Im Browser nutzbar"
+    "browser_use": "Im Browser nutzbar",
+    "faq": {
+        "q1": "Wie lade ich ein Video herunter?",
+        "a1": "Kopiere den Link des Videos, füge ihn oben in das Feld ein und starte den Download. Danach speicherst du die Datei auf dem Handy oder Computer.",
+        "q2": "Kann ich mehrere Videos oder nur den Ton speichern?",
+        "a2": "Ja. Füge mehrere Links ein, einen pro Zeile, oder eine Playlist, und wähle die Videos aus. Für Musik oder Sprache stellst du vorher auf Audio.",
+        "q3": "Geht das am Handy, und gibt es ein Wasserzeichen?",
+        "a3": "Es läuft im Browser auf Handy, Tablet und Computer. Bietet die Plattform eine Version ohne Wasserzeichen an, bekommst du diese. Text, der fest im Bild steht, bleibt."
+    }
 }

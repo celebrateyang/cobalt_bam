@@ -3,11 +3,11 @@
     "meowbalt": "FreeSaveVideo",
     "beta": "bêta",
     "or": "ou",
-    "embed.description": "Téléchargez des vidéos gratuitement depuis Amazon Live, YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Instagram, Threads, Facebook et Twitter. Aucune inscription nécessaire. Téléchargements de vidéos faciles et rapides.",
+    "embed.description": "Collez le lien d’une vidéo YouTube, TikTok, Instagram, Facebook ou d’un autre site et enregistrez-la en MP4, ou gardez seulement le son. Playlists et liens multiples acceptés.",
     "guide": {
-        "title": "Comment telecharger des videos en ligne avec FreeSaveVideo",
-        "description1": "FreeSaveVideo vous permet de telecharger des videos en ligne sans installer de logiciel. Collez un lien depuis une plateforme prise en charge pour enregistrer des videos HD sans filigrane lorsque c'est disponible.",
-        "description2": "Vous pouvez traiter un lien unique, des telechargements par lots et des pages de collection ou de playlist, puis passer en mode audio seul ou muet avant l'enregistrement."
+        "title": "Comment télécharger une vidéo en ligne",
+        "description1": "Copiez le lien de la vidéo dans l’app ou sur le site où vous la regardez, collez-le dans le champ ci-dessus et lancez le téléchargement. Il n’y a rien à installer.",
+        "description2": "Avant de commencer, vous pouvez choisir le son seul ou la vidéo sans le son. Avec une playlist ou plusieurs liens, cochez les vidéos qui vous intéressent."
     },
     "notification": {
         "youtube_outage": "Les téléchargements YouTube sont temporairement indisponibles en raison d'une panne réseau. Le service devrait reprendre 18 heures après la publication de cet avis ({{date}} UTC). Merci de votre patience.",
@@ -51,8 +51,8 @@
     "seo": {
         "home": {
             "title": "FreeSaveVideo - Téléchargeur vidéo en ligne",
-            "description": "Telechargez des videos sans filigrane en ligne avec FreeSaveVideo. Collez des liens Douyin, TikTok, Bilibili, Sohu Video, NicoNico, Haokan, Toutiao, Xiaohongshu, Instagram, Threads, Facebook, Amazon Live, YouTube et plus encore. Prise en charge des lots, collections, audio seul et mode muet. Prend aussi en charge les vidéos publiques WeChat Channels et la sélection de plusieurs vidéos dans les articles de comptes officiels WeChat.",
-            "keywords": "telechargeur video en ligne, telecharger video sans filigrane, douyin downloader, tiktok sans filigrane, telechargeur bilibili, telechargement par lots, telechargeur playlist, Haokan downloader, telecharger video Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, download Sohu video, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download telecharger video WeChat Channels, telecharger video compte officiel WeChat, telecharger video mp.weixin.qq.com, télécharger vidéo WeChat Channels, télécharger vidéo compte officiel WeChat, télécharger vidéo mp.weixin.qq.com"
+            "description": "Collez le lien d’une vidéo YouTube, TikTok, Instagram, Facebook ou d’un autre site et enregistrez-la en MP4, ou gardez seulement le son. Playlists et liens multiples acceptés.",
+            "keywords": "télécharger une vidéo en ligne, téléchargeur vidéo, télécharger une playlist, télécharger plusieurs vidéos"
         },
         "transfer": {
             "title": "Transfert de fichiers en ligne gratuit - Aucune application nécessaire | Partage P2P | Multi-appareils | FreeSaveVideo",

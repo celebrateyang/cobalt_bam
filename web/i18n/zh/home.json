@@ -25,23 +25,23 @@
     "capabilities": {
         "supported": {
             "title": "热门平台集中下载",
-            "desc": "粘贴支持平台的公开视频链接，在手机或电脑上保存源站提供的格式。"
+            "desc": "抖音、B站、小红书、快手、YouTube、TikTok 等网站的公开视频，手机和电脑都能下。"
         },
         "collection": {
             "title": "合集 / Playlist 下载",
-            "desc": "自动识别合集、分P和 Playlist 链接，整组下载。支持示例：B站分P / 合集链接、TikTok playlist 链接、YouTube playlist 链接 https://www.youtube.com/playlist?list=PLsyeobzWxl7poL9JTVyndKe62ieoN-MZ3"
+            "desc": "粘贴 B站合集或分P、YouTube 播放列表、TikTok 播放列表的链接，勾选要保存的视频。"
         },
         "batch": {
             "title": "批次下载",
-            "desc": "一次粘贴多条链接，用空格或换行分隔后统一处理。"
+            "desc": "一次粘贴多个链接，每行一个，会依次下载。"
         },
         "watermark": {
             "title": "无水印下载",
-            "desc": "对支持的平台优先输出干净的视频文件，减少平台水印干扰。"
+            "desc": "平台提供无水印版本时，优先保存那一份。原本就印在画面里的文字去不掉。"
         },
         "audio": {
             "title": "音频 / 静音模式",
-            "desc": "下载前可切换自动、音频提取或静音模式，适配不同场景。"
+            "desc": "只保存音乐或人声，或者保存没有声音的视频。"
         },
         "aria": "下载能力"
     },
@@ -54,77 +54,83 @@
         "close": "不再提醒"
     },
     "platforms": {
-        "aparat": { "name": "Aparat 视频下载", "desc": "保存可获取的 Aparat 公开视频和短视频，或从播放列表中选择视频。" },
-        "magnific": { "name": "Magnific 免费媒体下载器", "desc": "保存 Magnific 明确标记为免费的公开图片和可用视频预览；不支持 Premium 素材、私有创作和积分导出。" },
-        "title": "热门平台无水印下载",
-        "description": "支持当前「支持的网站」列表中的公开内容，包括抖音、B站、搜狐视频、NicoNico、快手、微博、小红书、CCTV、Amazon Live、NAVER、YouTube、Instagram、Threads、X（Twitter）和 Facebook 等。在手机或电脑上保存可用格式；清晰度以源站提供的资源和实际解析结果为准。",
+        "aparat": {
+            "name": "Aparat 视频下载",
+            "desc": "保存可获取的 Aparat 公开视频和短视频，或从播放列表中选择视频。"
+        },
+        "magnific": {
+            "name": "Magnific 免费图片和视频预览下载",
+            "desc": "保存 Magnific（原 Freepik）上免费提供的照片、AI 图片和视频预览。"
+        },
+        "title": "常用平台",
+        "description": "每个平台都有单独的页面，写明哪些链接能用、下载不了该怎么办。",
         "douyin": {
-            "name": "抖音无水印下载",
-            "desc": "支持国内外版抖音/TikTok，一键去水印，保持高清音画。"
+            "name": "抖音视频无水印下载",
+            "desc": "复制抖音分享链接，保存视频到手机或电脑。"
         },
         "bilibili": {
             "name": "B站视频下载",
-            "desc": "支持番剧、UP主投稿及课程视频，保留清晰度和字幕。"
+            "desc": "保存 B站公开视频，多P和合集可以一起下。"
         },
         "iqiyi": {
             "name": "爱奇艺视频下载",
-            "desc": "下载公开免费的爱奇艺正片，忽略独立播放器广告片段，输出可播放 MP4。"
+            "desc": "把爱奇艺上免费公开的视频保存成 MP4，播放器插播的广告不会混进去。"
         },
         "kuaishou": {
-            "name": "快手去水印",
-            "desc": "复制快手链接即可解析，批量下载更高效。"
+            "name": "快手视频无水印下载",
+            "desc": "粘贴快手分享链接，把公开视频保存成 MP4。"
         },
         "haokan": {
             "name": "好看视频下载",
-            "desc": "支持 haokan.baidu.com 与百度好看公开视频链接，自动解析可用 MP4 清晰度。"
+            "desc": "把好看视频（haokan.baidu.com）保存成 MP4。"
         },
         "toutiao": {
             "name": "今日头条视频下载",
-            "desc": "粘贴公开的今日头条视频链接，保存可用的 MP4 清晰度，源站提供时支持 HD 选项。"
+            "desc": "粘贴今日头条的视频链接，保存成 MP4。"
         },
         "sohu": {
             "name": "搜狐视频下载",
-            "desc": "支持下载公开的搜狐视频 MP4，并可使用音频提取和静音模式。"
+            "desc": "把公开的搜狐视频存成 MP4，或者只留声音。"
         },
         "weibo": {
             "name": "微博视频下载",
-            "desc": "在微博视频播放页点击“复制视频地址”，粘贴 t.cn 短链接或微博视频页链接即可解析可用 MP4。"
+            "desc": "粘贴微博视频链接或 t.cn 短链接，把公开的微博视频保存成 MP4，自动选用微博提供的最高画质。"
         },
         "amazon": {
-            "name": "亚马逊直播下载器",
-            "desc": "使用可用的 HLS 质量选项保存来自 amazon.com/live/video 或 amazon.com/vdp 链接的公共 Amazon Live 重播视频。"
+            "name": "亚马逊直播回放下载",
+            "desc": "保存公开的 Amazon Live 直播回放。"
         },
         "xiaohongshu": {
-            "name": "小红书保存视频",
-            "desc": "去除站内水印，保留封面与高清原声。"
+            "name": "小红书视频和图片下载",
+            "desc": "保存小红书笔记里的视频、整组图片和实况图。"
         },
         "instagram": {
-            "name": "Instagram Reels 下载",
-            "desc": "支持 Reels、帖子与故事视频，直接保存到本地。"
+            "name": "Instagram 视频和图片下载",
+            "desc": "保存公开 Instagram 帖子里的视频、图片和多图轮播。"
         },
         "youtube": {
-            "name": "YouTube 视频下载",
-            "desc": "已支持直接下载 YouTube 视频与音频，复制链接后粘贴即可。支持 Shorts 与多种清晰度选项。"
+            "name": "YouTube 视频下载器",
+            "desc": "搜索 YouTube 或粘贴链接，把视频存成 MP4，或只把声音存成 MP3。"
         },
         "facebook": {
             "name": "Facebook 视频下载",
-            "desc": "解析公开的 Facebook 视频与 Reels，显示源站提供的可用分辨率。不支持私密或必须登录的内容。"
+            "desc": "把公开的 Facebook 视频、Reels 和 fb.watch 链接保存成 MP4，有高清版本时优先高清。不支持私密或必须登录才能看的视频。"
         },
         "twitter": {
-            "name": "X(Twitter) 视频保存",
-            "desc": "复制推文链接即可提取原视频，保持清晰度。"
+            "name": "X（Twitter）视频和 GIF 下载",
+            "desc": "保存公开 X（推特）帖子里的视频、GIF 和图片。"
         },
         "naver": {
             "name": "NAVER（네이버）视频下载",
-            "desc": "支持 naver.me 分享短链和 m.naver.com/shorts 视频链接，在线保存可用 MP4。"
+            "desc": "把 NAVER Shorts 和 NAVER Clip 的视频保存成 MP4。"
         },
         "niconico": {
             "name": "NicoNico 视频下载",
-            "desc": "粘贴 NicoNico 公开 watch 或 shorts 链接，在线解析并保存可用视频。"
+            "desc": "保存 nicovideo.jp 上的公开视频，带声音。"
         },
         "threads": {
-            "name": "Threads 视频下载",
-            "desc": "粘贴公开 Threads 帖子链接，直接保存可用视频或图片。"
+            "name": "Threads 视频和图片下载",
+            "desc": "保存公开 Threads 帖子里的视频和图片。"
         }
     },
     "cards": {
@@ -152,7 +158,7 @@
     },
     "tools": {
         "title": "更多工具",
-        "description": "如果你还需要其他能力，这些工具依然随时可用，但不会打断首页的下载体验。"
+        "description": "还可以转换视频格式、提取声音、在手机和电脑之间传文件、录制讲课视频。"
     },
     "ecosystem": {
         "badge": "FreeSaveVideo 生态产品",
@@ -171,5 +177,13 @@
         "checking": "正在检查插件..."
     },
     "agent_integration": "支持个人 AI agent：接入说明",
-    "browser_use": "浏览器直接使用"
+    "browser_use": "浏览器直接使用",
+    "faq": {
+        "q1": "怎么下载视频？",
+        "a1": "复制视频链接，粘贴到页面上方的输入框，点下载，再把文件保存到手机或电脑。",
+        "q2": "可以一次下载多个视频，或者只要声音吗？",
+        "a2": "可以。每行粘贴一个链接，或者粘贴合集链接，再勾选需要的视频。只要音乐或人声的话，下载前选音频。",
+        "q3": "手机能用吗？有没有水印？",
+        "a3": "手机、平板和电脑的浏览器都能用。平台有无水印版本时会保存无水印的；原本就印在画面里的文字去不掉。"
+    }
 }

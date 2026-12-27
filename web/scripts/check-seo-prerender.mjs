@@ -278,7 +278,7 @@ assert(
 const guideTitles = {
     en: 'How to Download YouTube Videos: Links, Mobile Saving and Errors',
     ja: 'YouTube 動画保存ガイド：リンク、モバイル保存、エラー対処',
-    th: 'วิธีดาวน์โหลดวิดีโอ YouTube',
+    th: 'วิธีโหลดวิดีโอจาก YouTube',
 };
 for (const [lang, expectedTitle] of Object.entries(guideTitles)) {
     const guide = readOutput(lang, 'guide', 'youtube-download-guide.html');

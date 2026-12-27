@@ -2,11 +2,11 @@
     "cobalt": "FreeSaveVideo",
     "meowbalt": "FreeSaveVideo",
     "beta": "бета",
-    "embed.description": "сохраняй то, что любишь: без рекламы, трекеров и прочей чепухи. кобальт создан с любовью, а не с целью заработать.",
+    "embed.description": "Вставьте ссылку на видео с YouTube, TikTok, Instagram, VK или другого сайта и сохраните его в MP4 или только звук. Можно скачать плейлист и несколько ссылок сразу.",
     "guide": {
-        "title": "Как скачивать видео онлайн с FreeSaveVideo",
-        "description1": "FreeSaveVideo помогает скачивать видео онлайн без установки программ. Вставьте ссылку из поддерживаемого сервиса, чтобы сохранить HD-видео без водяного знака, если это доступно.",
-        "description2": "Поддерживаются одиночные ссылки, пакетная загрузка, страницы коллекций и playlist, а перед сохранением можно переключиться в режим только аудио или без звука."
+        "title": "Как скачать видео онлайн",
+        "description1": "Скопируйте ссылку в приложении или на сайте, где смотрите видео, вставьте её в поле выше и нажмите «Скачать». Устанавливать ничего не нужно.",
+        "description2": "Перед началом можно выбрать только звук или видео без звука. Если вставить несколько ссылок или плейлист, отметьте нужные ролики."
     },
     "promotions": {
         "finditbuddy": {
@@ -38,9 +38,9 @@
     },
     "seo": {
         "home": {
-            "title": "FreeSaveVideo - онлайн загрузчик видео",
-            "description": "Скачивайте видео без водяных знаков онлайн через FreeSaveVideo. Вставьте ссылку из Douyin, TikTok, Bilibili, Sohu Video, NicoNico, Haokan, Toutiao, Xiaohongshu, Instagram, Threads, Facebook, Amazon Live, YouTube и других сервисов. Поддерживаются пакетная загрузка, коллекции, только аудио и беззвучный режим. Также поддерживаются публичные видео WeChat Channels и выбор нескольих видео из статей официальных аккаунтов WeChat.",
-            "keywords": "онлайн загрузчик видео, скачать видео без водяных знаков, Douyin downloader, TikTok downloader, Bilibili downloader, пакетная загрузка, playlist downloader, Haokan downloader, скачать видео Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, download Sohu video, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download скачать видео WeChat Channels, скачать видео WeChat Official Account, скачать видео mp.weixin.qq.com"
+            "title": "FreeSaveVideo - скачать видео онлайн",
+            "description": "Вставьте ссылку на видео с YouTube, TikTok, Instagram, VK или другого сайта и сохраните его в MP4 или только звук. Можно скачать плейлист и несколько ссылок сразу.",
+            "keywords": "скачать видео онлайн, скачать видео по ссылке, скачать плейлист, скачать несколько видео"
         },
         "transfer": {
             "title": "Приватный чат, исчезающие тексты и передача файлов | FreeSaveVideo",

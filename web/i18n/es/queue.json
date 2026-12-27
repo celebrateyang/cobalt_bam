@@ -17,7 +17,7 @@
         "auto_saved": "Guardado en: {{ value }}",
         "auto_save_failed": "Falló el guardado automático. Pulsa Guardar para conservar el archivo."
     },
-    "waiting_notice": "Actualmente hay {{ count }} videos en la cola. Espera pacientemente la descarga.",
+    "waiting_notice": "Hay {{ count }} vídeos en la cola. Espera mientras se descargan.",
     "success_notice": "Se han descargado correctamente {{ count }} videos en este lote.",
     "save_all_done": "Guardar todos los completados",
     "save_clicked": "Guardar pulsado",

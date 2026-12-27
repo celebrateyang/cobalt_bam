@@ -7,6 +7,7 @@ import {
     getGuideSeoLanguages,
     getPreferredSeoLanguage,
 } from '$lib/seo/route-locales';
+import { loadPlatformCopy } from '$lib/seo/platform-copy';
 
 export const prerender = true;
 
@@ -25,6 +26,7 @@ export const load: PageLoad = async ({ params }) => {
         redirect(308, `/${lang}/guide/${params.slug}`);
     }
 
+    await loadPlatformCopy(params.lang);
     const landing = getSeoLandingPage(guide.landingSlug);
     if (!landing) error(404, 'Not found');
 

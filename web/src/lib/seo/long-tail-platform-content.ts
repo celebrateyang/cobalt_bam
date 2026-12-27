@@ -91,7 +91,7 @@ const tumblr: SeoLandingLocaleContent = {
         'Paste the link above. The downloader looks for accessible native Tumblr media, including media exposed in the reblog trail.',
         'Save the prepared result and open the MP4. Check the picture and source sound before closing the tab; use your browser downloads to find the file.',
     ],
-    featuresTitle: 'The post determines the output',
+    featuresTitle: 'What you get',
     features: ['A native Tumblr video can return an MP4 with its available sound.', 'A reblog can work when its accessible trail exposes native Tumblr video.', 'Native audio posts can return an audio file; photos and external embeds are different media types.'],
     sections: [
         { title: 'When is FreeSaveVideo a good fit for Tumblr?', paragraphs: ['Use it for one public Tumblr post containing a native video you are permitted to save. It accepts current tumblr.com post links and older blog-subdomain post links, keeping the available source sound.', 'Use the original host for an external video embed. If you need a complete archive of your own blog, use Tumblr\'s account export tools instead of treating a single-post downloader as a backup service.'] },

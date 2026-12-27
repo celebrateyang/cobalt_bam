@@ -25,23 +25,23 @@
     "capabilities": {
         "supported": {
             "title": "Platform populer di satu tempat",
-            "desc": "Gunakan alur kerja yang sama untuk tautan publik yang didukung di seluler dan desktop."
+            "desc": "Video publik dari YouTube, TikTok, Instagram, Facebook, dan banyak situs lain, di HP maupun komputer."
         },
         "collection": {
             "title": "Unduhan koleksi / playlist",
-            "desc": "Deteksi otomatis tautan koleksi, musim, dan daftar putar serta antri set lengkap jika didukung. Contoh link: halaman multi-bagian atau koleksi Bilibili, link playlist TikTok, dan link playlist YouTube seperti https://www.youtube.com/playlist?list=PLsyeobzWxl7poL9JTVyndKe62ieoN-MZ3"
+            "desc": "Tempel link playlist YouTube atau TikTok, lalu pilih video yang mau disimpan."
         },
         "batch": {
             "title": "Unduhan batch",
-            "desc": "Tempel beberapa tautan yang dipisahkan oleh spasi atau jeda baris dan proses bersama-sama."
+            "desc": "Tempel beberapa link, satu per baris, dan semuanya diunduh bergantian."
         },
         "watermark": {
             "title": "Unduh tanpa tanda air",
-            "desc": "Simpan file video bersih ketika platform menyediakan sumber tanpa tanda air."
+            "desc": "Kalau platformnya menyediakan versi tanpa watermark, versi itu yang disimpan. Teks yang menyatu dengan gambar tidak bisa dihapus."
         },
         "audio": {
             "title": "Mode audio saja dan senyap",
-            "desc": "Beralih antara mode otomatis, hanya audio, dan senyap sebelum mengunduh."
+            "desc": "Simpan musik atau suaranya saja, atau video tanpa suara."
         },
         "aria": "Kemampuan mengunduh"
     },
@@ -54,77 +54,83 @@
         "close": "tolak"
     },
     "platforms": {
-        "aparat": { "name": "Pengunduh Video Aparat", "desc": "Simpan video dan Shorts Aparat publik yang tersedia, atau pilih video dari playlist." },
-        "magnific": { "name": "Pengunduh Media Gratis Magnific", "desc": "Simpan gambar publik dan pratinjau video dari halaman Magnific yang ditandai gratis. Premium dan konten privat tidak didukung." },
-        "title": "Unduh Tanpa Tanda Air dari Platform Populer",
-        "description": "Mendukung konten publik dari platform yang tercantum dalam daftar layanan, termasuk YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Weibo, Amazon Live, NAVER, Xiaohongshu, Instagram, Threads, X(Twitter), dan Facebook. Periksa lalu simpan format yang tersedia di ponsel atau komputer.",
+        "aparat": {
+            "name": "Pengunduh Video Aparat",
+            "desc": "Simpan video dan Shorts Aparat publik yang tersedia, atau pilih video dari playlist."
+        },
+        "magnific": {
+            "name": "Download Gambar Gratis dari Magnific",
+            "desc": "Simpan foto, gambar AI, dan pratinjau video yang dibagikan gratis di Magnific (dulu Freepik)."
+        },
+        "title": "Situs populer",
+        "description": "Setiap situs punya halaman sendiri: link mana yang bisa dipakai dan apa yang harus dilakukan kalau gagal.",
         "douyin": {
-            "name": "Pengunduh TikTok/Douyin",
-            "desc": "Mendukung TikTok/Douyin versi domestik dan internasional. Penghapusan tanda air sekali klik, menjaga audio dan video HD."
+            "name": "Download Video Douyin Tanpa Watermark",
+            "desc": "Download video Douyin, TikTok versi Tiongkok, tanpa pasang aplikasi."
         },
         "bilibili": {
-            "name": "Pengunduh Video Bilibili",
-            "desc": "Mendukung anime, pengiriman pengunggah, dan video kursus. Mempertahankan kejelasan dan subtitle."
+            "name": "Download Video Bilibili",
+            "desc": "Download video publik Bilibili lewat link BV, b23.tv, atau bilibili.tv."
         },
         "iqiyi": {
-            "name": "Pengunduh Video iQIYI",
-            "desc": "Unduh video iQIYI publik gratis sebagai file MP4 yang dapat diputar tanpa menyertakan klip iklan pemutar terpisah."
+            "name": "Download Video Gratis iQIYI",
+            "desc": "Simpan video gratis iQIYI sebagai MP4 tanpa iklan dari pemutarnya."
         },
         "kuaishou": {
-            "name": "Penghilang Tanda Air Kuaishou",
-            "desc": "Salin tautan Kuaishou untuk dianalisis. Pengunduhan batch lebih efisien."
+            "name": "Download Video Kuaishou",
+            "desc": "Download video Kuaishou dari link v.kuaishou.com ke MP4, tanpa watermark kalau versi bersihnya ada."
         },
         "haokan": {
-            "name": "Pengunduh Video Haokan",
-            "desc": "Tempel tautan video Haokan/Baidu untuk menyimpan varian kualitas MP4 yang tersedia, termasuk opsi HD bila disediakan oleh sumbernya."
+            "name": "Download Video Haokan (Baidu)",
+            "desc": "Download video publik Haokan, platform video milik Baidu."
         },
         "toutiao": {
-            "name": "Pengunduh Video Toutiao",
-            "desc": "Tempel tautan video Toutiao publik untuk menyimpan varian kualitas MP4 yang tersedia, termasuk opsi HD ketika sumber menyediakannya."
+            "name": "Download Video Toutiao",
+            "desc": "Download video publik Toutiao (今日头条) ke MP4."
         },
         "sohu": {
-            "name": "Pengunduh Video Sohu",
-            "desc": "Unduh halaman Video Sohu publik sebagai MP4, dengan mode audio saja dan bisu tersedia."
+            "name": "Sohu Video",
+            "desc": "Simpan video publik dari Sohu sebagai MP4 atau suaranya saja."
         },
         "weibo": {
-            "name": "Weibo Pengunduh Video",
-            "desc": "Salin alamat video Weibo atau tautan pendek t.cn untuk mengekstrak opsi kualitas MP4 yang tersedia."
+            "name": "Download Video Weibo",
+            "desc": "Download video publik Weibo ke MP4 dari link weibo.com, m.weibo.cn, atau t.cn."
         },
         "amazon": {
-            "name": "Pengunduh Amazon Live",
-            "desc": "Simpan video replay Amazon Live publik dari tautan amazon.com/live/video atau amazon.com/vdp dengan opsi kualitas HLS yang tersedia."
+            "name": "Amazon Live",
+            "desc": "Simpan tayangan ulang Amazon Live yang publik."
         },
         "xiaohongshu": {
-            "name": "Pengunduh Video Xiaohongshu",
-            "desc": "Menghapus tanda air dalam aplikasi, menjaga gambar sampul dan suara HD asli."
+            "name": "Download Video dan Foto Xiaohongshu (RedNote)",
+            "desc": "Simpan video dan album foto dari Xiaohongshu alias RedNote."
         },
         "instagram": {
-            "name": "Pengunduh Reel Instagram",
-            "desc": "Mendukung Reel, postingan, dan video cerita. Simpan langsung ke perangkat lokal Anda."
+            "name": "Download Video dan Foto Instagram",
+            "desc": "Download video, foto, dan carousel dari postingan Instagram publik."
         },
         "youtube": {
-            "name": "Pengunduh Video YouTube",
-            "desc": "Pengunduhan video dan audio YouTube langsung kini didukung. Tempel tautan dan unduh secara instan. Mendukung YouTube Shorts dan berbagai pilihan kualitas."
+            "name": "Download Video YouTube",
+            "desc": "Cari di YouTube atau tempel link, lalu simpan videonya sebagai MP4 atau suaranya saja sebagai MP3."
         },
         "facebook": {
-            "name": "Pengunduh Video Facebook",
-            "desc": "Mengurai video dan Reels Facebook publik serta menampilkan resolusi yang tersedia dari sumber. Konten pribadi atau yang memerlukan login tidak didukung."
+            "name": "Download Video Facebook",
+            "desc": "Download video dan Reels publik Facebook ke MP4, versi HD kalau ada. Video privat atau yang harus login dulu tidak bisa disimpan."
         },
         "twitter": {
-            "name": "Pengunduh Video X (Twitter)",
-            "desc": "Salin tautan tweet untuk mengekstrak video asli dengan tetap menjaga kejelasan."
+            "name": "Download Video dan GIF dari X (Twitter)",
+            "desc": "Download video, GIF, dan gambar dari postingan X (Twitter)."
         },
         "naver": {
-            "name": "NAVER Pengunduh Video",
-            "desc": "Simpan video NAVER publik dari tautan naver.me dan m.naver.com/shorts."
+            "name": "Download Video NAVER",
+            "desc": "Download NAVER Shorts dan klip publik ke MP4 dengan link naver.me atau clip.naver.com."
         },
         "niconico": {
-            "name": "Pengunduh Video NicoNico",
-            "desc": "Simpan tontonan NicoNico publik dan video pendek dengan opsi kualitas HLS yang tersedia."
+            "name": "Niconico",
+            "desc": "Simpan video publik dari nicovideo.jp lengkap dengan suaranya."
         },
         "threads": {
-            "name": "Pengunduh Video Threads",
-            "desc": "Tempel tautan postingan Thread publik untuk menyimpan video atau foto yang tersedia secara langsung."
+            "name": "Download Video dan Foto Threads",
+            "desc": "Simpan video dan foto dari postingan Threads publik."
         }
     },
     "cards": {
@@ -146,13 +152,13 @@
     },
     "hero": {
         "eyebrow": "Daftar putar dan pengunduh video batch",
-        "title": "Unduh Daftar Putar dan Banyak Video di Satu Tempat",
+        "title": "Download Playlist dan Banyak Video Sekaligus",
         "subtitle": "Mendukung TikTok, YouTube, Instagram, Facebook, X, Bilibili, WeChat, Reddit, Pinterest, Vimeo, Twitch, SoundCloud, dan banyak lagi. Tempelkan satu tautan, satu daftar putar, atau beberapa tautan.",
         "trust": "Pengunduhan video tunggal masih berfungsi. Anda juga dapat mengelompokkan tautan, mengunduh daftar putar YouTube yang didukung, mengekstrak audio, dan menyimpannya ke folder di browser yang kompatibel."
     },
     "tools": {
         "title": "Lebih banyak alat",
-        "description": "Butuh lebih dari sekadar mengunduh? Alat-alat ini hanya berjarak satu ketukan tanpa mengambil alih beranda."
+        "description": "Kamu juga bisa mengubah format file, mengambil suara dari video, mengirim file ke perangkat lain, atau merekam materi pelajaran."
     },
     "ecosystem": {
         "badge": "Produk ekosistem FreeSaveVideo",
@@ -171,5 +177,13 @@
         "checking": "Memeriksa ekstensi..."
     },
     "agent_integration": "Panduan integrasi agen AI pribadi",
-    "browser_use": "Gunakan di browser"
+    "browser_use": "Gunakan di browser",
+    "faq": {
+        "q1": "Bagaimana cara download video?",
+        "a1": "Salin link videonya, tempel di kolom di atas halaman ini, lalu tekan unduh. Setelah itu simpan filenya di HP atau komputer.",
+        "q2": "Bisakah menyimpan beberapa video atau suaranya saja?",
+        "a2": "Bisa. Tempel beberapa link, satu per baris, atau link playlist, lalu pilih videonya. Kalau hanya butuh musik atau suara, pilih audio sebelum mulai.",
+        "q3": "Bisa dipakai di HP? Ada watermark-nya?",
+        "a3": "Bisa dipakai di browser HP, tablet, dan komputer. Kalau situsnya menyediakan versi tanpa watermark, itu yang kamu dapat. Teks yang menyatu dengan gambar tetap ada."
+    }
 }

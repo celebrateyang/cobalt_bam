@@ -17,10 +17,10 @@
         "auto_saved": "Enregistré dans : {{ value }}",
         "auto_save_failed": "L'enregistrement automatique a échoué. Cliquez sur Enregistrer pour conserver ce fichier."
     },
-    "waiting_notice": "Il y a actuellement {{ count }} videos dans la file d'attente. Merci de patienter pendant le telechargement.",
+    "waiting_notice": "Il y a actuellement {{ count }} vidéos dans la file d’attente. Merci de patienter pendant le téléchargement.",
     "success_notice": "{{ count }} vid?os ont ?t? t?l?charg?es avec succ?s dans ce lot.",
     "save_all_done": "Enregistrer tous les téléchargements",
-    "save_clicked": "Enregistrer clique",
+    "save_clicked": "Enregistrement demandé",
     "manual_save_warning": "Important : une fois les vidéos terminées, cliquez sur Enregistrer pour tout élément qui n'a pas été enregistré automatiquement. Si vous avez choisi un dossier pour l'enregistrement automatique par lots, recherchez d'abord dans ce dossier ; sinon, vérifiez les téléchargements du navigateur (Ctrl+J) ou le dossier Téléchargements de votre appareil.",
     "keep_awake_warning": "Le téléchargement par lots est en cours. Gardez cet appareil éveillé jusqu'à ce que chaque élément soit terminé, puis cliquez sur \"Enregistrer\" pour les fichiers terminés.",
     "keep_awake_auto_save_warning": "Le téléchargement par lots est en cours. Gardez cet appareil éveillé ; chaque fichier complété sera automatiquement enregistré dans votre dossier sélectionné.",

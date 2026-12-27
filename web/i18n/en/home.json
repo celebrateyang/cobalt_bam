@@ -25,23 +25,23 @@
     "capabilities": {
         "supported": {
             "title": "Popular platforms in one place",
-            "desc": "Use the same workflow for supported public links across mobile and desktop."
+            "desc": "Public videos from YouTube, TikTok, Instagram, Facebook, Bilibili and many other sites, on a phone or a computer."
         },
         "collection": {
             "title": "Collection / playlist download",
-            "desc": "Auto-detect collection, season, and playlist links and queue the full set when supported. Example links: Bilibili multi-part or collection pages, TikTok playlist links, and YouTube playlist links such as https://www.youtube.com/playlist?list=PLsyeobzWxl7poL9JTVyndKe62ieoN-MZ3"
+            "desc": "Paste the link of a YouTube playlist, a TikTok playlist or a Bilibili series and choose which videos to save."
         },
         "batch": {
             "title": "Batch download",
-            "desc": "Paste multiple links separated by spaces or line breaks and process them together."
+            "desc": "Paste several links, one per line, and they are downloaded one after another."
         },
         "watermark": {
             "title": "Watermark-free download",
-            "desc": "Save clean video files when the platform provides no-watermark sources."
+            "desc": "If the site offers a version without a watermark, you get that one. Text that is part of the picture stays."
         },
         "audio": {
             "title": "Audio-only and mute mode",
-            "desc": "Switch between auto, audio-only, and mute mode before downloading."
+            "desc": "Save only the music or the voice, or a video without sound."
         },
         "aria": "Download capabilities"
     },
@@ -54,80 +54,83 @@
         "close": "dismiss"
     },
     "platforms": {
-        "magnific": { "name": "Magnific Free Media Downloader", "desc": "Save public images and available video previews from Magnific pages explicitly marked free. Premium assets, private creations, and credit-based exports are excluded." },
-        "title": "Watermark-Free Download from Popular Platforms",
-        "description": "Supports publicly accessible content from the platforms shown in the supported services list, including YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Weibo, Amazon Live, NAVER, Xiaohongshu, Instagram, Threads, X (Twitter), and Facebook. Save available formats on mobile or desktop; quality depends on the source and parsing result.",
+        "magnific": {
+            "name": "Magnific Downloader for Free Images and Video Previews",
+            "desc": "Save photos, AI images and video previews that Magnific (formerly Freepik) offers for free."
+        },
+        "title": "Popular sites",
+        "description": "Each site has its own page with the links that work and what to do when something goes wrong.",
         "douyin": {
-            "name": "TikTok/Douyin Downloader",
-            "desc": "Supports domestic and international versions of TikTok/Douyin. One-click watermark removal, keeping HD audio and video."
+            "name": "Douyin Video Downloader",
+            "desc": "Save Douyin videos from a share link, without the watermark when Douyin provides a clean copy."
         },
         "bilibili": {
             "name": "Bilibili Video Downloader",
-            "desc": "Supports anime, uploader submissions, and course videos. Preserves clarity and subtitles."
+            "desc": "Save public Bilibili videos, single parts or a whole series."
         },
         "iqiyi": {
             "name": "iQIYI Video Downloader",
-            "desc": "Download public, free iQIYI videos as playable MP4 files while excluding separate player ad clips."
+            "desc": "Save free iQIYI videos as MP4, without the ads the player inserts."
         },
         "kuaishou": {
-            "name": "Kuaishou Watermark Remover",
-            "desc": "Copy Kuaishou links to analyze. Batch downloading is more efficient."
+            "name": "Kuaishou Video Downloader",
+            "desc": "Save public Kuaishou videos from a v.kuaishou.com share link or a short-video page."
         },
         "haokan": {
             "name": "Haokan Video Downloader",
-            "desc": "Paste a Haokan/Baidu video link to save available MP4 quality variants, including HD options when provided by the source."
+            "desc": "Save videos from Haokan (好看视频), Baidu’s video site, as MP4."
         },
         "toutiao": {
             "name": "Toutiao Video Downloader",
-            "desc": "Paste a public Toutiao video link to save available MP4 quality variants, including HD options when the source provides them."
+            "desc": "Save videos from Toutiao (今日头条) as MP4."
         },
         "sohu": {
-            "name": "Sohu Video Downloader",
-            "desc": "Download public Sohu Video pages as MP4, with audio-only and mute modes available."
+            "name": "Sohu Video",
+            "desc": "Save a public Sohu video as MP4 or keep only its sound."
         },
         "weibo": {
             "name": "Weibo Video Downloader",
-            "desc": "Copy the Weibo video address or t.cn short link to extract available MP4 quality options."
+            "desc": "Save public Weibo videos as MP4."
         },
         "amazon": {
-            "name": "Amazon Live Downloader",
-            "desc": "Save public Amazon Live replay videos from amazon.com/live/video or amazon.com/vdp links with available HLS quality options."
+            "name": "Amazon Live",
+            "desc": "Save the replay of a public Amazon Live stream."
         },
         "xiaohongshu": {
-            "name": "Xiaohongshu Video Saver",
-            "desc": "Removes in-app watermarks, keeping cover images and original HD sound."
+            "name": "Xiaohongshu (RedNote) Video and Photo Downloader",
+            "desc": "Save videos, photo sets and live photos from public Xiaohongshu / RedNote posts."
         },
         "instagram": {
-            "name": "Instagram Reels Downloader",
-            "desc": "Supports Reels, posts, and story videos. Save directly to your local device."
+            "name": "Instagram Video and Photo Downloader",
+            "desc": "Save videos, photos and carousels from public Instagram posts."
         },
         "youtube": {
-            "name": "YouTube Video Downloader",
-            "desc": "Direct YouTube video and audio downloads are now supported. Paste a link and download instantly. Supports Shorts and multiple quality options."
+            "name": "YouTube Downloader",
+            "desc": "Search YouTube or paste a link, then save the video as MP4 or just the sound as MP3."
         },
         "facebook": {
             "name": "Facebook Video Downloader",
-            "desc": "Parses public Facebook videos and Reels and shows the resolutions available from the source. Private or login-required content is not supported."
+            "desc": "Save public Facebook videos, Reels and fb.watch links as MP4, in HD when Facebook has it. Private videos and videos behind a login do not work."
         },
         "twitter": {
-            "name": "X (Twitter) Video Saver",
-            "desc": "Copy tweet links to extract original videos while maintaining clarity."
+            "name": "X (Twitter) Video and GIF Downloader",
+            "desc": "Save videos, GIFs and images from public X (Twitter) posts."
         },
         "naver": {
             "name": "NAVER Video Downloader",
-            "desc": "Save public NAVER videos from naver.me and m.naver.com/shorts links."
+            "desc": "Save NAVER Shorts and NAVER Clip (네이버) videos as MP4."
         },
         "niconico": {
-            "name": "NicoNico Video Downloader",
-            "desc": "Save public NicoNico watch and shorts videos with available HLS quality options."
+            "name": "Niconico",
+            "desc": "Save public videos from nicovideo.jp with sound."
         },
         "aparat": {
             "name": "Aparat Video Downloader",
             "desc": "Save available public Aparat videos and Shorts, or select videos from a playlist."
         },
         "threads": {
-            "name": "Threads Video Downloader",
-            "desc": "Paste a public Threads post link to save available videos or photos directly."
+            "name": "Threads Video and Photo Downloader",
+            "desc": "Save videos and photos from a public Threads post."
         }
     },
     "cards": {
@@ -155,7 +158,7 @@
     },
     "tools": {
         "title": "More tools",
-        "description": "Need more than downloading? These tools stay one tap away without taking over the homepage."
+        "description": "You can also convert files, pull the sound out of a video, send files to another device or record a lesson."
     },
     "ecosystem": {
         "badge": "A FreeSaveVideo ecosystem product",
@@ -174,5 +177,13 @@
         "checking": "Checking extension..."
     },
     "agent_integration": "Personal AI agents supported: integration guide",
-    "browser_use": "Use in your browser"
+    "browser_use": "Use in your browser",
+    "faq": {
+        "q1": "How do I download a video?",
+        "a1": "Copy the link of the video, paste it into the box at the top of this page and press download. Then save the file to your phone or computer.",
+        "q2": "Can I save several videos, or only the sound?",
+        "a2": "Yes. Paste several links, one per line, or a playlist, and choose the videos you want. For music or speech, choose audio before you start.",
+        "q3": "Does it work on a phone, and is there a watermark?",
+        "a3": "It works in the browser on phones, tablets and computers. You get a copy without a watermark when the site offers one; text that is part of the picture stays."
+    }
 }

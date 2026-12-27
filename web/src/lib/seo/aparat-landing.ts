@@ -77,7 +77,7 @@ export const aparatLanding: SeoLandingPage = {
                 ] },
                 { title: 'Playlist downloads: select first, then save', paragraphs: [
                     'Paste a public playlist link to see its available entries. Keep only the videos you need and start the queue. Each entry keeps its own title and page link and is saved separately; this is not a ZIP export or a merged playlist video.',
-                    'The parser supports lists of up to 500 entries. Your account or batch allowance can be lower. Deleted, private or otherwise unavailable videos can fail individually. Retry a failed entry from its page link so a fresh media address can be obtained.',
+                    'A list can hold up to 500 videos. Your account or batch allowance can be lower. Deleted, private or otherwise unavailable videos can fail individually. Retry a failed entry from its page link so a fresh media address can be obtained.',
                 ] },
                 { title: 'Quality, access and failed downloads', paragraphs: [
                     'Choose a preferred quality in the download settings. The result depends on the compatible file Aparat currently offers. A 1080p preference cannot turn a 720p source into Full HD, and the downloaded playback copy is not guaranteed to be the original upload.',
@@ -89,7 +89,7 @@ export const aparatLanding: SeoLandingPage = {
             faqs: [
                 { q: 'How can I download an Aparat video as MP4?', a: 'Copy a public aparat.com/v/ link, paste it above and select Prepare download. Follow any account or credit confirmation, then save the available MP4 with sound through the download dialog.' },
                 { q: 'Can I download Aparat Shorts?', a: 'Yes. Public aparat.com/shorts/ links are supported when a compatible MP4 is available. Paste the Shorts page link into the same box; you do not need to convert it to a normal video link.' },
-                { q: 'Can I download an Aparat playlist?', a: 'Yes. Paste a public aparat.com/playlist/ link, select the entries you want and start the batch queue. Each video is saved separately. The parser supports up to 500 entries; account and batch limits also apply.' },
+                { q: 'Can I download an Aparat playlist?', a: 'Yes. Paste a public aparat.com/playlist/ link, select the entries you want and start the batch queue. Each video is saved separately. Up to 500 videos per playlist; account and batch limits also apply.' },
                 { q: 'Does it preserve sound and HD quality?', a: 'Supported MP4 videos include the source audio. Quality depends on the source file available from Aparat. HD and 1080p are available only when a compatible rendition exists; no upscaling is performed.' },
                 { q: 'Does FreeSaveVideo remove the Aparat watermark?', a: 'FreeSaveVideo does not add a watermark. It does not promise to remove a logo, watermark or text already present in the source video.' },
                 { q: 'Is the Aparat downloader free or do I need an account?', a: 'FreeSaveVideo may require sign-in and download credits or a membership allowance. Review the applicable confirmation before starting. You do not need to provide an Aparat password.' },

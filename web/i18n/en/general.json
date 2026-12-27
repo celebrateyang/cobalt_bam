@@ -3,11 +3,11 @@
     "meowbalt": "FreeSaveVideo",
     "beta": "stable",
     "or": "or",
-    "embed.description": "Download videos for free from YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Amazon Live, NAVER, Instagram, Threads, Facebook and Twitter. No registration required. Fast, watermark-free downloads.",
+    "embed.description": "Paste one link, a whole playlist or a list of links, and save the videos as MP4 or just the audio. Works with YouTube, TikTok, Instagram, Facebook and many more sites.",
     "guide": {
-        "title": "How to Download Videos Online with FreeSaveVideo",
-        "description1": "FreeSaveVideo lets you download online videos without installing software. Paste a supported platform link, including NAVER / Korean Naver links, and save available HD video when possible.",
-        "description2": "You can process single links, batch downloads, collection and playlist pages, then switch to audio-only or mute mode before saving."
+        "title": "How to download a video online",
+        "description1": "Copy the link of the video from the app or website where you watch it, paste it into the box above and press download. Nothing has to be installed.",
+        "description2": "Before you start you can choose only the audio or a video without sound. If you paste several links or a playlist, you can pick the videos you want."
     },
     "notification": {
         "youtube_outage": "YouTube downloads are temporarily unavailable due to a network outage. Service is expected to resume 18 hours after this notice is published ({{date}} UTC). Thank you for your patience.",
@@ -51,8 +51,8 @@
     "seo": {
         "home": {
             "title": "Playlist & Batch Video Downloader - FreeSaveVideo",
-            "description": "Download supported public playlists, collections, and multiple video links in one place. Review batch tasks, retry failures, choose available quality, and save to a folder in compatible browsers. It also supports public WeChat Channels videos and selectable multi-video downloads from WeChat Official Account articles.",
-            "keywords": "playlist downloader, batch video downloader, download multiple videos, YouTube playlist downloader, bulk video downloader, save videos to folder, online video downloader WeChat Channels video downloader, WeChat Official Account video download, download mp.weixin.qq.com video"
+            "description": "Paste one link, a whole playlist or a list of links, and save the videos as MP4 or just the audio. Works with YouTube, TikTok, Instagram, Facebook and many more sites.",
+            "keywords": "playlist downloader, batch video downloader, download multiple videos, online video downloader"
         },
         "transfer": {
             "title": "Private Chat, Disappearing Texts & File Transfer | FreeSaveVideo",

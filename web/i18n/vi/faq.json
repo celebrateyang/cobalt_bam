@@ -1,10 +1,10 @@
 {
     "title": "Câu hỏi thường gặp (FAQ)",
-    "description": "Giải đáp về tải không logo, định dạng, điểm và khắc phục lỗi.",
+    "description": "Cách lưu video, file nằm ở đâu, điểm là gì và làm gì khi link bị lỗi.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Trình tải video không logo",
-        "description": "FAQ FreeSaveVideo: tải Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Xiaohongshu, Instagram, X(Twitter), Amazon Live, Facebook. Không logo, tải hàng loạt, định dạng, điểm và cách xử lý lỗi. Cũng hỗ trợ video WeChat Channels công khai và tải có chọn lọc nhiều video trong bài viết tài khoản chính thức WeChat.",
-        "keywords": "FAQ tải video, trình tải Douyin, trình tải Bilibili, trình tải Kuaishou, trình tải Xiaohongshu, trình tải TikTok, tải không logo, tải hàng loạt, tính điểm, Haokan downloader, tai video Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download tai video WeChat Channels, tai video tai khoan chinh thuc WeChat, tai video mp.weixin.qq.com, tải video WeChat Channels, tải video tài khoản chính thức WeChat, tải video mp.weixin.qq.com"
+        "title": "Câu hỏi về tải video | FreeSaveVideo",
+        "description": "File nằm ở đâu, vì sao độ nét khác nhau, tải danh sách phát thế nào, điểm là gì và làm gì khi tải bị lỗi.",
+        "keywords": "không tải được video, video tải về ở đâu, tải danh sách phát"
     },
     "toc": {
         "title": "Liên kết nhanh"
@@ -34,15 +34,15 @@
     "items": {
         "what_is": {
             "q": "FreeSaveVideo là gì?",
-            "a": "FreeSaveVideo là công cụ trực tuyến để lưu video, âm thanh, hình ảnh và GIF công khai từ các nền tảng được hỗ trợ.\nDán liên kết nội dung công khai, chọn chế độ rồi tải tệp.\nHỗ trợ YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter), Facebook và các nền tảng khác."
+            "a": "Là trang web giúp bạn lưu video, nhạc và ảnh công khai từ các trang khác về điện thoại hoặc máy tính.\nBạn dán link, chọn lấy video hay chỉ lấy tiếng, rồi nhận file. Dùng được với YouTube, TikTok, Instagram, Facebook, X, Pinterest, Reddit và nhiều trang khác."
         },
         "how_to_use": {
-            "q": "Cách tải video (không logo)?",
-            "a": "1) Sao chép liên kết chia sẻ\n2) Dán vào trang chủ\n3) Chọn Tự động / Âm thanh / Tắt tiếng\n4) Bấm Phân tích/Tải xuống và lưu."
+            "q": "Tải video như thế nào?",
+            "a": "1) Sao chép link video trong ứng dụng hoặc trên trang web\n2) Dán vào ô ở trang chủ FreeSaveVideo\n3) Chọn video, chỉ lấy tiếng hoặc video không tiếng\n4) Bấm tải và lưu file"
         },
         "supported_platforms": {
-            "q": "Hỗ trợ nền tảng và loại link nào?",
-            "a": "Hỗ trợ các nền tảng hiển thị trong danh sách dịch vụ, gồm YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter) và Facebook. Hệ thống cũng sử dụng công nghệ dựa trên yt-dlp, có khả năng xử lý hơn 100 dịch vụ.\nChất lượng, âm thanh và tệp bổ sung phụ thuộc nền tảng cùng nội dung công khai từ nguồn. Video WeChat Channels công khai và lựa chọn nhiều video trong bài viết công khai của tài khoản chính thức WeChat cũng được hỗ trợ."
+            "q": "Dùng được với trang và link nào?",
+            "a": "Danh mục tải xuống có đủ các trang, kèm ví dụ về link dùng được.\nVideo phải công khai, tức là ai cũng mở được mà không cần đăng nhập. Không lưu được video riêng tư, trả phí hoặc có khóa chống sao chép. Video trên WeChat Channels và trong bài viết WeChat cũng tải được."
         },
         "youtube_supported": {
             "q": "Có hỗ trợ YouTube không?",
@@ -54,23 +54,23 @@
         },
         "watermark_free": {
             "q": "Video tải về có logo không?",
-            "a": "Với nền tảng cung cấp nguồn không logo, chúng tôi cố gắng trả về file sạch.\nNếu logo bị gắn cứng hoặc nền tảng đổi quy tắc, có thể không gỡ được."
+            "a": "Tùy từng trang. Nếu trang đó có sẵn bản không logo, bạn sẽ nhận bản đó.\nLogo hoặc chữ nằm hẳn trong hình thì vẫn còn."
         },
         "quality_options": {
-            "q": "Tải HD/chất lượng gốc được không? Vì sao chất lượng khác nhau?",
-            "a": "Chất lượng phụ thuộc bài đăng gốc và giới hạn nền tảng.\nNếu có nhiều lựa chọn, hãy chọn mức cao hơn."
+            "q": "Vì sao độ nét thấp hơn mong đợi?",
+            "a": "Bạn chỉ tải được những gì trang đó có cho video. Nếu video được đăng ở 720p thì không có bản 1080p.\nKhi có nhiều mức độ nét, bạn chọn được trước khi tải."
         },
         "audio_only": {
             "q": "Có tải chỉ âm thanh hoặc video không tiếng không?",
             "a": "Có. Chọn Âm thanh để tải audio, hoặc Tắt tiếng để loại bỏ âm thanh.\nĐịnh dạng hỗ trợ tùy nền tảng (ví dụ MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "Cách tải hàng loạt nhiều link?",
-            "a": "Dán nhiều liên kết cùng lúc (cách nhau bằng khoảng trắng hoặc xuống dòng).\nKhi phát hiện chế độ batch, bạn có thể xử lý cùng lúc và theo dõi tiến độ."
+            "q": "Tải nhiều video cùng lúc thế nào?",
+            "a": "Dán tất cả link vào ô, mỗi dòng một link. Khi danh sách hiện ra, đánh dấu video cần tải rồi bắt đầu.\nVideo được tải lần lượt, tiến độ hiện ở góc trên bên phải."
         },
         "playlist_collection": {
-            "q": "Có hỗ trợ playlist/bộ sưu tập/series không?",
-            "a": "Có. Với link hỗ trợ, ứng dụng sẽ cố gắng nhận diện bộ sưu tập/tập/playlist và cung cấp chế độ batch.\nNếu không nhận diện, hãy dán từng link vào chế độ batch."
+            "q": "Có tải được cả danh sách phát không?",
+            "a": "Có, với các trang như YouTube, TikTok, Douyin và Bilibili. Dán link danh sách phát rồi chọn video.\nNếu danh sách không hiện ra, hãy dán link từng video, mỗi dòng một link."
         },
         "batch_save_location": {
             "q": "Video đã tải xuống được lưu ở đâu?",
@@ -85,20 +85,20 @@
             "a": "Hiện tại Quark Browser được ghi nhận là kém tương thích với tải xuống bộ sưu tập, có thể bị dừng giữa chừng hoặc không lưu được. Khuyến nghị dùng Chrome bản mới nhất để ổn định hơn."
         },
         "need_login": {
-            "q": "Vì sao đôi khi cần đăng nhập?",
-            "a": "Trang web chính thức yêu cầu đăng nhập trước khi tải xuống. Đăng nhập được dùng để ngăn lạm dụng, kiểm soát truy cập và quản lý tác vụ hàng loạt cùng điểm."
+            "q": "Có cần tài khoản không?",
+            "a": "Có. Trên freesavevideo.online, bạn cần đăng nhập trước khi tải. Việc này giúp ngăn lạm dụng và ghi nhận điểm cùng lượt tải của bạn.\nChúng tôi không bao giờ hỏi mật khẩu YouTube, TikTok hay trang nào khác."
         },
         "points_how": {
-            "q": "Điểm là gì và tính như thế nào?",
-            "a": "Nếu bật điểm, tải xuống có thể tiêu tốn điểm theo thời lượng: khoảng 2 điểm/phút (làm tròn lên).\nHệ thống kiểm tra số dư trước khi bắt đầu, nếu không đủ sẽ gợi ý mua thêm."
+            "q": "Điểm là gì?",
+            "a": "Mỗi lượt tải dùng điểm: khoảng 2 điểm cho mỗi phút video, làm tròn lên.\nSố dư được kiểm tra trước khi tải và bạn sẽ được báo nếu không đủ."
         },
         "points_buy": {
             "q": "Xem/mua điểm ở đâu?",
             "a": "Mở trang Tài khoản để xem số dư và tùy chọn mua.\nSau thanh toán, số dư thường cập nhật tự động."
         },
         "failed_parse": {
-            "q": "Phân tích thất bại hoặc báo không hỗ trợ, phải làm gì?",
-            "a": "Đảm bảo link là công khai (không riêng tư/trả phí/đòi đăng nhập).\nThử lại: sao chép lại link, làm mới trang, đổi mạng hoặc thử sau (quy tắc nền tảng thay đổi thường xuyên).\nNếu vẫn lỗi, dùng “Báo lỗi” và gửi kèm link + thông báo lỗi."
+            "q": "Link không dùng được thì làm sao?",
+            "a": "Hãy mở link trong cửa sổ ẩn danh. Nếu video không phát được ở đó thì video không công khai và không lưu được.\nNếu phát được, hãy sao chép lại link từ nút chia sẻ và thử lại sau vài phút. Các trang hay thay đổi nên có lúc link tạm thời bị lỗi.\nVẫn không được? Bấm báo lỗi ở trang chủ và gửi link cho chúng tôi."
         },
         "slow_download": {
             "q": "Tải chậm hoặc bị lỗi giữa chừng. Có mẹo không?",

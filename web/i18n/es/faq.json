@@ -1,10 +1,10 @@
 {
     "title": "Preguntas frecuentes (FAQ)",
-    "description": "Respuestas sobre descargas sin marca de agua, formatos, puntos y soluciones.",
+    "description": "Cómo guardar un vídeo, dónde queda el archivo, qué son los puntos y qué hacer si un enlace falla.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Descargador de videos sin marca de agua",
-        "description": "FreeSaveVideo FAQ: descargas de Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Xiaohongshu, Instagram, X(Twitter), Amazon Live, Facebook. Aprende sobre archivos sin marca de agua, modo por lotes, formatos, puntos y soluciones. También admite vídeos públicos de WeChat Channels y la descarga selectiva de varios vídeos incluidos en artículos de cuentas oficiales de WeChat.",
-        "keywords": "FAQ descargador de videos, descargador Douyin, descargador Bilibili, descargador Kuaishou, descargador Xiaohongshu, descargador TikTok, descarga sin marca de agua, descarga por lotes, cobro de puntos, Haokan downloader, descargar video Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download descargar video de WeChat Channels, descargar video de cuenta oficial de WeChat, descargar video mp.weixin.qq.com, descargar vídeo de WeChat Channels, descargar vídeo de cuenta oficial de WeChat, descargar vídeo mp.weixin.qq.com"
+        "title": "Preguntas sobre cómo descargar vídeos | FreeSaveVideo",
+        "description": "Dónde se guarda el archivo, por qué cambia la calidad, cómo bajar una lista, qué son los puntos y qué hacer si la descarga falla.",
+        "keywords": "ayuda para descargar vídeos, dónde está mi vídeo descargado, error al descargar"
     },
     "toc": {
         "title": "Enlaces rápidos"
@@ -16,7 +16,7 @@
     },
     "actions": {
         "home": "Volver al descargador",
-        "feedback": "Reportar un problema",
+        "feedback": "Informar de un problema",
         "youtube": "Guía de YouTube",
         "account": "Cuenta y puntos",
         "directory": "Directorio de descargas",
@@ -34,15 +34,15 @@
     "items": {
         "what_is": {
             "q": "¿Qué es FreeSaveVideo?",
-            "a": "FreeSaveVideo es una herramienta en línea para guardar vídeos, audio, imágenes y GIF públicos de plataformas compatibles.\nPega el enlace del contenido público, elige un modo y descarga el archivo.\nAdmite YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter), Facebook y otras plataformas."
+            "a": "Una web para guardar en el móvil o el ordenador vídeos, música e imágenes públicos de otras páginas.\nPegas un enlace, eliges vídeo o audio y obtienes el archivo. Funciona con YouTube, TikTok, Instagram, Facebook, X, Pinterest, Reddit y muchas webs más."
         },
         "how_to_use": {
-            "q": "¿Cómo descargo un video (sin marca de agua)?",
-            "a": "1) Copia el enlace compartido\n2) Pégalo en la página de inicio\n3) Elige Auto / Audio / Silencio\n4) Haz clic en Analizar/Descargar y guarda."
+            "q": "¿Cómo descargo un vídeo?",
+            "a": "1) Copia el enlace del vídeo en la app o la web\n2) Pégalo en la casilla de la página de inicio\n3) Elige vídeo, solo audio o vídeo sin sonido\n4) Pulsa descargar y guarda el archivo"
         },
         "supported_platforms": {
-            "q": "¿Qué plataformas y tipos de enlace se admiten?",
-            "a": "Se admiten las plataformas mostradas en la lista de servicios, como YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter) y Facebook. El análisis también utiliza tecnología basada en yt-dlp, capaz de procesar más de 100 servicios.\nLa calidad, el audio y los archivos adicionales disponibles dependen de la plataforma y del contenido público original. También se admiten vídeos públicos de WeChat Channels y la selección de varios vídeos en artículos públicos de cuentas oficiales de WeChat."
+            "q": "¿Qué webs y enlaces funcionan?",
+            "a": "En el directorio de descargas están todas las webs, con ejemplos de los enlaces que sirven.\nEl vídeo tiene que ser público, es decir, que cualquiera pueda abrirlo sin iniciar sesión. Los vídeos privados, de pago o con protección anticopia no se pueden guardar. También funcionan los vídeos de WeChat Channels y de los artículos de WeChat."
         },
         "youtube_supported": {
             "q": "¿Soporta descargas de YouTube?",
@@ -53,24 +53,24 @@
             "a": "Sí, funciona en móvil/tablet/escritorio.\nEn iOS, si puedes previsualizar pero no guardar, sigue las instrucciones de Atajos de Siri para guardar en Fotos/Archivos desde el menú de compartir."
         },
         "watermark_free": {
-            "q": "¿El video descargado tendrá marca de agua?",
-            "a": "Para plataformas que ofrecen una fuente sin marca de agua, intentamos devolver un archivo limpio por defecto.\nSi la marca está incrustada o la plataforma cambió sus reglas, puede que no se pueda quitar."
+            "q": "¿El vídeo lleva marca de agua?",
+            "a": "Depende de la web. Si también guarda una copia sin marca de agua, recibes esa.\nSi el logotipo o el texto forma parte de la imagen, se queda."
         },
         "quality_options": {
-            "q": "¿Puedo descargar en HD/calidad original? ¿Por qué varía?",
-            "a": "La calidad depende de lo que ofrezca la publicación original y de las limitaciones de la plataforma.\nSi hay varias opciones, elige una mayor. Si no, la fuente puede no ofrecer alternativas."
+            "q": "¿Por qué la calidad es más baja de lo que esperaba?",
+            "a": "Solo se puede bajar lo que la web ofrece para ese vídeo. Si se subió en 720p, no existe una versión en 1080p.\nCuando hay varias calidades, puedes elegir antes de descargar."
         },
         "audio_only": {
             "q": "¿Puedo descargar solo audio o videos sin sonido?",
             "a": "Sí. Elige Audio para archivos solo de audio, o Silencio para eliminar la pista de audio.\nLos formatos disponibles varían según la plataforma (por ejemplo MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "¿Cómo descargo varios enlaces en lote?",
-            "a": "Pega varios enlaces a la vez (separados por espacios o saltos de línea).\nCuando se detecta el modo por lotes, puedes procesarlos juntos y ver el progreso."
+            "q": "¿Cómo descargo varios vídeos a la vez?",
+            "a": "Pega todos los enlaces en la casilla, uno por línea. Verás una lista: marca los que quieras y empieza.\nSe descargan uno tras otro y puedes seguir el progreso arriba a la derecha."
         },
         "playlist_collection": {
-            "q": "¿Admite listas/colecciones/series?",
-            "a": "Sí. Para enlaces compatibles, la app intentará detectar colecciones/episodios/listas y ofrecer una entrada de lote.\nSi no lo detecta, pega cada enlace en modo lote."
+            "q": "¿Puedo descargar una lista entera?",
+            "a": "Sí, en webs como YouTube, TikTok, Douyin y Bilibili. Pega el enlace de la lista y elige los vídeos.\nSi la lista no aparece, pega los enlaces de los vídeos, uno por línea."
         },
         "batch_save_location": {
             "q": "¿Dónde se guardó mi video después de descargarlo?",
@@ -85,20 +85,20 @@
             "a": "Actualmente Quark Browser presenta compatibilidad limitada con descargas de colección y puede fallar al guardar o detenerse durante el proceso. Recomendamos usar la última versión de Chrome."
         },
         "need_login": {
-            "q": "¿Por qué a veces me pide iniciar sesión?",
-            "a": "El sitio oficial requiere iniciar sesión antes de descargar. El inicio de sesión se utiliza para prevenir abusos, controlar el acceso y gestionar las tareas por lotes y los puntos."
+            "q": "¿Necesito una cuenta?",
+            "a": "Sí. En freesavevideo.online hay que iniciar sesión antes de descargar. Así evitamos abusos y llevamos la cuenta de tus puntos y descargas.\nNunca te pediremos la contraseña de YouTube, TikTok ni de otra web."
         },
         "points_how": {
-            "q": "¿Qué son los puntos y cómo se cobran?",
-            "a": "Si los puntos están habilitados, las descargas pueden consumir puntos según la duración: aprox. 2 puntos por minuto (redondeado hacia arriba).\nComprobamos tu saldo antes de iniciar. Si es insuficiente, se te pedirá comprar."
+            "q": "¿Qué son los puntos?",
+            "a": "Las descargas se pagan con puntos: unos 2 por minuto de vídeo, redondeando hacia arriba.\nAntes de empezar se comprueba tu saldo y te avisamos si no alcanza."
         },
         "points_buy": {
             "q": "¿Dónde puedo ver o comprar puntos?",
             "a": "Abre la página de Cuenta para ver tu saldo y opciones de compra.\nDespués del pago, el saldo suele actualizarse automáticamente."
         },
         "failed_parse": {
-            "q": "El análisis falla o dice no compatible. ¿Qué hago?",
-            "a": "Asegúrate de que el enlace sea público (no privado, de pago o con login).\nReintenta: copia de nuevo el enlace, refresca la página, cambia de red o prueba más tarde (las reglas cambian a menudo).\nSi sigue fallando, usa “Reportar un problema” e incluye enlace y error."
+            "q": "El enlace no funciona. ¿Qué hago?",
+            "a": "Ábrelo en una ventana privada del navegador. Si ahí no se ve el vídeo, no es público y no se puede guardar.\nSi se ve, copia otra vez el enlace desde el botón de compartir y prueba en unos minutos. Las webs cambian a menudo y un enlace puede fallar un rato.\n¿Sigue sin funcionar? Pulsa «Informar de un problema» en la página de inicio y envíanos el enlace."
         },
         "slow_download": {
             "q": "Descargas lentas o fallidas. ¿Algún consejo?",

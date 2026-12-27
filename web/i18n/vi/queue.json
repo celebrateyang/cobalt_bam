@@ -17,10 +17,10 @@
         "auto_saved": "Đã lưu vào: {{ value }}",
         "auto_save_failed": "Tự động lưu không thành công. Bấm Lưu để giữ tập tin này."
     },
-    "waiting_notice": "Hien co {{ count }} video trong hang doi. Vui long cho tai xuong.",
+    "waiting_notice": "Đang có {{ count }} video trong hàng đợi. Vui lòng chờ tải xuống.",
     "success_notice": "Đã tải xuống thành công {{ count }} video trong lô này.",
     "save_all_done": "Lưu tất cả đã tải xuống",
-    "save_clicked": "Da bam luu",
+    "save_clicked": "Đã bấm lưu",
     "manual_save_warning": "Quan trọng: sau khi video kết thúc, hãy nhấp vào Lưu cho bất kỳ mục nào chưa được lưu tự động. Nếu bạn chọn một thư mục để tự động lưu hàng loạt, trước tiên hãy xem thư mục đó; nếu không hãy kiểm tra các bản tải xuống của trình duyệt (Ctrl+J) hoặc thư mục Tải xuống trên thiết bị của bạn.",
     "keep_awake_warning": "Tải xuống hàng loạt đang chạy. Giữ thiết bị này ở trạng thái hoạt động cho đến khi mọi mục hoàn tất, sau đó nhấp vào \"Lưu\" để lưu các tệp đã hoàn thành.",
     "keep_awake_auto_save_warning": "Tải xuống hàng loạt đang chạy. Giữ thiết bị này luôn hoạt động; mỗi tệp hoàn thành sẽ tự động được lưu vào thư mục bạn đã chọn.",

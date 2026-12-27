@@ -20,77 +20,83 @@
         "intro": "Collez un lien vidéo, une playlist ou plusieurs liens. Choisissez le format et enregistrez."
     },
     "platforms": {
-        "aparat": { "name": "Téléchargeur de vidéos Aparat", "desc": "Enregistrez les vidéos et Shorts publics disponibles ou choisissez des vidéos d’une playlist." },
-        "magnific": { "name": "Téléchargeur de médias gratuits Magnific", "desc": "Enregistrez les images publiques et aperçus vidéo des pages Magnific explicitement gratuites. Les contenus Premium et privés sont exclus." },
-        "title": "Téléchargement sans filigrane depuis des plateformes populaires",
-        "description": "Prend en charge le contenu public des plateformes affichées dans la liste des services, notamment YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Weibo, Amazon Live, NAVER, Xiaohongshu, Instagram, Threads, X(Twitter) et Facebook. Consultez et enregistrez les formats disponibles sur mobile ou ordinateur.",
+        "aparat": {
+            "name": "Téléchargeur de vidéos Aparat",
+            "desc": "Enregistrez les vidéos et Shorts publics disponibles ou choisissez des vidéos d’une playlist."
+        },
+        "magnific": {
+            "name": "Télécharger des images gratuites sur Magnific",
+            "desc": "Enregistrez les photos, images IA et aperçus vidéo proposés gratuitement par Magnific (ex-Freepik)."
+        },
+        "title": "Les sites les plus utilisés",
+        "description": "Chaque site a sa page, avec les liens qui fonctionnent et les solutions en cas de problème.",
         "douyin": {
-            "name": "Téléchargeur TikTok/Douyin",
-            "desc": "Prend en charge les versions nationales et internationales de TikTok/Douyin. Suppression du filigrane en un clic, conservant l'audio et la vidéo HD."
+            "name": "Télécharger une vidéo Douyin sans filigrane",
+            "desc": "Téléchargez des vidéos Douyin, le TikTok chinois, sans installer l’application."
         },
         "bilibili": {
-            "name": "Téléchargeur vidéo Bilibili",
-            "desc": "Prend en charge les animes, les soumissions des utilisateurs et les vidéos de cours. Préserve la clarté et les sous-titres."
+            "name": "Télécharger une vidéo Bilibili",
+            "desc": "Téléchargez des vidéos Bilibili publiques avec un lien BV ou b23.tv, une partie à la fois ou toute une collection."
         },
         "iqiyi": {
-            "name": "Téléchargeur de vidéos iQIYI",
-            "desc": "Enregistrez les vidéos iQIYI publiques et gratuites en MP4 lisible, sans les clips publicitaires séparés du lecteur."
+            "name": "Télécharger une vidéo gratuite iQIYI",
+            "desc": "Enregistrez en MP4 les vidéos gratuites d’iQIYI, sans les publicités du lecteur."
         },
         "kuaishou": {
-            "name": "Suppresseur de filigrane Kuaishou",
-            "desc": "Copiez les liens Kuaishou pour analyser. Le téléchargement par lots est plus efficace."
+            "name": "Télécharger une vidéo Kuaishou",
+            "desc": "Téléchargez des vidéos Kuaishou à partir d’un lien v.kuaishou.com, en MP4 et sans filigrane quand cette version existe."
         },
         "haokan": {
-            "name": "Telechargeur video Haokan",
-            "desc": "Enregistrez les videos publiques Haokan/Baidu en variantes MP4 disponibles, y compris la HD lorsque la source la propose."
+            "name": "Télécharger une vidéo Haokan (Baidu)",
+            "desc": "Téléchargez les vidéos publiques de Haokan, la plateforme vidéo de Baidu."
         },
         "toutiao": {
-            "name": "Telechargeur de videos Toutiao",
-            "desc": "Collez un lien video Toutiao public et enregistrez les qualites MP4 disponibles, y compris la HD lorsque la source la propose."
+            "name": "Téléchargeur de vidéos Toutiao",
+            "desc": "Téléchargez des vidéos Toutiao publiques en ligne."
         },
         "sohu": {
-            "name": "Telechargeur Sohu Video",
-            "desc": "Telechargez les videos publiques de Sohu Video en MP4, avec les modes audio seul et muet."
+            "name": "Vidéos Sohu",
+            "desc": "Enregistrez une vidéo publique de Sohu en MP4 ou gardez seulement le son."
         },
         "weibo": {
-            "name": "Telechargeur de videos Weibo",
-            "desc": "Copiez l adresse video Weibo ou un lien court t.cn pour extraire les options MP4 disponibles."
+            "name": "Télécharger une vidéo Weibo",
+            "desc": "Téléchargez les vidéos publiques de Weibo à partir d’un lien weibo.com, m.weibo.cn ou t.cn, dans la meilleure version MP4 proposée."
         },
         "amazon": {
-            "name": "Amazon Live Téléchargeur",
-            "desc": "Enregistrez les vidéos publiques de rediffusion Amazon Live à partir des liens amazon.com/live/video ou amazon.com/vdp avec les options de qualité HLS disponibles."
+            "name": "Amazon Live",
+            "desc": "Enregistrez la rediffusion d’un direct public sur Amazon Live."
         },
         "xiaohongshu": {
-            "name": "Sauvegarde vidéo Xiaohongshu",
-            "desc": "Supprime les filigranes dans l'application, conservant les couvertures et le son HD d'origine."
+            "name": "Télécharger vidéos et photos Xiaohongshu (RedNote)",
+            "desc": "Enregistrez les vidéos et albums photo de Xiaohongshu, aussi appelé RedNote."
         },
         "instagram": {
-            "name": "Téléchargeur Instagram Reels",
-            "desc": "Prend en charge les Reels, les publications et les vidéos de stories. Enregistrez directement sur votre appareil local."
+            "name": "Télécharger vidéos et photos Instagram",
+            "desc": "Téléchargez vidéos, photos et carrousels de publications Instagram publiques."
         },
         "youtube": {
-            "name": "Téléchargeur vidéo YouTube",
-            "desc": "Collez le lien d'une vidéo publique, d'un Short ou d'une playlist publique YouTube, puis enregistrez les formats vidéo ou audio proposés par la source."
+            "name": "Télécharger une vidéo YouTube",
+            "desc": "Cherchez sur YouTube ou collez un lien, puis enregistrez la vidéo en MP4 ou seulement le son en MP3."
         },
         "facebook": {
-            "name": "Téléchargeur vidéo Facebook",
-            "desc": "Analyse les vidéos et reels Facebook publics et affiche les résolutions proposées par la source. Le contenu privé ou nécessitant une connexion n'est pas pris en charge."
+            "name": "Télécharger une vidéo Facebook",
+            "desc": "Téléchargez les vidéos et Reels publics de Facebook en MP4, en HD si possible. Les vidéos privées ou visibles seulement après connexion ne fonctionnent pas."
         },
         "twitter": {
-            "name": "Sauvegarde vidéo X (Twitter)",
-            "desc": "Copiez les liens de tweet pour extraire les vidéos originales tout en maintenant la clarté."
+            "name": "Télécharger une vidéo ou un GIF de X (Twitter)",
+            "desc": "Téléchargez vidéos, GIF et images de publications X (Twitter)."
         },
         "naver": {
-            "name": "NAVER Téléchargeur vidéo",
-            "desc": "Enregistrez des vidéos publiques NAVER à partir des liens naver.me et m.naver.com/shorts."
+            "name": "Télécharger une vidéo NAVER",
+            "desc": "Téléchargez les Shorts et clips publics de NAVER avec un lien naver.me ou clip.naver.com, au format MP4."
         },
         "niconico": {
-            "name": "Telechargeur video NicoNico",
-            "desc": "Enregistrez les videos publiques NicoNico watch et shorts avec les qualites disponibles."
+            "name": "Niconico",
+            "desc": "Enregistrez les vidéos publiques de nicovideo.jp avec le son."
         },
         "threads": {
-            "name": "Téléchargeur de vidéos de discussions",
-            "desc": "Collez un lien de publication de discussions publiques pour enregistrer directement les vidéos ou les photos disponibles."
+            "name": "Télécharger vidéos et photos Threads",
+            "desc": "Enregistrez les vidéos et les photos d’une publication publique sur Threads."
         }
     },
     "cards": {
@@ -112,40 +118,40 @@
     },
     "hero": {
         "eyebrow": "Téléchargeur vidéo en ligne",
-        "title": "Telechargez des videos en ligne sans filigrane",
+        "title": "Téléchargez des vidéos en ligne sans filigrane",
         "subtitle": "Collez un lien Douyin, TikTok, Bilibili, Sohu Video, Kugou Music, Haokan, Weibo, Amazon Live, NAVER, NicoNico, Xiaohongshu, Instagram, Threads, Facebook, YouTube et plus encore pour recuperer des videos HD en quelques clics. Les vidéos publiques WeChat Channels et celles des articles de comptes officiels WeChat sont prises en charge ; une liste de sélection apparaît avant le téléchargement si l’article contient plusieurs vidéos.",
         "trust": "Les services compatibles proposent le telechargement par lots, les collections / playlists, l audio seul et le mode muet."
     },
     "tools": {
         "title": "Autres outils",
-        "description": "Besoin de plus que du telechargement ? Ces outils restent accessibles sans brouiller le theme SEO de la page d accueil."
+        "description": "Vous pouvez aussi convertir un fichier, extraire le son d’une vidéo, envoyer des fichiers vers un autre appareil ou enregistrer un cours."
     },
     "ecosystem": {
-        "badge": "Un produit de l ecosysteme FreeSaveVideo",
-        "title": "Apprenez les langues avec des videos sans interrompre sans cesse la lecture",
-        "description": "NoPainStudy propose des definitions instantanees, des sous-titres dynamiques, des exercices oraux et des revisions intelligentes.",
-        "action": "Decouvrir NoPainStudy"
+        "badge": "De la même équipe que FreeSaveVideo",
+        "title": "Apprenez les langues en vidéo sans vous arrêter à chaque mot",
+        "description": "NoPainStudy propose des définitions instantanées, des sous-titres dynamiques, des exercices oraux et des révisions intelligentes.",
+        "action": "Découvrir NoPainStudy"
     },
     "capabilities": {
         "supported": {
             "title": "Plateformes prises en charge",
-            "desc": "Traite le contenu public des principales plateformes de la liste des services. L'analyse utilise aussi une technologie basée sur yt-dlp ; les formats et la qualité dépendent du contenu source."
+            "desc": "Les vidéos publiques de YouTube, TikTok, Instagram, Facebook et de nombreux autres sites, sur téléphone ou ordinateur."
         },
         "collection": {
             "title": "Téléchargement de collections / playlists",
-            "desc": "Detecte automatiquement les collections, saisons et playlists et prepare la file complete quand c est pris en charge."
+            "desc": "Collez le lien d’une playlist YouTube ou TikTok et choisissez les vidéos à enregistrer."
         },
         "batch": {
             "title": "Téléchargement par lots",
-            "desc": "Collez plusieurs liens separes par des espaces ou des retours a la ligne et traitez-les ensemble."
+            "desc": "Collez plusieurs liens, un par ligne : ils sont téléchargés l’un après l’autre."
         },
         "watermark": {
             "title": "Téléchargement sans filigrane",
-            "desc": "Enregistre des fichiers propres lorsque la plateforme fournit une source sans filigrane."
+            "desc": "Si le site propose une version sans filigrane, c’est celle-là qui est enregistrée. Un texte incrusté dans l’image ne peut pas être retiré."
         },
         "audio": {
             "title": "Audio seul et mode muet",
-            "desc": "Passez entre auto, audio seul et mode muet avant le telechargement."
+            "desc": "Gardez seulement la musique ou la voix, ou bien la vidéo sans le son."
         },
         "aria": "Capacités de téléchargement"
     },
@@ -171,5 +177,13 @@
         "checking": "Vérification de l’extension..."
     },
     "agent_integration": "Guide d’intégration des agents IA personnels",
-    "browser_use": "Utilisable dans le navigateur"
+    "browser_use": "Utilisable dans le navigateur",
+    "faq": {
+        "q1": "Comment télécharger une vidéo ?",
+        "a1": "Copiez le lien de la vidéo, collez-le dans le champ en haut de la page et lancez le téléchargement. Enregistrez ensuite le fichier sur votre téléphone ou votre ordinateur.",
+        "q2": "Peut-on enregistrer plusieurs vidéos, ou seulement le son ?",
+        "a2": "Oui. Collez plusieurs liens, un par ligne, ou une playlist, puis choisissez les vidéos. Pour une musique ou une voix, choisissez l’audio avant de commencer.",
+        "q3": "Est-ce que ça marche sur téléphone, et y a-t-il un filigrane ?",
+        "a3": "Le site fonctionne dans le navigateur d’un téléphone, d’une tablette ou d’un ordinateur. Vous recevez une copie sans filigrane quand le site en propose une ; un texte incrusté dans l’image reste."
+    }
 }

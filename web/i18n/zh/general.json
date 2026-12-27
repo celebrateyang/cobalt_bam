@@ -2,11 +2,11 @@
     "cobalt": "FreeSaveVideo",
     "meowbalt": "FreeSaveVideo",
     "beta": "正式版",
-    "embed.description": "从Amazon Live、YouTube、TikTok、Bilibili、搜狐视频、Instagram、Threads、Facebook 和 Twitter 免费下载视频。无需注册，快速无水印下载。",
+    "embed.description": "粘贴抖音、B站、小红书、视频号、快手、YouTube、TikTok 等网站的视频链接，就能把视频或声音存到手机和电脑。支持合集和多个链接一起下载。",
     "guide": {
-        "title": "如何使用 FreeSaveVideo 在线下载视频",
-        "description1": "FreeSaveVideo 支持免安装在线下载视频。粘贴支持平台的链接后，即可保存高清视频，并在可用时优先获取无水印版本。",
-        "description2": "除了单条链接下载，还支持批次下载、合集与 Playlist 解析，并可在保存前切换音频提取或静音模式。"
+        "title": "怎么在线下载视频",
+        "description1": "在 App 或网页里复制视频链接，粘贴到上面的输入框，点下载就行，不用安装软件。",
+        "description2": "开始之前可以选只要声音，或者只要没有声音的画面。粘贴多个链接或合集时，可以勾选需要的视频。"
     },
     "notification": {
         "youtube_outage": "由于网络故障，YouTube 下载暂时不可用，预计在本通告发布后 18 小时恢复（{{date}} UTC）。感谢你的耐心等待。",
@@ -50,8 +50,8 @@
     "seo": {
         "home": {
             "title": "FreeSaveVideo - 在线视频下载器",
-            "description": "使用 FreeSaveVideo 在线下载无水印视频。粘贴抖音、TikTok、B站、搜狐视频、小红书、NicoNico、Instagram、Threads、Facebook、Amazon Live、YouTube 等链接即可下载，支持批次下载、合集解析、音频提取和静音模式。 同时支持公开的视频号视频下载和微信公众号文章视频下载，可识别文章内多个视频并按需选择。",
-            "keywords": "在线视频下载器, 无水印视频下载, 抖音视频下载, B站视频下载, TikTok无水印下载, 批次下载, 合集下载, Playlist下载, 好看视频下载, 百度好看视频下载, 头条视频下载, 今日头条下载, Toutiao video downloader, NicoNico downloader, nicovideo download, 搜狐视频下载, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download 视频号视频下载, 微信视频号下载, 微信公众号视频下载, 公众号文章视频批量下载, mp.weixin.qq.com 视频下载"
+            "description": "粘贴抖音、B站、小红书、视频号、快手、YouTube、TikTok 等网站的视频链接，就能把视频或声音存到手机和电脑。支持合集和多个链接一起下载。",
+            "keywords": "在线视频下载, 视频下载器, 批量下载视频, 合集下载, 无水印下载"
         },
         "transfer": {
             "title": "临时私聊、文字阅后即焚与文件互传 | FreeSaveVideo",

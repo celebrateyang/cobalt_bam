@@ -3,11 +3,11 @@
     "meowbalt": "FreeSaveVideo",
     "beta": "ベータ版",
     "or": "または",
-    "embed.description": "Amazon Live、YouTube、TikTok、Bilibili、Sohu Video、Instagram、Threads、Facebook、X/Twitter など、対応プラットフォームの公開動画を保存できます。公式サイトではログインが必要です。",
+    "embed.description": "YouTube、TikTok、Instagram、ニコニコ動画などのリンクを貼り付けて、動画をMP4で、または音声だけを保存できます。再生リストや複数のリンクもまとめて保存できます。",
     "guide": {
-        "title": "FreeSaveVideo で動画をオンライン保存する方法",
-        "description1": "FreeSaveVideo ならソフトをインストールせずに動画をオンライン保存できます。対応サービスのリンクを貼り付けるだけで、可能な場合は透かしなしの HD 動画を保存できます。",
-        "description2": "個別の動画だけでなく、複数のリンクやプレイリスト、シリーズの一括ダウンロードにも対応しています。保存前に「音声のみ」「音声なし」を選ぶこともできます。"
+        "title": "オンラインで動画を保存する方法",
+        "description1": "アプリやサイトで動画のリンクをコピーし、上の入力欄に貼り付けてダウンロードを押します。ソフトのインストールは不要です。",
+        "description2": "始める前に、音声だけ、または音声なしの動画を選べます。複数のリンクや再生リストを貼り付けたときは、必要な動画にチェックを入れてください。"
     },
     "notification": {
         "youtube_outage": "ネットワーク障害により、YouTube のダウンロードが一時的に利用できません。本お知らせの公開から18時間後（{{date}} UTC）に復旧する見込みです。復旧までお待ちいただきありがとうございます。",
@@ -51,8 +51,8 @@
     "seo": {
         "home": {
             "title": "FreeSaveVideo - オンライン動画ダウンローダー",
-            "description": "FreeSaveVideoは、YouTube、TikTok、Instagram、NicoNicoなどの公開動画を保存できるオンライン動画ダウンローダーです。リンクを貼り付けて、利用可能な画質や形式を選ぶだけ。プレイリストや複数リンクの一括ダウンロード、音声のみ・音声なしの保存にも対応しています。",
-            "keywords": "オンライン動画ダウンローダー, 透かしなし動画ダウンロード, Douyin ダウンローダー, TikTok 動画保存, Bilibili 動画ダウンロード, 一括ダウンロード, playlist ダウンローダー, Haokan downloader, Haokan 動画ダウンロード, Toutiao video downloader, Toutiao 動画ダウンロード, NicoNico downloader, nicovideo download, Sohu video downloader, download Sohu video, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download WeChat Channels 動画ダウンロード, WeChat公式アカウントの動画保存, mp.weixin.qq.com 動画ダウンロード"
+            "description": "YouTube、TikTok、Instagram、ニコニコ動画などのリンクを貼り付けて、動画をMP4で、または音声だけを保存できます。再生リストや複数のリンクもまとめて保存できます。",
+            "keywords": "動画ダウンロード, オンライン動画ダウンローダー, 再生リスト 保存, 動画 一括ダウンロード"
         },
         "transfer": {
             "title": "無料オンラインファイル転送 - アプリ不要 | P2P共有 | クロスデバイス | FreeSaveVideo",

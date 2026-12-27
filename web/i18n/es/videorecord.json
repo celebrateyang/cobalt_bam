@@ -191,13 +191,13 @@
         "invalid_url_alert": "Por favor ingrese un enlace que comience con http(s)"
     },
     "environment": {
-        "checking_label": "Comprobacion de compatibilidad",
+        "checking_label": "Comprobación de compatibilidad",
         "checking_title": "Comprobando tu navegador",
         "checking_body": "Preparando el grabador...",
         "blocked_label": "Dispositivo no compatible",
-        "mobile_title": "Usa este grabador en una computadora",
-        "mobile_body": "Esta pagina de grabacion consume muchos recursos en telefonos. Abrela en una computadora de escritorio o portatil para una mejor experiencia.",
-        "wechat_title": "Abre esta pagina en Chrome o Edge",
-        "wechat_body": "El navegador integrado de WeChat no admite este grabador de forma fiable. Copia el enlace y abrelo en Chrome o Microsoft Edge."
+        "mobile_title": "Usa este grabador en un ordenador",
+        "mobile_body": "Esta página de grabación consume muchos recursos en el móvil. Ábrela en un ordenador para que funcione mejor.",
+        "wechat_title": "Abre esta página en Chrome o Edge",
+        "wechat_body": "El navegador integrado de WeChat no admite bien este grabador. Copia el enlace y ábrelo en Chrome o Microsoft Edge."
     }
 }

@@ -167,7 +167,7 @@
         "personal_default_hint": "Người dùng đã đăng nhập có thể mở hoặc tham gia phiên cá nhân của họ chỉ bằng một cú nhấp chuột.",
         "open_random_session": "Create Random Session",
         "hide_random_session": "Hide Random Session",
-        "personal_login_upsell": "Muon dung ma khong can quet QR? Hay dang nhap va dung phien ca nhan, thao tac se don gian hon."
+        "personal_login_upsell": "Muốn dùng mà không cần quét mã QR? Hãy đăng nhập để có phiên cá nhân, thao tác sẽ đơn giản hơn."
     },
     "personal": {
         "checking": "Đang kiểm tra phiên…",

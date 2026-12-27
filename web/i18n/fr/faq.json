@@ -1,10 +1,10 @@
 {
     "title": "Questions fréquentes (FAQ)",
-    "description": "Réponses sur les téléchargements sans filigrane, formats, points et dépannage.",
+    "description": "Comment enregistrer une vidéo, où se trouve le fichier, à quoi servent les points et que faire si un lien échoue.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Téléchargeur de vidéos sans filigrane",
-        "description": "FAQ FreeSaveVideo : téléchargements Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Xiaohongshu, Instagram, X(Twitter), Amazon Live, Facebook. Filigrane, mode lot, formats, points et solutions. Prend aussi en charge les vidéos publiques WeChat Channels et la sélection de plusieurs vidéos dans les articles de comptes officiels WeChat.",
-        "keywords": "FAQ téléchargeur vidéo, téléchargeur Douyin, téléchargeur Bilibili, téléchargeur Kuaishou, téléchargeur Xiaohongshu, téléchargeur TikTok, téléchargement sans filigrane, téléchargement en lot, facturation par points, Haokan downloader, telecharger video Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download telecharger video WeChat Channels, telecharger video compte officiel WeChat, telecharger video mp.weixin.qq.com, télécharger vidéo WeChat Channels, télécharger vidéo compte officiel WeChat, télécharger vidéo mp.weixin.qq.com"
+        "title": "Questions sur le téléchargement de vidéos | FreeSaveVideo",
+        "description": "Où se trouve le fichier, pourquoi la qualité varie, comment télécharger une playlist, à quoi servent les points et que faire en cas d’échec.",
+        "keywords": "aide téléchargement vidéo, où est ma vidéo téléchargée, échec du téléchargement"
     },
     "toc": {
         "title": "Liens rapides"
@@ -33,16 +33,16 @@
     },
     "items": {
         "what_is": {
-            "q": "Qu'est‑ce que FreeSaveVideo ?",
-            "a": "FreeSaveVideo est un outil en ligne permettant d'enregistrer des vidéos, fichiers audio, images et GIF publics depuis les plateformes compatibles.\nCollez le lien du contenu public, choisissez un mode et téléchargez le fichier.\nYouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter), Facebook et d'autres plateformes sont pris en charge."
+            "q": "Qu’est-ce que FreeSaveVideo ?",
+            "a": "Un site qui enregistre sur votre téléphone ou votre ordinateur des vidéos, musiques et images publiques d’autres sites.\nVous collez un lien, choisissez vidéo ou audio, et vous obtenez un fichier. Il fonctionne avec YouTube, TikTok, Instagram, Facebook, X, Pinterest, Reddit et bien d’autres sites."
         },
         "how_to_use": {
-            "q": "Comment télécharger une vidéo (sans filigrane) ?",
-            "a": "1) Copiez le lien de partage\n2) Collez-le sur la page d'accueil\n3) Choisissez Auto / Audio / Muet\n4) Cliquez sur Analyser/Télécharger et enregistrez."
+            "q": "Comment télécharger une vidéo ?",
+            "a": "1) Copiez le lien de la vidéo dans l’app ou sur le site\n2) Collez-le dans le champ de la page d’accueil\n3) Choisissez la vidéo, le son seul ou la vidéo sans le son\n4) Lancez le téléchargement et enregistrez le fichier"
         },
         "supported_platforms": {
-            "q": "Quelles plateformes et quels liens sont pris en charge ?",
-            "a": "Les plateformes affichées dans la liste des services sont prises en charge, notamment YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter) et Facebook. L'analyse utilise aussi une technologie basée sur yt-dlp, capable de traiter plus de 100 services.\nLa qualité, l'audio et les fichiers supplémentaires dépendent de la plateforme et du contenu public d'origine. Les vidéos publiques WeChat Channels et la sélection de plusieurs vidéos dans les articles publics de comptes officiels WeChat sont également prises en charge."
+            "q": "Quels sites et quels liens fonctionnent ?",
+            "a": "Le répertoire de téléchargement présente tous les sites, avec des exemples de liens.\nLa vidéo doit être publique : tout le monde doit pouvoir l’ouvrir sans se connecter. Les vidéos privées, payantes ou protégées contre la copie ne peuvent pas être enregistrées. Les vidéos de WeChat Channels et des articles WeChat fonctionnent aussi."
         },
         "youtube_supported": {
             "q": "YouTube est-il pris en charge ?",
@@ -53,24 +53,24 @@
             "a": "Oui, sur mobile/tablette/ordinateur.\nSur iOS, si vous pouvez prévisualiser mais pas enregistrer, suivez les instructions Siri Shortcuts pour enregistrer dans Photos/Fichiers depuis le menu de partage."
         },
         "watermark_free": {
-            "q": "La vidéo téléchargée aura-t-elle un filigrane ?",
-            "a": "Pour les plateformes qui fournissent une source sans filigrane, nous essayons de renvoyer un fichier propre par défaut.\nSi le filigrane est intégré ou si la plateforme change ses règles, il peut être impossible de l'enlever."
+            "q": "La vidéo aura-t-elle un filigrane ?",
+            "a": "Cela dépend du site. S’il conserve aussi une copie sans filigrane, c’est elle que vous recevez.\nUn logo ou un texte incrusté dans l’image y reste."
         },
         "quality_options": {
-            "q": "Puis-je télécharger en HD/original ? Pourquoi la qualité varie ?",
-            "a": "La qualité dépend de ce que fournit la publication et des limites de la plateforme.\nS'il y a plusieurs options, choisissez la plus haute. Sinon, la source ne propose peut‑être pas d'alternatives."
+            "q": "Pourquoi la qualité est-elle plus basse que prévu ?",
+            "a": "On ne peut télécharger que ce que le site propose pour cette vidéo. Si elle a été publiée en 720p, il n’existe pas de version 1080p.\nQuand il y a plusieurs qualités, vous choisissez avant de télécharger."
         },
         "audio_only": {
             "q": "Puis-je télécharger l'audio seul ou une vidéo muette ?",
             "a": "Oui. Choisissez Audio pour l'audio seul, ou Muet pour retirer la piste audio.\nLes formats disponibles varient selon la plateforme (par ex. MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "Comment télécharger plusieurs liens en lot ?",
-            "a": "Collez plusieurs liens à la fois (séparés par des espaces ou des lignes).\nQuand le mode lot est détecté, vous pouvez les traiter ensemble et suivre la progression."
+            "q": "Comment télécharger plusieurs vidéos à la fois ?",
+            "a": "Collez tous les liens dans le champ, un par ligne. Une liste s’affiche : cochez les vidéos voulues et lancez.\nElles sont téléchargées l’une après l’autre et la progression s’affiche en haut à droite."
         },
         "playlist_collection": {
-            "q": "Les playlists/collections/séries sont‑elles prises en charge ?",
-            "a": "Oui. Pour les liens compatibles, l'app détecte les collections/épisodes/playlists et propose une entrée en lot.\nSi elle ne détecte pas, collez chaque lien en mode lot."
+            "q": "Peut-on télécharger une playlist entière ?",
+            "a": "Oui, sur des sites comme YouTube, TikTok, Douyin et Bilibili. Collez le lien de la playlist et choisissez les vidéos.\nSi la liste ne s’affiche pas, collez les liens des vidéos, un par ligne."
         },
         "batch_save_location": {
             "q": "Où mon fichier vidéo a-t-il été enregistré après le téléchargement ?",
@@ -85,20 +85,20 @@
             "a": "Le navigateur Quark est actuellement connu pour une compatibilité limitée avec les téléchargements de collection, avec des arrêts ou des échecs d'enregistrement possibles. Nous recommandons d'utiliser la dernière version de Chrome."
         },
         "need_login": {
-            "q": "Pourquoi dois-je parfois me connecter ?",
-            "a": "Le site officiel exige une connexion avant le téléchargement. La connexion sert à prévenir les abus, contrôler l'accès et gérer les tâches par lot et les points."
+            "q": "Faut-il un compte ?",
+            "a": "Oui. Sur freesavevideo.online, vous vous connectez avant de télécharger. Cela évite les abus et permet de suivre vos points et vos téléchargements.\nNous ne demandons jamais votre mot de passe YouTube, TikTok ou d’un autre site."
         },
         "points_how": {
-            "q": "Que sont les points et comment sont-ils facturés ?",
-            "a": "Si les points sont activés, les téléchargements peuvent consommer des points selon la durée : env. 2 points par minute (arrondi au supérieur).\nNous vérifions le solde avant de commencer. S'il est insuffisant, un achat sera proposé."
+            "q": "À quoi servent les points ?",
+            "a": "Les téléchargements se paient en points : environ 2 par minute de vidéo, arrondis au supérieur.\nVotre solde est vérifié avant le début, et vous êtes prévenu s’il est insuffisant."
         },
         "points_buy": {
             "q": "Où voir ou acheter des points ?",
             "a": "Ouvrez la page Compte pour voir votre solde et les options d'achat.\nAprès paiement, le solde se met généralement à jour automatiquement."
         },
         "failed_parse": {
-            "q": "Analyse échouée ou non pris en charge. Que faire ?",
-            "a": "Assurez-vous que le lien est public (pas privé, payant ou nécessitant une connexion).\nRéessayez : recopie du lien, rafraîchissement, changement de réseau ou essai plus tard (les règles changent souvent).\nSi ça échoue toujours, utilisez “Signaler un problème” et incluez le lien et l'erreur."
+            "q": "Le lien ne fonctionne pas. Que faire ?",
+            "a": "Ouvrez-le dans une fenêtre de navigation privée. Si la vidéo ne s’y lit pas, elle n’est pas publique et ne peut pas être enregistrée.\nSi elle se lit, recopiez le lien depuis le bouton de partage et réessayez dans quelques minutes. Les sites changent souvent, un lien peut échouer un moment.\nToujours rien ? Utilisez « Signaler un problème » sur la page d’accueil et envoyez-nous le lien."
         },
         "slow_download": {
             "q": "Téléchargements lents ou qui échouent. Des conseils ?",

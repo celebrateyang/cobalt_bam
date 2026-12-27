@@ -7,14 +7,15 @@ import { getGuidePage, guideSlugs } from '$lib/seo/guide-pages';
 import { getLearnPage, learnSlugs } from '$lib/seo/learn-pages';
 import { getLearnSeoLanguages } from '$lib/seo/learn-locales';
 import { getDownloadSeoLanguages, getGuideSeoLanguages } from '$lib/seo/route-locales';
-import { isTiktokLanding, tiktokContentUpdatedAt } from '$lib/seo/tiktok-content';
 import { getPlatformDownloadConfig } from '$lib/seo/platform-download-landings';
 import { shouldNoindexLocalizedPath } from '$lib/seo/indexing';
 
 const site = env.HOST ? `https://${env.HOST}` : 'https://freesavevideo.online';
 const languages = [...supportedSeoLanguages];
 const lastModified = {
-    site: '2026-09-06',
+    site: '2026-12-27',
+    // Landing and guide copy was rewritten in every language on this date.
+    copy: '2026-12-27',
 };
 
 // List every public page in every language it is routed in. Bing (and ChatGPT
@@ -25,16 +26,6 @@ const hubPages = [
     { path: '/guide', changefreq: 'weekly', priority: '0.7' },
     { path: '/faq', changefreq: 'weekly', priority: '0.7' },
 ];
-const priorityLandingLastModified = new Set([
-    'youtube-download',
-    'youtube-shorts-download',
-    'youtube-playlist-downloader',
-    'tiktok-no-watermark',
-    'tiktok-collection-download',
-    'tiktok-mp3-download',
-    'instagram-video-download',
-    'instagram-reels-download',
-]);
 
 const escapeXml = (value: string): string =>
     value
@@ -115,19 +106,11 @@ function generateSitemap(): string {
             urls.push(
                 urlEntry(
                     `${site}${path}`,
-                    platformConfig ? platformConfig.updatedAt ?? '2026-10-27' : slug === 'aparat-video-downloader' ? '2026-10-25' : isTiktokLanding(slug)
-                        ? tiktokContentUpdatedAt
-                        : slug === 'dailymotion-video-downloader'
-                        ? '2026-10-11'
-                        : slug === 'xinpianchang-video-download'
-                        ? '2026-09-19'
-                        : slug === 'wechat-channels-video-downloader'
-                        ? '2026-12-02'
-                        : ['de', 'th'].includes(lang) && priorityLandingLastModified.has(slug)
-                          ? '2026-09-21'
-                          : slug === 'youtube-download' && lang === 'id'
-                            ? '2026-09-06'
-                            : undefined,
+                    platformConfig ? platformConfig.updatedAt ?? '2026-10-27'
+                        : slug === 'dailymotion-video-downloader' ? '2026-10-11'
+                        : slug === 'xinpianchang-video-download' ? '2026-09-19'
+                        : slug === 'wechat-channels-video-downloader' ? '2026-12-02'
+                        : lastModified.copy,
                     'weekly',
                     '0.9',
                     buildAlternateLinks(path, availableLanguages),
@@ -145,11 +128,7 @@ function generateSitemap(): string {
             urls.push(
                 urlEntry(
                     `${site}${path}`,
-                    isTiktokLanding(guide.landingSlug)
-                        ? tiktokContentUpdatedAt
-                        : ['youtube-download-guide', 'youtube-shorts-download-guide'].includes(slug) && ['en', 'zh'].includes(lang)
-                          ? '2026-09-06'
-                          : undefined,
+                    lastModified.copy,
                     'monthly',
                     '0.7',
                     buildAlternateLinks(path, availableLanguages),

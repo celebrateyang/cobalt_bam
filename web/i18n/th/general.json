@@ -2,11 +2,11 @@
     "cobalt": "FreeSaveVideo",
     "meowbalt": "FreeSaveVideo",
     "beta": "เบต้า",
-    "embed.description": "ดาวน์โหลดวิดีโอสาธารณะจาก Amazon Live, YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Instagram, Threads, Facebook และ X (Twitter) ผ่าน FreeSaveVideo เว็บไซต์อย่างเป็นทางการกำหนดให้เข้าสู่ระบบก่อนดาวน์โหลด",
+    "embed.description": "วางลิงก์จาก YouTube, TikTok, Instagram, Facebook หรือเว็บอื่น แล้วบันทึกวิดีโอเป็น MP4 หรือเก็บแค่เสียงก็ได้ รองรับเพลย์ลิสต์และหลายลิงก์พร้อมกัน",
     "guide": {
-        "title": "วิธีดาวน์โหลดวิดีโอออนไลน์ด้วย FreeSaveVideo",
-        "description1": "FreeSaveVideo ช่วยให้คุณดาวน์โหลดวิดีโอออนไลน์ได้โดยไม่ต้องติดตั้งซอฟต์แวร์ เพียงวางลิงก์จากแพลตฟอร์มที่รองรับ ก็สามารถบันทึกวิดีโอ HD แบบไม่มีลายน้ำได้เมื่อมีให้ใช้งาน",
-        "description2": "รองรับทั้งลิงก์เดี่ยว การดาวน์โหลดหลายลิงก์ หน้ารวมคอลเลกชันหรือ playlist และยังสลับเป็นโหมดเสียงอย่างเดียวหรือโหมดปิดเสียงก่อนบันทึกได้"
+        "title": "วิธีดาวน์โหลดวิดีโอออนไลน์",
+        "description1": "คัดลอกลิงก์วิดีโอจากแอปหรือเว็บที่ดูอยู่ วางในช่องด้านบน แล้วกดดาวน์โหลด ไม่ต้องติดตั้งอะไร",
+        "description2": "ก่อนเริ่มเลือกได้ว่าจะเอาแค่เสียงหรือวิดีโอแบบไม่มีเสียง ถ้าวางหลายลิงก์หรือเพลย์ลิสต์ ให้ติ๊กเลือกคลิปที่ต้องการ"
     },
     "pwa": {
         "install_prompt": "เว็บไซต์นี้รองรับการติดตั้งลงบนเดสก์ท็อป",
@@ -20,9 +20,9 @@
     },
     "seo": {
         "home": {
-            "title": "FreeSaveVideo - โปรแกรมดาวน์โหลดวิดีโอออนไลน์",
-            "description": "ดาวน์โหลดวิดีโอแบบไม่มีลายน้ำออนไลน์ด้วย FreeSaveVideo เพียงวางลิงก์จาก Douyin, TikTok, Bilibili, Sohu Video, NicoNico, Haokan, Toutiao, Xiaohongshu, Instagram, Threads, Facebook, Amazon Live, YouTube และอีกมากมาย รองรับการดาวน์โหลดหลายลิงก์ ชุดรวม เพลย์ลิสต์ โหมดเสียงอย่างเดียว และโหมดปิดเสียง รองรับวิดีโอ WeChat Channels สาธารณะและการเลือกดาวน์โหลดหลายวิดีโอจากบทความบัญชีทางการ WeChat",
-            "keywords": "โปรแกรมดาวน์โหลดวิดีโอออนไลน์, ดาวน์โหลดวิดีโอไม่มีลายน้ำ, Douyin downloader, TikTok downloader, Bilibili downloader, ดาวน์โหลดหลายลิงก์, playlist downloader, Haokan downloader, ดาวน์โหลดวิดีโอ Haokan, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, download Sohu video, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download ดาวน์โหลดวิดีโอ WeChat Channels, ดาวน์โหลดวิดีโอ WeChat Official Account, ดาวน์โหลดวิดีโอ mp.weixin.qq.com"
+            "title": "FreeSaveVideo - ดาวน์โหลดวิดีโอออนไลน์",
+            "description": "วางลิงก์จาก YouTube, TikTok, Instagram, Facebook หรือเว็บอื่น แล้วบันทึกวิดีโอเป็น MP4 หรือเก็บแค่เสียงก็ได้ รองรับเพลย์ลิสต์และหลายลิงก์พร้อมกัน",
+            "keywords": "ดาวน์โหลดวิดีโอออนไลน์, โหลดวิดีโอจากลิงก์, โหลดเพลย์ลิสต์, โหลดหลายคลิป"
         },
         "transfer": {
             "title": "การถ่ายโอนไฟล์ข้ามอุปกรณ์ - มือถือไปยังพีซี | แชร์ด่วน | ปลอดภัย | FreeSaveVideo",

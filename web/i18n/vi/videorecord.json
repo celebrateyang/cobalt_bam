@@ -191,13 +191,13 @@
         "invalid_url_alert": "Vui lòng nhập liên kết bắt đầu bằng http(s)"
     },
     "environment": {
-        "checking_label": "Kiem tra tuong thich",
-        "checking_title": "Dang kiem tra trinh duyet",
-        "checking_body": "Dang chuan bi trinh ghi...",
-        "blocked_label": "Moi truong khong duoc khuyen nghi",
-        "mobile_title": "Hay dung trinh ghi nay tren may tinh",
-        "mobile_body": "Trang ghi hinh nay kha nang tren dien thoai. Hay mo bang may tinh de ban hoac laptop de co trai nghiem muot hon.",
-        "wechat_title": "Mo trang nay bang Chrome hoac Edge",
-        "wechat_body": "Trinh duyet trong ung dung WeChat khong ho tro trinh ghi nay on dinh. Hay sao chep lien ket va mo bang Chrome hoac Microsoft Edge."
+        "checking_label": "Kiểm tra tương thích",
+        "checking_title": "Đang kiểm tra trình duyệt",
+        "checking_body": "Đang chuẩn bị trình ghi...",
+        "blocked_label": "Thiết bị không được hỗ trợ",
+        "mobile_title": "Hãy dùng trình ghi này trên máy tính",
+        "mobile_body": "Trang ghi hình này khá nặng trên điện thoại. Hãy mở trên máy tính để bàn hoặc laptop để chạy mượt hơn.",
+        "wechat_title": "Mở trang này bằng Chrome hoặc Edge",
+        "wechat_body": "Trình duyệt trong ứng dụng WeChat không hỗ trợ ổn định trình ghi này. Hãy sao chép liên kết và mở bằng Chrome hoặc Microsoft Edge."
     }
 }

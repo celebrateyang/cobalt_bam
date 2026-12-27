@@ -1,6 +1,5 @@
 import type { SeoLandingLocaleContent } from './landing-pages';
 
-export const tiktokContentUpdatedAt = '2026-10-15';
 export const tiktokContentLanguages = ['en', 'zh'] as const;
 export const tiktokLandingSlugs = ['tiktok-no-watermark', 'tiktok-collection-download', 'tiktok-mp3-download'] as const;
 export const isTiktokLanding = (slug: string): boolean => tiktokLandingSlugs.some(value => value === slug);
@@ -17,104 +16,296 @@ type Content = Partial<SeoLandingLocaleContent> & {
     faqs: Array<{ q: string; a: string }>;
 };
 type GuideContent = Content & { sections: Array<{ title: string; paragraphs: string[] }> };
+type Lang = (typeof tiktokContentLanguages)[number];
 
-// Deliberately limited to the fully edited pilot locales. Other locales keep
-// their own copy; never publish an English fallback as a translated revision.
+const isContentLanguage = (lang: string): lang is Lang => tiktokContentLanguages.some(value => value === lang);
+
+const landings: Record<string, Record<Lang, Content>> = {
+    'tiktok-no-watermark': {
+        en: {
+            metaTitle: 'TikTok Video Downloader Without Watermark | FreeSaveVideo',
+            metaDescription: 'Save a TikTok as MP4 without the moving logo when TikTok has a clean copy, or keep the pictures from a photo post. Paste the share link to start.',
+            h1: 'TikTok Video Downloader Without Watermark',
+            lede: 'Paste a TikTok link and save the video without the logo that jumps around the screen, or the pictures if it is a photo post.',
+            heroTags: ['Videos', 'Photo posts', 'Short share links'],
+            facts: ['The logo TikTok adds is gone whenever TikTok keeps a clean copy of the video. That is the case for most public videos, but not for all of them.'],
+            stepsTitle: 'How to save a TikTok',
+            steps: [
+                'In TikTok, tap Share, then Copy link.',
+                'Paste the link above and start the download.',
+                'Save the video. For a photo post, tick the pictures you want.',
+            ],
+            featuresTitle: 'If the video plays but does not save',
+            features: [
+                'Some browsers block saving straight from TikTok. On a computer, the FreeSaveVideo extension usually gets around that.',
+                'On a phone, open the video from the dialog and use your browser’s own save or share menu.',
+            ],
+            faqTitle: 'Questions about saving TikToks',
+            faqs: [
+                { q: 'Which TikTok links can I paste?', a: 'Links to one post: tiktok.com/@name/video/…, photo posts, and the short vm.tiktok.com and vt.tiktok.com links. A profile or a search page does not say which video you mean.' },
+                { q: 'Is the watermark always gone?', a: 'No. It depends on whether TikTok has a clean copy. A logo the creator edited into the video stays in any case.' },
+                { q: 'Do photo posts become a video?', a: 'No, you get the pictures as separate files, without the music.' },
+                { q: 'Can I save a private TikTok?', a: 'No. The post has to open for people who are not logged in.' },
+            ],
+        },
+        zh: {
+            metaTitle: 'TikTok 无水印视频下载 | FreeSaveVideo',
+            metaDescription: '粘贴 TikTok 分享链接，保存没有跳动水印的 MP4；图集帖子可以挑图片保存。能否去水印要看 TikTok 有没有干净的版本。',
+            h1: 'TikTok 无水印视频下载',
+            lede: '粘贴 TikTok 链接，保存没有跳动标志的视频。如果是图集，就直接保存图片。',
+            heroTags: ['视频', '图集', '分享短链接'],
+            facts: ['只要 TikTok 有干净的版本，保存下来就没有它加的标志。大部分公开视频都有，但不是每一条。'],
+            stepsTitle: '怎么保存 TikTok 视频',
+            steps: ['在 TikTok 里点“分享”，再点“复制链接”。', '把链接粘贴到上面，开始下载。', '保存视频。图集可以勾选要哪几张。'],
+            featuresTitle: '能播放却保存不了？',
+            features: ['有些浏览器不让直接从 TikTok 保存。电脑上装 FreeSaveVideo 扩展，通常就能存下来。', '手机上可以从弹窗打开视频，再用浏览器自带的下载或分享菜单保存。'],
+            faqTitle: '保存 TikTok 的常见问题',
+            faqs: [
+                { q: '哪些 TikTok 链接能用？', a: '单条视频（tiktok.com/@用户名/video/…）、图集，以及 vm.tiktok.com、vt.tiktok.com 短链接。个人主页和搜索页不行，因为看不出你要的是哪一条。' },
+                { q: '水印一定能去掉吗？', a: '不一定，要看 TikTok 有没有干净的版本。作者自己剪进画面的标志去不掉。' },
+                { q: '图集会变成视频吗？', a: '不会，保存的是一张张图片，不带音乐。' },
+                { q: '私密视频能下载吗？', a: '不能。视频要在没有登录的情况下也能打开。' },
+            ],
+        },
+    },
+    'tiktok-collection-download': {
+        en: {
+            metaTitle: 'TikTok Playlist Downloader | FreeSaveVideo',
+            metaDescription: 'Open a public TikTok playlist, tick the videos you want and download them in one go. You can also paste a list of TikTok links, one per line.',
+            h1: 'TikTok Playlist Downloader',
+            lede: 'Paste the link of a public TikTok playlist and choose the videos you want. There is no need to copy each link.',
+            heroTags: ['Public playlists', 'Several links', 'Pick what you need'],
+            facts: ['No playlist? Paste several TikTok links instead, one per line. They are downloaded one after another.'],
+            stepsTitle: 'How to download a TikTok playlist',
+            steps: [
+                'Open the playlist in TikTok and copy its link.',
+                'Paste it above to see the videos inside.',
+                'Untick the ones you do not need and start.',
+            ],
+            featuresTitle: 'What to expect',
+            features: [
+                'Each video is saved as its own file, named after its title. If one fails, repeat just that one.',
+                'If your browser refuses to save files straight from TikTok, the FreeSaveVideo extension for computers can help.',
+            ],
+            faqTitle: 'Questions about TikTok playlists',
+            faqs: [
+                { q: 'Can I download every video from a profile?', a: 'Not from the profile link. Use a playlist the creator made, or paste the links of the videos you want.' },
+                { q: 'Why are there fewer videos than TikTok shows?', a: 'Deleted, private and region-blocked videos still count in TikTok’s total, but they cannot be opened.' },
+                { q: 'No list appears. What can I do?', a: 'Check that you copied the playlist link and not one of its videos. If it still does not open, paste the video links one per line.' },
+            ],
+        },
+        zh: {
+            metaTitle: 'TikTok 播放列表批量下载 | FreeSaveVideo',
+            metaDescription: '打开公开的 TikTok 播放列表，勾选想要的视频一次下完。没有播放列表时，也可以每行粘贴一个视频链接。',
+            h1: 'TikTok 播放列表批量下载',
+            lede: '粘贴公开的 TikTok 播放列表链接，勾选要保存的视频，不用一条条复制。',
+            heroTags: ['公开播放列表', '多个链接', '想下哪个勾哪个'],
+            facts: ['没有播放列表也没关系，把多个 TikTok 链接逐行粘贴进来，会一个接一个地下载。'],
+            stepsTitle: '怎么下载 TikTok 播放列表',
+            steps: ['在 TikTok 打开播放列表，复制链接。', '粘贴到上面，查看里面的视频。', '取消不需要的，开始下载。'],
+            featuresTitle: '下载后会得到什么',
+            features: ['每个视频是一个单独的文件，用原标题命名。哪个失败了，只重下那一个就行。', '如果浏览器不让直接从 TikTok 保存，电脑上可以装 FreeSaveVideo 扩展。'],
+            faqTitle: 'TikTok 播放列表常见问题',
+            faqs: [
+                { q: '能下载一个账号的全部视频吗？', a: '用主页链接不行。可以用作者建好的播放列表，或者粘贴需要的视频链接。' },
+                { q: '为什么比 TikTok 上显示的数量少？', a: '已删除、设为私密或有地区限制的视频，TikTok 仍会算进总数，但打不开。' },
+                { q: '没有出现列表怎么办？', a: '看看复制的是不是播放列表的链接，而不是其中某个视频。还是不行，就把视频链接逐行粘贴进来。' },
+            ],
+        },
+    },
+    'tiktok-mp3-download': {
+        en: {
+            metaTitle: 'TikTok Audio Downloader: Save the Sound | FreeSaveVideo',
+            metaDescription: 'Keep only the music or the voice from a TikTok. Paste the video link, choose audio and save the sound file, usually M4A or MP3.',
+            h1: 'TikTok Audio Downloader',
+            lede: 'Paste the link of a TikTok, switch to audio and keep only the sound.',
+            heroTags: ['Music', 'Voice', 'M4A or MP3'],
+            facts: ['The file stays in the format TikTok delivers, usually M4A or MP3. Converting it later does not make it sound better.'],
+            stepsTitle: 'How to save the sound of a TikTok',
+            steps: [
+                'Copy the link of the video in TikTok.',
+                'Paste it above, then choose audio in the downloader before you start.',
+                'Save the sound file and play it once to check.',
+            ],
+            featuresTitle: 'Good to know',
+            features: [
+                'Use the link of a video. The page of a sound (tiktok.com/music/…) does not work, so open one of the videos that use it.',
+                'If your browser refuses to save the file, the FreeSaveVideo extension for computers can help.',
+            ],
+            faqTitle: 'Questions about TikTok sounds',
+            faqs: [
+                { q: 'Do I get the full song?', a: 'No, only the part you hear in that video.' },
+                { q: 'Is the file always an MP3?', a: 'No. TikTok often delivers M4A, which phones and computers play as well. Renaming the file does not turn it into an MP3.' },
+                { q: 'Why is there no sound in my file?', a: 'TikTok mutes some videos for copyright reasons. If the video is silent in the app, the file is silent too.' },
+            ],
+        },
+        zh: {
+            metaTitle: 'TikTok 音频下载：保存音乐和原声 | FreeSaveVideo',
+            metaDescription: '只保存 TikTok 视频里的音乐或人声。粘贴视频链接，选择音频，就能得到声音文件，一般是 M4A 或 MP3。',
+            h1: 'TikTok 音频下载',
+            lede: '粘贴 TikTok 视频链接，切换到音频，只留下声音。',
+            heroTags: ['音乐', '人声', 'M4A 或 MP3'],
+            facts: ['文件保持 TikTok 提供的格式，一般是 M4A 或 MP3。之后再转换格式，音质也不会变好。'],
+            stepsTitle: '怎么保存 TikTok 的声音',
+            steps: ['在 TikTok 复制视频链接。', '粘贴到上面，开始前在下载器里选“音频”。', '保存声音文件，播放一遍确认。'],
+            featuresTitle: '需要注意',
+            features: ['要用视频的链接。音乐页面（tiktok.com/music/…）不行，请打开用了这首歌的任意一条视频。', '如果浏览器不让保存，电脑上可以装 FreeSaveVideo 扩展。'],
+            faqTitle: 'TikTok 音频常见问题',
+            faqs: [
+                { q: '能得到完整的歌吗？', a: '不能，只有这条视频里播放的那一段。' },
+                { q: '一定是 MP3 吗？', a: '不一定。TikTok 常常给的是 M4A，手机和电脑都能播放。改文件后缀并不会变成 MP3。' },
+                { q: '为什么文件没有声音？', a: 'TikTok 会因为版权把部分视频静音。在 App 里听不到，下载下来也听不到。' },
+            ],
+        },
+    },
+};
+
+const guideLandings: Record<string, string> = {
+    'tiktok-download-guide': 'tiktok-no-watermark',
+    'tiktok-collection-download-guide': 'tiktok-collection-download',
+    'tiktok-mp3-download-guide': 'tiktok-mp3-download',
+};
+
+const guides: Record<string, Record<Lang, GuideContent>> = {
+    'tiktok-no-watermark': {
+        en: {
+            metaTitle: 'How to Save TikTok Videos on iPhone, Android and Computer',
+            metaDescription: 'Where a downloaded TikTok ends up on iPhone, Android and computers, how to move it to your photos, and what to do when saving fails.',
+            lede: 'You downloaded a TikTok and cannot find it, or the video plays but nothing is saved. Here is where to look and what to try.',
+            stepsTitle: 'If the download does not finish',
+            steps: [
+                'Open the TikTok in a private browser window. If it does not play there, it is not public.',
+                'Copy a fresh link from the Share button. Old links to the video file stop working after a while.',
+                'If the video shows up but does not save, follow the hint in the dialog.',
+                'Look in your browser’s download list before you try again. The file may already be there.',
+            ],
+            featuresTitle: '',
+            features: [],
+            faqTitle: 'More about saving TikToks',
+            faqs: [
+                { q: 'Why did a link that worked yesterday stop working?', a: 'TikTok changes the address of the video file regularly. The link of the post itself stays the same, so paste that one again.' },
+                { q: 'The extension says the download started. Is the file saved?', a: 'Not yet. It is saved once your browser’s download list shows it as finished.' },
+            ],
+            sections: [
+                { title: 'iPhone and iPad', paragraphs: ['Safari puts the file in the Files app, under Downloads. To see it in Photos, open the video in Files, tap Share and choose Save Video.'] },
+                { title: 'Android', paragraphs: ['Most browsers use the Downloads folder. The gallery often shows it as an album called Download. If not, open the Files app and look there.'] },
+                { title: 'Windows and Mac', paragraphs: ['Press Ctrl+J in Chrome or Edge, or Option+Command+L in Safari, to see the latest downloads. If saving is blocked, install the FreeSaveVideo extension, reload the page and try again.'] },
+            ],
+        },
+        zh: {
+            metaTitle: '手机和电脑怎么保存 TikTok 视频',
+            metaDescription: '下载的 TikTok 视频在 iPhone、安卓和电脑上存在哪里，怎么放进相册，保存失败时该怎么办。',
+            lede: '下载完找不到 TikTok 视频，或者能播放却存不下来？看看文件在哪里，再试试下面的办法。',
+            stepsTitle: '下载没完成时',
+            steps: ['用浏览器无痕窗口打开这条 TikTok。如果放不出来，说明它不是公开的。', '从分享按钮重新复制链接，旧的视频文件地址过一段时间会失效。', '视频出来了却保存不了，就照弹窗里的提示做。', '重试之前先看浏览器的下载记录，文件可能已经在里面了。'],
+            featuresTitle: '',
+            features: [],
+            faqTitle: '保存 TikTok 的更多问题',
+            faqs: [
+                { q: '昨天还能用的链接，今天为什么打不开？', a: 'TikTok 会定期更换视频文件的地址，但帖子本身的链接不变，重新粘贴帖子链接就行。' },
+                { q: '扩展提示已开始下载，是不是就存好了？', a: '还没有。浏览器下载记录里显示完成，才算保存好。' },
+            ],
+            sections: [
+                { title: 'iPhone 和 iPad', paragraphs: ['Safari 会把文件放在“文件”App 的“下载”里。想放进相册，就在“文件”里打开视频，点分享，再选“存储视频”。'] },
+                { title: '安卓手机', paragraphs: ['大多数浏览器会存到“下载”文件夹，相册里通常也有一个 Download 相簿。没有的话，打开文件管理找一找。'] },
+                { title: '电脑', paragraphs: ['Chrome 和 Edge 按 Ctrl+J，Safari 按 Option+Command+L，就能看到最近的下载。如果浏览器不让保存，装上 FreeSaveVideo 扩展，刷新页面再试。'] },
+            ],
+        },
+    },
+    'tiktok-collection-download': {
+        en: {
+            metaTitle: 'How to Download Several TikToks at Once',
+            metaDescription: 'Find the playlists on a TikTok profile, download the videos together and sort out the ones that fail or are missing.',
+            lede: 'A creator’s series is easier to save as a playlist than video by video. This is how to find it, and what to do if there is none.',
+            stepsTitle: 'When some videos are missing',
+            steps: [
+                'Compare the list here with the playlist in TikTok and note what is missing.',
+                'Open a missing video in a private window. If it does not play, it is private, deleted or blocked in your country.',
+                'If it does play, paste its link on its own.',
+                'Repeat only the videos that failed. The finished ones do not need to be downloaded again.',
+            ],
+            featuresTitle: '',
+            features: [],
+            faqTitle: 'More about several TikToks',
+            faqs: [
+                { q: 'Are the videos saved in the right order?', a: 'They are downloaded in the order of the list. Your file manager may sort by name, so sort by date to see them in the same order.' },
+                { q: 'Can I close the page while it is downloading?', a: 'No, keep it open until the last video is saved. Phones may also pause the page when the screen turns off.' },
+            ],
+            sections: [
+                { title: 'Where to find a playlist', paragraphs: ['Open the creator’s profile. Playlists appear above the videos, each with a name and a number of videos. Not every account has them.'] },
+                { title: 'No playlist on the profile?', paragraphs: ['Copy the links of the videos you want and paste them one per line. A note on your phone is a handy place to collect them first.'] },
+            ],
+        },
+        zh: {
+            metaTitle: '怎么一次下载多个 TikTok 视频',
+            metaDescription: '在 TikTok 主页找到播放列表，把视频一起下载，并处理失败和缺少的条目。',
+            lede: '作者的系列视频，用播放列表保存比一条条下载省事。下面说明在哪里能找到，没有播放列表又该怎么办。',
+            stepsTitle: '少了几个视频怎么办',
+            steps: ['对照 TikTok 里的播放列表，看看少了哪些。', '用无痕窗口打开缺少的视频。放不出来，就是私密、已删除或有地区限制。', '能播放的话，单独粘贴它的链接。', '只重试失败的那几个，已经下好的不用再下。'],
+            featuresTitle: '',
+            features: [],
+            faqTitle: '批量保存的更多问题',
+            faqs: [
+                { q: '下载的视频是按顺序排的吗？', a: '会按列表的顺序下载。文件管理器可能按名称排列，改成按日期排序就能看到原来的顺序。' },
+                { q: '下载时可以关掉页面吗？', a: '不行，等最后一个存好再关。手机锁屏后，页面也可能会暂停。' },
+            ],
+            sections: [
+                { title: '播放列表在哪里', paragraphs: ['打开作者主页，播放列表显示在视频上方，有名称和视频数量。不是每个账号都有。'] },
+                { title: '主页没有播放列表？', paragraphs: ['复制想要的视频链接，每行一个粘贴进来。可以先在手机备忘录里攒好。'] },
+            ],
+        },
+    },
+    'tiktok-mp3-download': {
+        en: {
+            metaTitle: 'How to Save the Sound of a TikTok and Use It as a Ringtone',
+            metaDescription: 'Save the sound from a TikTok, understand why it is shorter than the song, and use the file as a ringtone or in a video editor.',
+            lede: 'You want the sound of a TikTok for a ringtone, a video or just to listen to. Here is how to pick the right video and what to do with the file.',
+            stepsTitle: 'If the sound is not what you expected',
+            steps: [
+                'You got a video instead? Switch to audio, then paste the link again.',
+                'It is shorter than you thought? Look for a longer TikTok with the same sound.',
+                'Someone talks over the music? Open the sound’s page in TikTok and pick a video without a voice.',
+                'It does not play on an old device? Convert the M4A file to MP3 first.',
+            ],
+            featuresTitle: '',
+            features: [],
+            faqTitle: 'More about TikTok sounds',
+            faqs: [
+                { q: 'May I use the sound in my own video?', a: 'Most songs are protected by copyright. Listening for yourself is one thing; for publishing you usually need permission or a licence.' },
+                { q: 'Does it get better if I choose MP3 at a high bitrate?', a: 'No. The sound is as good as TikTok’s copy, and a larger file does not add anything.' },
+            ],
+            sections: [
+                { title: 'Original sound or music?', paragraphs: ['The line with the note at the bottom of a TikTok shows the sound. “Original sound” is what the creator recorded. A song title means TikTok plays a clip of that song.'] },
+                { title: 'Use it as a ringtone', paragraphs: ['On Android, open the sound settings, choose the ringtone and add the file. On an iPhone you need the GarageBand app, which can export a short sound as a ringtone.'] },
+            ],
+        },
+        zh: {
+            metaTitle: '怎么保存 TikTok 里的声音并设成铃声',
+            metaDescription: '把 TikTok 里的音乐或原声存下来，了解为什么比整首歌短，以及怎么设成手机铃声或放进剪辑软件。',
+            lede: '想把 TikTok 里的声音做成铃声、放进视频，或者只是想听？下面说明怎么挑视频，存下来之后又怎么用。',
+            stepsTitle: '声音和想的不一样',
+            steps: ['下载下来是视频？先切换到“音频”，再粘贴一次链接。', '比想象的短？找一条用了同一个声音、时间更长的 TikTok。', '有人在说话？在 TikTok 点开声音页面，挑一条没有人声的视频。', '旧设备放不出来？先把 M4A 转成 MP3。'],
+            featuresTitle: '',
+            features: [],
+            faqTitle: 'TikTok 声音的更多问题',
+            faqs: [
+                { q: '能把这段声音用在自己的视频里吗？', a: '大多数歌曲有版权。自己听没问题，公开发布通常需要授权。' },
+                { q: '选高码率的 MP3 会更好听吗？', a: '不会。音质取决于 TikTok 上的那一份，文件变大也不会多出细节。' },
+            ],
+            sections: [
+                { title: '原声和音乐有什么区别', paragraphs: ['视频底部带音符的那一行写着声音来源。“原声”是作者自己录的；如果是歌名，播放的就是那首歌的片段。'] },
+                { title: '设成手机铃声', paragraphs: ['安卓手机在声音设置里选铃声，再添加这个文件。iPhone 需要用“库乐队”，把一小段声音导出成铃声。'] },
+            ],
+        },
+    },
+};
+
+// Other languages keep their copy in platform-copy; never show English there.
 export function getTiktokLandingContent(slug: string, lang: string): Content | null {
-    if (!isTiktokLanding(slug) || !tiktokContentLanguages.some(value => value === lang)) return null;
-    const collection = slug === 'tiktok-collection-download';
-    const audio = slug === 'tiktok-mp3-download';
-    if (lang === 'zh') return {
-        metaTitle: collection ? 'TikTok \u5408\u96c6\u4e0e\u591a\u94fe\u63a5\u6279\u91cf\u4e0b\u8f7d | FreeSaveVideo' : audio ? 'TikTok \u97f3\u9891\u4e0b\u8f7d\uff1a\u97f3\u4e50\u4e0e\u539f\u58f0 | FreeSaveVideo' : 'TikTok \u65e0\u6c34\u5370\u89c6\u9891\u4e0b\u8f7d\u4e0e\u56fe\u96c6\u4fdd\u5b58 | FreeSaveVideo',
-        metaDescription: collection ? '\u7c98\u8d34\u53ef\u8bc6\u522b\u7684\u516c\u5f00 TikTok Playlist \u94fe\u63a5\uff0c\u6216\u6bcf\u884c\u4e00\u6761\u89c6\u9891\u94fe\u63a5\u3002\u6838\u5bf9\u5c55\u5f00\u6761\u76ee\u540e\u9009\u62e9\u4fdd\u5b58\uff0c\u4e0d\u652f\u6301\u4ec5\u51ed\u4e3b\u9875\u6279\u91cf\u4e0b\u8f7d\u6574\u4e2a\u8d26\u53f7\u3002' : audio ? '\u4ece\u516c\u5f00 TikTok \u89c6\u9891\u94fe\u63a5\u83b7\u53d6\u53ef\u7528\u97f3\u4e50\u6216\u539f\u58f0\u3002\u4fdd\u5b58\u683c\u5f0f\u548c\u97f3\u9891\u65f6\u957f\u4ee5\u89e3\u6790\u7ed3\u679c\u4e3a\u51c6\uff0c\u4e0d\u4fdd\u8bc1\u4e3a MP3 \u6216\u5b8c\u6574\u6b4c\u66f2\u3002' : '\u7c98\u8d34\u516c\u5f00 TikTok \u89c6\u9891\u6216\u5206\u4eab\u77ed\u94fe\u63a5\uff0c\u4fdd\u5b58\u53ef\u7528\u7684\u65e0\u6c34\u5370\u89c6\u9891\u6216\u56fe\u96c6\u3002\u4e86\u89e3\u6d4f\u89c8\u5668\u4fdd\u5b58\u3001\u6269\u5c55\u4e0b\u8f7d\u548c\u94fe\u63a5\u5931\u6548\u65f6\u7684\u5904\u7406\u65b9\u5f0f\u3002',
-        h1: collection ? 'TikTok \u5408\u96c6\u4e0e\u6279\u91cf\u4e0b\u8f7d' : audio ? 'TikTok \u97f3\u9891\u4e0b\u8f7d' : 'TikTok \u65e0\u6c34\u5370\u89c6\u9891\u4e0b\u8f7d',
-        lede: collection ? '\u4e00\u4e2a\u516c\u5f00 Playlist\uff0c\u6216\u591a\u4e2a\u5177\u4f53\u89c6\u9891\u94fe\u63a5\u3002\u5148\u6838\u5bf9\u8bc6\u522b\u51fa\u7684\u6761\u76ee\uff0c\u518d\u4fdd\u5b58\u9700\u8981\u7684\u89c6\u9891\u3002' : audio ? '\u7c98\u8d34\u5177\u4f53 TikTok \u89c6\u9891\u94fe\u63a5\uff0c\u9009\u62e9\u97f3\u9891\u6a21\u5f0f\uff0c\u4fdd\u5b58\u6e90\u5e16\u63d0\u4f9b\u7684\u97f3\u4e50\u6216\u539f\u58f0\u3002' : '\u7c98\u8d34\u5177\u4f53 TikTok \u5e16\u5b50\u7684\u5206\u4eab\u94fe\u63a5\u3002\u89c6\u9891\u4f18\u5148\u9009\u7528\u53ef\u83b7\u53d6\u7684\u65e0\u6c34\u5370\u7248\u672c\uff1b\u56fe\u96c6\u4ee5\u56fe\u7247\u9009\u62e9\u7ed3\u679c\u4e3a\u51c6\u3002',
-        heroTags: collection ? ['Playlist', '\u591a\u94fe\u63a5', '\u6309\u9879\u9009\u62e9'] : audio ? ['\u97f3\u4e50', '\u539f\u58f0', '\u6e90\u683c\u5f0f'] : ['\u89c6\u9891', '\u56fe\u96c6', '\u5206\u4eab\u77ed\u94fe\u63a5'],
-        facts: [collection ? '\u5408\u96c6\u5c55\u5f00\u53d6\u51b3\u4e8e TikTok \u5f53\u524d\u53ef\u8bfb\u53d6\u7684\u516c\u5f00\u6761\u76ee\u3002\u672a\u8bc6\u522b\u51fa\u5217\u8868\u65f6\uff0c\u53ef\u6539\u7528\u6bcf\u884c\u4e00\u6761\u7684\u89c6\u9891\u94fe\u63a5\u3002' : audio ? '\u97f3\u9891\u4e0d\u4e00\u5b9a\u662f MP3\uff0c\u4e5f\u4e0d\u4e00\u5b9a\u662f\u5b8c\u6574\u6b4c\u66f2\u3002\u683c\u5f0f\u3001\u65f6\u957f\u548c\u53ef\u7528\u6027\u7531\u6e90\u8d44\u6e90\u51b3\u5b9a\u3002' : '\u4ec5\u5904\u7406\u53ef\u516c\u5f00\u8bbf\u95ee\u7684\u5e16\u5b50\u3002\u4e0d\u89e3\u9501\u79c1\u5bc6\u6216\u5df2\u5220\u9664\u5185\u5bb9\uff0c\u4e5f\u4e0d\u4fdd\u8bc1\u6bcf\u6761\u89c6\u9891\u90fd\u6709\u65e0\u6c34\u5370\u8d44\u6e90\u3002'],
-        stepsTitle: collection ? '\u9009\u62e9\u5e76\u4fdd\u5b58\u6279\u91cf\u6761\u76ee' : audio ? '\u4fdd\u5b58 TikTok \u97f3\u9891' : '\u4ece\u5206\u4eab\u94fe\u63a5\u5f00\u59cb',
-        steps: [collection ? '\u590d\u5236\u516c\u5f00 Playlist \u94fe\u63a5\uff0c\u6216\u6574\u7406\u591a\u4e2a\u5177\u4f53\u89c6\u9891 URL\uff0c\u6bcf\u884c\u4e00\u6761\u3002' : '\u6253\u5f00\u5177\u4f53\u5e16\u5b50\uff0c\u4ece\u5206\u4eab\u83dc\u5355\u590d\u5236\u94fe\u63a5\uff0c\u4e0d\u8981\u590d\u5236\u8d26\u53f7\u4e3b\u9875\u3002', audio ? '\u7c98\u8d34\u89c6\u9891\u94fe\u63a5\uff0c\u5728\u89e3\u6790\u524d\u9009\u62e9\u201c\u97f3\u9891\u201d\u6a21\u5f0f\u3002' : collection ? '\u7c98\u8d34\u540e\u6838\u5bf9\u5c55\u5f00\u6761\u76ee\uff0c\u52fe\u9009\u9700\u8981\u7684\u89c6\u9891\uff0c\u5e76\u6309\u754c\u9762\u63d0\u793a\u5f00\u59cb\u3002' : '\u7c98\u8d34\u94fe\u63a5\u5e76\u542f\u52a8\u89e3\u6790\uff0c\u6838\u5bf9\u89c6\u9891\u9884\u89c8\u6216\u56fe\u7247\u5217\u8868\u3002', '\u7b49\u5f85\u4fdd\u5b58\u5b8c\u6210\uff0c\u7136\u540e\u5728\u6d4f\u89c8\u5668\u4e0b\u8f7d\u8bb0\u5f55\u4e2d\u6253\u5f00\u6587\u4ef6\u786e\u8ba4\u3002\u9884\u89c8\u51fa\u73b0\u4e0d\u4ee3\u8868\u5df2\u4fdd\u5b58\u3002'],
-        featuresTitle: '\u4fdd\u5b58\u65b9\u5f0f\u4e0e\u9650\u5236',
-        features: ['\u6d4f\u89c8\u5668\u5148\u5c1d\u8bd5\u76f4\u63a5\u4fdd\u5b58\u3002\u53d7\u6e90\u7ad9\u9650\u5236\u65f6\uff0c\u7535\u8111\u7aef\u53ef\u5c1d\u8bd5 FreeSaveVideo \u6269\u5c55\u4e0b\u8f7d\u3002', '\u6ca1\u6709\u53ef\u7528\u6269\u5c55\u65f6\uff0c\u4f7f\u7528\u5f39\u7a97\u4e2d\u7684\u4fdd\u5b58\u6216\u590d\u5236\u94fe\u63a5\u64cd\u4f5c\uff0c\u5728\u6d4f\u89c8\u5668\u4e2d\u6253\u5f00\u5a92\u4f53\u540e\u624b\u52a8\u4fdd\u5b58\u3002', '\u6269\u5c55\u662f\u4e00\u79cd\u4fdd\u5b58\u65b9\u5f0f\uff0c\u4e0d\u4ee3\u8868\u7f51\u7ad9\u529f\u80fd\u5747\u514d\u8d39\u3002\u79ef\u5206\u3001\u767b\u5f55\u6216\u4f1a\u5458\u8981\u6c42\u4ee5\u5f53\u524d\u754c\u9762\u63d0\u793a\u4e3a\u51c6\u3002'],
-        faqTitle: collection ? 'TikTok \u6279\u91cf\u4e0b\u8f7d\u95ee\u9898' : audio ? 'TikTok \u97f3\u9891\u95ee\u9898' : 'TikTok \u94fe\u63a5\u4e0e\u8f93\u51fa',
-        faqs: collection ? [
-            { q: '\u80fd\u4e0b\u8f7d\u67d0\u4e2a\u8d26\u53f7\u7684\u5168\u90e8\u89c6\u9891\u5417\uff1f', a: '\u8d26\u53f7\u4e3b\u9875\u4e0d\u7b49\u4e8e Playlist\u3002\u8bf7\u4f7f\u7528\u53ef\u8bc6\u522b\u7684\u516c\u5f00\u5408\u96c6\uff0c\u6216\u81ea\u884c\u6574\u7406\u5177\u4f53\u89c6\u9891\u94fe\u63a5\u3002' },
-            { q: '\u4e3a\u4ec0\u4e48\u5408\u96c6\u6761\u76ee\u6bd4\u539f\u9875\u5c11\uff1f', a: '\u4ec5\u80fd\u5904\u7406\u5f53\u524d\u8bfb\u53d6\u5230\u7684\u516c\u5f00\u6761\u76ee\u3002\u9690\u85cf\u3001\u5220\u9664\u6216\u53d7\u9650\u6761\u76ee\u53ef\u80fd\u7f3a\u5931\uff1b\u53ef\u5c1d\u8bd5\u5355\u72ec\u63d0\u4ea4\u4ecd\u80fd\u516c\u5f00\u64ad\u653e\u7684\u89c6\u9891\u94fe\u63a5\u3002' },
-        ] : audio ? [
-            { q: '\u4e0b\u8f7d\u7684\u4e00\u5b9a\u662f MP3 \u5417\uff1f', a: '\u4e0d\u4e00\u5b9a\u3002\u4ee5\u8fd4\u56de\u7684\u6587\u4ef6\u683c\u5f0f\u4e3a\u51c6\uff1b\u4fee\u6539\u6269\u5c55\u540d\u4e0d\u4f1a\u8f6c\u6362\u97f3\u9891\u3002' },
-            { q: '\u80fd\u4e0b\u8f7d\u5b8c\u6574\u6b4c\u66f2\u5417\uff1f', a: '\u53ea\u80fd\u4fdd\u5b58\u5e16\u5b50\u5b9e\u9645\u63d0\u4f9b\u7684\u97f3\u9891\u3002\u6e90\u97f3\u9891\u53ef\u80fd\u662f\u7247\u6bb5\uff0c\u65e0\u6cd5\u8865\u5168\u7f3a\u5931\u90e8\u5206\u3002' },
-        ] : [
-            { q: '\u54ea\u4e9b TikTok \u94fe\u63a5\u53ef\u4ee5\u4f7f\u7528\uff1f', a: '\u4f7f\u7528 tiktok.com/@user/video/{id}\u3001\u56fe\u96c6\u5e16\u5b50\u6216 vm.tiktok.com\u3001vt.tiktok.com \u5206\u4eab\u77ed\u94fe\u63a5\u3002\u8bf7\u52ff\u63d0\u4ea4\u4e3b\u9875\u6216\u641c\u7d22\u7ed3\u679c\u3002' },
-            { q: '\u56fe\u96c6\u4f1a\u4fdd\u5b58\u4e3a\u89c6\u9891\u5417\uff1f', a: '\u68c0\u6d4b\u5230\u56fe\u96c6\u65f6\u4f1a\u663e\u793a\u53ef\u9009\u56fe\u7247\u3002\u4fdd\u5b58\u56fe\u7247\u4e0d\u7b49\u4e8e\u81ea\u52a8\u5236\u4f5c\u914d\u4e50\u89c6\u9891\u3002' },
-        ],
-    };
-    return {
-        metaTitle: collection ? 'TikTok Playlist and Batch Downloader | FreeSaveVideo' : audio ? 'TikTok Audio Downloader: Music and Original Sound | FreeSaveVideo' : 'TikTok Video Downloader: No Watermark and Photo Posts | FreeSaveVideo',
-        metaDescription: collection ? 'Expand a supported public TikTok playlist or paste one video URL per line. Review the detected items before saving; a profile is not a whole-account download.' : audio ? 'Save available music or original sound from a public TikTok video URL. The source determines the audio format and duration; MP3 and full songs are not guaranteed.' : 'Paste a public TikTok post or share link to save an available no-watermark video or select photos. Find help for browser saving, extension downloads and expired links.',
-        h1: collection ? 'TikTok Playlist and Batch Downloader' : audio ? 'TikTok Audio Downloader' : 'TikTok No Watermark Downloader',
-        lede: collection ? 'Start with a public playlist or several specific video links. Review the detected items, then save only the videos you need.' : audio ? 'Paste a specific TikTok video link and select audio mode to save the music or original sound exposed by that post.' : 'Paste the share link from a specific TikTok post. Videos use an available no-watermark source when possible; photo posts appear as selectable images.',
-        heroTags: collection ? ['Public playlists', 'Multiple URLs', 'Item selection'] : audio ? ['Music', 'Original sound', 'Source audio format'] : ['Video posts', 'Photo posts', 'Share links'],
-        facts: [collection ? 'Playlist expansion depends on the public entries TikTok currently exposes. If no list is detected, use individual video URLs, one per line.' : audio ? 'The result may be a short audio clip in a format other than MP3. Format, duration and availability depend on the source.' : 'Only public posts are eligible. This does not unlock private or deleted content, and a no-watermark source is not available for every video.'],
-        stepsTitle: collection ? 'Review and save a batch' : audio ? 'Save audio from a TikTok post' : 'Start with the post share link',
-        steps: [collection ? 'Copy a public playlist URL, or prepare specific video URLs with one link per line.' : 'Open the specific TikTok post and copy its link from Share, rather than copying the profile URL.', audio ? 'Paste the video URL and select audio mode before starting the download.' : collection ? 'Paste the links, review any expanded entries and select the videos you want before starting.' : 'Paste the link and start the download. Check the video preview or select the returned photos.', 'Wait for saving to finish, then open the file from your browser download history. A preview alone does not mean the file is saved.'],
-        featuresTitle: 'Saving options and limits',
-        features: ['The browser tries to save directly first. If the source blocks that request, desktop users can try the FreeSaveVideo extension.', 'Without a working extension, use the dialog save or copy-link action to open the media in your browser and save it manually.', 'The extension is a saving option, not a promise that every website feature is free. Follow the current sign-in, points or membership message before starting.'],
-        faqTitle: collection ? 'TikTok batch questions' : audio ? 'TikTok audio questions' : 'TikTok links and results',
-        faqs: collection ? [
-            { q: 'Can I download every video from a TikTok profile?', a: 'A profile is not a playlist. Use a supported public playlist, or collect the specific video links you want to save.' },
-            { q: 'Why are entries missing from the playlist result?', a: 'Only the public entries currently exposed by TikTok can be read. Deleted, hidden or restricted items may be absent. Try a missing video separately if its public post still plays.' },
-        ] : audio ? [
-            { q: 'Will the audio always be an MP3 file?', a: 'No. Use the format returned by the source. Renaming a file extension does not convert the audio.' },
-            { q: 'Can I download the full song from a short clip?', a: 'Only the audio actually exposed by the post can be saved. A short source clip cannot supply the missing part of a song.' },
-        ] : [
-            { q: 'Which TikTok links can I paste?', a: 'Use tiktok.com/@user/video/{id}, a photo post, or a vm.tiktok.com or vt.tiktok.com share link. Profiles and search pages do not identify a specific post.' },
-            { q: 'Does a photo post become a video?', a: 'A detected photo post returns selectable images. Saving those images does not automatically create a video with music.' },
-        ],
-    };
+    return isContentLanguage(lang) ? landings[slug]?.[lang] ?? null : null;
 }
 
 export function getTiktokGuideContent(slug: string, lang: string): GuideContent | null {
-    const landingSlug = ({
-        'tiktok-download-guide': 'tiktok-no-watermark',
-        'tiktok-collection-download-guide': 'tiktok-collection-download',
-        'tiktok-mp3-download-guide': 'tiktok-mp3-download',
-    } as Record<string, string>)[slug];
-    if (!landingSlug || !tiktokContentLanguages.some(value => value === lang)) return null;
-    const collection = landingSlug === 'tiktok-collection-download';
-    const audio = landingSlug === 'tiktok-mp3-download';
-    if (lang === 'zh') return {
-        metaTitle: collection ? 'TikTok \u5408\u96c6\u4e0b\u8f7d\u6307\u5357\uff1a\u6761\u76ee\u6838\u5bf9\u4e0e\u5931\u8d25\u91cd\u8bd5' : audio ? 'TikTok \u97f3\u9891\u4fdd\u5b58\u6307\u5357\uff1a\u6a21\u5f0f\u3001\u683c\u5f0f\u4e0e\u65f6\u957f' : 'TikTok \u4fdd\u5b58\u6307\u5357\uff1a\u624b\u673a\u6587\u4ef6\u4f4d\u7f6e\u4e0e\u4e0b\u8f7d\u6392\u9519',
-        metaDescription: '\u533a\u5206 TikTok \u94fe\u63a5\u89e3\u6790\u548c\u6587\u4ef6\u4fdd\u5b58\u5931\u8d25\uff0c\u4e86\u89e3\u7535\u8111\u3001Android \u548c iPhone \u67e5\u627e\u4e0b\u8f7d\u6587\u4ef6\u7684\u65b9\u6cd5\uff0c\u4ee5\u53ca\u6269\u5c55\u548c\u624b\u52a8\u4fdd\u5b58\u7684\u4f7f\u7528\u65f6\u673a\u3002',
-        lede: collection ? '\u5148\u786e\u8ba4\u662f\u5217\u8868\u6ca1\u6709\u5c55\u5f00\uff0c\u8fd8\u662f\u67d0\u4e2a\u6761\u76ee\u6ca1\u6709\u4fdd\u5b58\u3002\u4e24\u4e2a\u95ee\u9898\u7684\u5904\u7406\u65b9\u5f0f\u4e0d\u540c\uff0c\u4e0d\u5fc5\u91cd\u65b0\u63d0\u4ea4\u5df2\u4fdd\u5b58\u7684\u89c6\u9891\u3002' : audio ? '\u97f3\u9891\u6a21\u5f0f\u3001\u8fd4\u56de\u683c\u5f0f\u548c\u6e90\u97f3\u9891\u65f6\u957f\u662f\u4e09\u4e2a\u4e0d\u540c\u7684\u68c0\u67e5\u70b9\u3002\u5148\u542c\u53d6\u4fdd\u5b58\u7ed3\u679c\uff0c\u518d\u5224\u65ad\u662f\u683c\u5f0f\u4e0d\u517c\u5bb9\u8fd8\u662f\u6e90\u7247\u6bb5\u672c\u8eab\u8f83\u77ed\u3002' : '\u770b\u5230\u9884\u89c8\u4f46\u627e\u4e0d\u5230\u6587\u4ef6\uff0c\u901a\u5e38\u9700\u8981\u68c0\u67e5\u4fdd\u5b58\u6b65\u9aa4\u548c\u4e0b\u8f7d\u4f4d\u7f6e\u3002\u4e0b\u9762\u6309\u64cd\u4f5c\u9636\u6bb5\u6392\u67e5\uff0c\u800c\u4e0d\u662f\u53cd\u590d\u7c98\u8d34\u540c\u4e00\u94fe\u63a5\u3002',
-        stepsTitle: '\u5b9a\u4f4d\u6ca1\u6709\u5b8c\u6210\u7684\u6b65\u9aa4',
-        steps: [collection ? '\u5148\u6838\u5bf9\u5217\u8868\u662f\u5426\u5c55\u5f00\u3002\u5982\u679c\u53ea\u8bc6\u522b\u51fa\u4e00\u4e2a\u89c6\u9891\uff0c\u4e0d\u8981\u5047\u8bbe\u6574\u4e2a\u5408\u96c6\u5df2\u88ab\u8bfb\u53d6\u3002' : audio ? '\u5728\u5f00\u59cb\u89e3\u6790\u524d\u9009\u62e9\u97f3\u9891\u6a21\u5f0f\u3002\u82e5\u5df2\u7ecf\u4e0b\u8f7d\u4e86\u89c6\u9891\uff0c\u5207\u6362\u6a21\u5f0f\u540e\u91cd\u65b0\u89e3\u6790\u3002' : '\u5982\u679c\u6ca1\u6709\u9884\u89c8\u6216\u56fe\u7247\u7ed3\u679c\uff0c\u5148\u6253\u5f00\u539f\u5e16\u786e\u8ba4\u5176\u4ecd\u516c\u5f00\u53ef\u8bbf\u95ee\uff0c\u7136\u540e\u91cd\u65b0\u590d\u5236\u5206\u4eab URL\u3002', '\u6709\u7ed3\u679c\u4f46\u4fdd\u5b58\u5931\u8d25\u65f6\uff0c\u67e5\u770b\u5f39\u7a97\u63d0\u793a\uff0c\u5c1d\u8bd5\u6269\u5c55\u4e0b\u8f7d\u6216\u624b\u52a8\u4fdd\u5b58\u3002', '\u6253\u5f00\u6d4f\u89c8\u5668\u4e0b\u8f7d\u8bb0\u5f55\uff0c\u786e\u8ba4\u4e0b\u8f7d\u5df2\u5b8c\u6210\uff0c\u518d\u67e5\u627e\u672c\u5730\u6587\u4ef6\u3002', '\u64ad\u653e\u6587\u4ef6\u68c0\u67e5\u5185\u5bb9\u3001\u58f0\u97f3\u548c\u65f6\u957f\uff1b\u53ea\u91cd\u8bd5\u6ca1\u6709\u5b8c\u6210\u7684\u6761\u76ee\u3002'],
-        featuresTitle: collection ? '\u5408\u96c6\u4e0e\u591a\u94fe\u63a5\u7684\u533a\u522b' : audio ? '\u68c0\u67e5\u97f3\u9891\u7ed3\u679c' : '\u5148\u533a\u5206\u89e3\u6790\u548c\u4fdd\u5b58',
-        features: collection ? ['Playlist \u94fe\u63a5\u9700\u8981\u6210\u529f\u8bfb\u53d6\u5217\u8868\u624d\u80fd\u5c55\u5f00\u3002', '\u591a\u94fe\u63a5\u662f\u81ea\u5df1\u63d0\u4f9b\u7684\u5e16\u5b50 URL \u5217\u8868\uff0c\u4e0d\u9700\u8981\u81ea\u52a8\u53d1\u73b0\u6574\u4e2a\u8d26\u53f7\u3002'] : audio ? ['\u68c0\u67e5\u6587\u4ef6\u683c\u5f0f\u548c\u64ad\u653e\u5668\u517c\u5bb9\u6027\uff0c\u4e0d\u8981\u53ea\u4fee\u6539\u6269\u5c55\u540d\u3002', '\u5c06\u4fdd\u5b58\u65f6\u957f\u4e0e\u6e90\u97f3\u9891\u5bf9\u7167\uff1b\u77ed\u7247\u6bb5\u4e0d\u4e00\u5b9a\u662f\u4e0b\u8f7d\u4e2d\u65ad\u3002'] : ['\u6ca1\u6709\u5a92\u4f53\u7ed3\u679c\uff1a\u68c0\u67e5\u539f\u5e16\u3001\u94fe\u63a5\u7c7b\u578b\u548c\u89e3\u6790\u9519\u8bef\u3002', '\u6709\u9884\u89c8\u4f46\u6ca1\u6709\u6587\u4ef6\uff1a\u68c0\u67e5\u4fdd\u5b58\u64cd\u4f5c\u3001\u4e0b\u8f7d\u8bb0\u5f55\u548c\u78c1\u76d8\u7a7a\u95f4\u3002'],
-        faqTitle: '\u4fdd\u5b58\u5931\u8d25\u6392\u67e5',
-        faqs: [
-            { q: '\u4e3a\u4ec0\u4e48\u65e7\u4e0b\u8f7d\u94fe\u63a5\u4e0d\u80fd\u7528\u4e86\uff1f', a: '\u5a92\u4f53\u94fe\u63a5\u53ef\u80fd\u8fc7\u671f\u3002\u4f7f\u7528\u539f\u59cb TikTok \u5e16\u5b50\u94fe\u63a5\u91cd\u65b0\u89e3\u6790\uff0c\u4e0d\u8981\u91cd\u590d\u4f7f\u7528\u65e7\u7684\u5a92\u4f53\u5730\u5740\u3002' },
-            { q: '\u6269\u5c55\u63d0\u793a\u5df2\u5f00\u59cb\uff0c\u5c31\u662f\u4fdd\u5b58\u5b8c\u6210\u5417\uff1f', a: '\u4e0d\u662f\u3002\u8fd8\u9700\u5728\u6d4f\u89c8\u5668\u4e0b\u8f7d\u8bb0\u5f55\u4e2d\u786e\u8ba4\u5b8c\u6210\u5e76\u6253\u5f00\u6587\u4ef6\u68c0\u67e5\u3002' },
-        ],
-        sections: [
-            { title: '\u7535\u8111\u3001Android \u4e0e iPhone \u4e0a\u7684\u6587\u4ef6\u4f4d\u7f6e', paragraphs: ['\u7535\u8111\uff1a\u4ece Chrome \u6216\u5176\u4ed6\u6d4f\u89c8\u5668\u7684\u4e0b\u8f7d\u8bb0\u5f55\u6253\u5f00\u6240\u5728\u6587\u4ef6\u5939\u3002\u5df2\u5b89\u88c5\u6269\u5c55\u65f6\uff0c\u6269\u5c55\u4e0b\u8f7d\u4e5f\u5e94\u5728\u8fd9\u91cc\u786e\u8ba4\u3002', 'Android\uff1a\u68c0\u67e5\u6d4f\u89c8\u5668\u4e0b\u8f7d\u8bb0\u5f55\u548c\u6587\u4ef6\u7ba1\u7406\u5668\u7684 Downloads\uff0c\u4e0d\u8981\u53ea\u5728\u76f8\u518c\u4e2d\u67e5\u627e\u3002', 'iPhone / iPad\uff1a\u68c0\u67e5 Safari \u4e0b\u8f7d\u8bb0\u5f55\u548c\u201c\u6587\u4ef6\u201dApp \u7684\u4e0b\u8f7d\u4f4d\u7f6e\u3002\u6210\u529f\u4fdd\u5b58\u540e\uff0c\u517c\u5bb9\u7684\u89c6\u9891\u53ef\u518d\u901a\u8fc7\u5206\u4eab\u83dc\u5355\u5b58\u50a8\u5230\u76f8\u7247\u3002'] },
-            { title: '\u6269\u5c55\u4e0b\u8f7d\u4e0e\u6d4f\u89c8\u5668\u624b\u52a8\u4fdd\u5b58', paragraphs: ['\u76f4\u63a5\u4fdd\u5b58\u5931\u8d25\u4e0d\u4e00\u5b9a\u610f\u5473\u7740\u539f\u5e16\u65e0\u6548\u3002\u7535\u8111\u7aef\u53ef\u6309\u5f39\u7a97\u63d0\u793a\u4f7f\u7528 FreeSaveVideo \u6269\u5c55\uff1b\u5b89\u88c5\u540e\u5237\u65b0\u7f51\u7ad9\u5e76\u91cd\u8bd5\u3002', '\u624b\u673a\u6216\u6ca1\u6709\u53ef\u7528\u6269\u5c55\u65f6\uff0c\u4f7f\u7528\u5f39\u7a97\u4e2d\u7684\u4fdd\u5b58\u6216\u590d\u5236\u94fe\u63a5\u64cd\u4f5c\u6253\u5f00\u5a92\u4f53\u3002\u5982\u679c\u53ea\u6253\u5f00\u64ad\u653e\u9875\uff0c\u4f7f\u7528\u6d4f\u89c8\u5668\u53ef\u7528\u7684\u4e0b\u8f7d\u3001\u5206\u4eab\u6216\u5b58\u50a8\u64cd\u4f5c\uff1b\u6e90\u7ad9\u4ecd\u53ef\u80fd\u62d2\u7edd\u8bbf\u95ee\u3002'] },
-        ],
-    };
-    return {
-        metaTitle: collection ? 'TikTok Playlist Guide: Check Entries and Retry Failed Items' : audio ? 'TikTok Audio Guide: Mode, File Format and Clip Length' : 'How to Save TikTok Videos on Desktop, Android and iPhone',
-        metaDescription: 'Separate TikTok extraction errors from saving problems, find files on desktop, Android and iPhone, and learn when to use extension downloads or manual browser saving.',
-        lede: collection ? 'First check whether the list failed to expand or an individual file failed to save. These need different fixes, and completed downloads do not need to be repeated.' : audio ? 'Audio mode, the returned file format and the source clip length are separate checks. Listen to the saved result before deciding whether the problem is playback compatibility or a short source clip.' : 'A preview without a file usually calls for checking the saving step and download location. Work through the stages below instead of repeatedly submitting the same link.',
-        stepsTitle: 'Find the step that did not finish',
-        steps: [collection ? 'Check that a list actually expanded. One detected video does not mean the whole playlist was read.' : audio ? 'Select audio mode before parsing. If you already received a video, switch modes and parse the post again.' : 'If no video or photos appear, open the original TikTok post, check that it is still public and copy a fresh share URL.', 'If a result appears but saving fails, follow the dialog message for extension downloading or manual saving.', 'Open browser download history and confirm completion before looking for the local file.', 'Play the file to check its content, sound and duration. Retry only the items that did not finish.'],
-        featuresTitle: collection ? 'A playlist and a list of links are different' : audio ? 'Check the audio result' : 'Separate extraction from saving',
-        features: collection ? ['A playlist URL needs readable public list data before entries can expand.', 'A multi-link batch uses the specific post URLs you supply; it does not discover an entire account.'] : audio ? ['Check the returned file type and player compatibility. Changing the filename extension is not conversion.', 'Compare the saved duration with the available source audio. A short clip does not necessarily mean an interrupted download.'] : ['No media result: check the original post, link type and extraction error.', 'Preview but no local file: check the saving action, download history and free storage.'],
-        faqTitle: 'Troubleshoot the saving step',
-        faqs: [
-            { q: 'Why did a previously working media link stop opening?', a: 'Media links can expire. Parse the original TikTok post URL again to obtain a fresh result instead of reusing an old media URL.' },
-            { q: 'Does extension download started mean the file is saved?', a: 'No. Confirm completion in browser download history and open the local file to check it.' },
-        ],
-        sections: [
-            { title: 'Find the file on desktop, Android or iPhone', paragraphs: ['Desktop: open Chrome or your browser download history and show the file in its folder. Check extension downloads there too.', 'Android: check browser download history and the Downloads folder in your file manager, rather than only the gallery.', 'iPhone / iPad: check Safari download history and the download location in Files. After saving, a compatible video may also offer Save Video through the share menu.'] },
-            { title: 'When to use the extension or manual browser saving', paragraphs: ['A direct-save failure does not necessarily mean the post is invalid. On desktop, follow the dialog prompt for the FreeSaveVideo extension. Refresh the website after installation and retry.', 'On mobile or without a working extension, use the dialog save or copy-link action to open the media. If a player opens, use the browser download, share or save action where available. The source can still refuse access.'] },
-        ],
-    };
+    const landingSlug = guideLandings[slug];
+    return landingSlug && isContentLanguage(lang) ? guides[landingSlug][lang] : null;
 }

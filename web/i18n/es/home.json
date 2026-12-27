@@ -20,77 +20,83 @@
         "intro": "Pega un enlace, una lista de reproducción o varios enlaces. Elige el formato y guarda."
     },
     "platforms": {
-        "aparat": { "name": "Descargador de videos de Aparat", "desc": "Guarda videos y Shorts públicos disponibles de Aparat o elige videos de una lista." },
-        "magnific": { "name": "Descargador de medios gratuitos de Magnific", "desc": "Guarda imágenes públicas y vistas previas de vídeo de páginas Magnific marcadas como gratuitas. Se excluyen recursos Premium y privados." },
-        "title": "Descarga sin marca de agua de plataformas populares",
-        "description": "Admite contenido público de las plataformas mostradas en la lista de servicios, entre ellas YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Weibo, Amazon Live, NAVER, Xiaohongshu, Instagram, Threads, X(Twitter) y Facebook. Consulta y guarda los formatos disponibles desde el móvil o el ordenador.",
+        "aparat": {
+            "name": "Descargador de videos de Aparat",
+            "desc": "Guarda videos y Shorts públicos disponibles de Aparat o elige videos de una lista."
+        },
+        "magnific": {
+            "name": "Descargar imágenes gratis de Magnific",
+            "desc": "Guarda las fotos, imágenes de IA y vistas previas de vídeo que Magnific (antes Freepik) ofrece gratis."
+        },
+        "title": "Webs más usadas",
+        "description": "Cada una tiene su página, con los enlaces que funcionan y qué hacer si algo falla.",
         "douyin": {
-            "name": "Descargador de TikTok/Douyin",
-            "desc": "Soporta versiones nacionales e internacionales de TikTok/Douyin. Eliminación de marca de agua con un clic, manteniendo audio y video en HD."
+            "name": "Descargar videos de Douyin sin marca de agua",
+            "desc": "Descarga videos de Douyin, el TikTok chino, sin instalar la app."
         },
         "bilibili": {
-            "name": "Descargador de videos de Bilibili",
-            "desc": "Soporta anime, envíos de usuarios y videos de cursos. Preserva la claridad y los subtítulos."
+            "name": "Descargar videos de Bilibili",
+            "desc": "Descarga videos públicos de Bilibili con un enlace BV o b23.tv."
         },
         "iqiyi": {
-            "name": "Descargador de videos iQIYI",
-            "desc": "Descarga videos públicos y gratuitos de iQIYI como MP4 reproducibles, sin clips publicitarios separados del reproductor."
+            "name": "Descargar videos gratuitos de iQIYI",
+            "desc": "Guarda en MP4 los videos gratuitos de iQIYI, sin los anuncios del reproductor."
         },
         "kuaishou": {
-            "name": "Eliminador de marca de agua de Kuaishou",
-            "desc": "Copie enlaces de Kuaishou para analizar. La descarga por lotes es más eficiente."
+            "name": "Descargar videos de Kuaishou",
+            "desc": "Descarga videos de Kuaishou (Kwai en China) con un enlace v.kuaishou.com."
         },
         "haokan": {
-            "name": "Descargador de videos Haokan",
-            "desc": "Guarda videos publicos de Haokan/Baidu en variantes MP4 disponibles, incluidas opciones HD cuando existan."
+            "name": "Descargar videos de Haokan (Baidu)",
+            "desc": "Descarga videos públicos de Haokan, la plataforma de video de Baidu."
         },
         "toutiao": {
             "name": "Descargador de videos de Toutiao",
-            "desc": "Pega un enlace publico de video de Toutiao y guarda las calidades MP4 disponibles, incluidas opciones HD cuando la fuente las ofrece."
+            "desc": "Descarga videos públicos de Toutiao online."
         },
         "sohu": {
-            "name": "Descargador de Sohu Video",
-            "desc": "Descarga videos publicos de Sohu Video en MP4, con modos de solo audio y sin sonido."
+            "name": "Vídeos de Sohu",
+            "desc": "Guarda un vídeo público de Sohu en MP4 o quédate solo con el sonido."
         },
         "weibo": {
-            "name": "Descargador de videos de Weibo",
-            "desc": "Copia la direccion del video de Weibo o un enlace corto t.cn para extraer opciones MP4 disponibles."
+            "name": "Descargar videos de Weibo",
+            "desc": "Descarga videos públicos de Weibo con enlaces de weibo.com, m.weibo.cn o t.cn."
         },
         "amazon": {
-            "name": "Descargador de Amazon Live",
-            "desc": "Guarda repeticiones públicas de Amazon Live desde enlaces amazon.com/live/video o amazon.com/vdp con las calidades HLS disponibles."
+            "name": "Amazon Live",
+            "desc": "Guarda la repetición de un directo público de Amazon Live."
         },
         "xiaohongshu": {
-            "name": "Guardador de videos de Xiaohongshu",
-            "desc": "Elimina marcas de agua en la aplicación, manteniendo portadas y sonido original en HD."
+            "name": "Descargar videos y fotos de Xiaohongshu (RedNote)",
+            "desc": "Guarda videos y álbumes de fotos de Xiaohongshu, también llamada RedNote."
         },
         "instagram": {
-            "name": "Descargador de Instagram Reels",
-            "desc": "Soporta Reels, publicaciones y videos de historias. Guarde directamente en su dispositivo local."
+            "name": "Descargar videos y fotos de Instagram",
+            "desc": "Descarga videos, fotos y carruseles de publicaciones públicas de Instagram."
         },
         "youtube": {
-            "name": "Descargador de videos de YouTube",
-            "desc": "Pega un enlace de un vídeo público, Short o lista de reproducción pública de YouTube y guarda los formatos de vídeo o audio que ofrezca la fuente."
+            "name": "Descargador de vídeos de YouTube",
+            "desc": "Busca en YouTube o pega un enlace y guarda el vídeo en MP4 o solo el sonido en MP3."
         },
         "facebook": {
-            "name": "Descargador de videos de Facebook",
-            "desc": "Analiza vídeos y reels públicos de Facebook y muestra las resoluciones disponibles en la fuente. No admite contenido privado ni contenido que requiera iniciar sesión."
+            "name": "Descargar videos de Facebook",
+            "desc": "Descarga videos y reels públicos de Facebook en MP4, en HD si está disponible. No funciona con vídeos privados ni con los que exigen iniciar sesión."
         },
         "twitter": {
-            "name": "Guardador de videos de X (Twitter)",
-            "desc": "Copie enlaces de tweets para extraer videos originales manteniendo la claridad."
+            "name": "Descargar videos y GIF de X (Twitter)",
+            "desc": "Descarga videos, GIF e imágenes de publicaciones de X (Twitter)."
         },
         "naver": {
-            "name": "Descargador de vídeos de NAVER",
-            "desc": "Guarda vídeos públicos de NAVER desde enlaces naver.me y m.naver.com/shorts."
+            "name": "Descargar videos de NAVER",
+            "desc": "Descarga clips y Shorts públicos de NAVER con un enlace naver.me o clip.naver.com y guárdalos en MP4."
         },
         "niconico": {
-            "name": "Descargador de videos NicoNico",
-            "desc": "Guarda videos publicos de NicoNico watch y shorts con las calidades disponibles."
+            "name": "Niconico",
+            "desc": "Guarda vídeos públicos de nicovideo.jp con su sonido."
         },
         "threads": {
-            "name": "Descargador de vídeos de Threads",
-            "desc": "Pega el enlace de una publicación pública de Threads para guardar los vídeos o fotos disponibles."
+            "name": "Descargar vídeos y fotos de Threads",
+            "desc": "Guarda los vídeos y las fotos de una publicación pública de Threads."
         }
     },
     "cards": {
@@ -112,40 +118,40 @@
     },
     "hero": {
         "eyebrow": "Descargador de vídeos online",
-        "title": "Descarga videos online sin marcas de agua",
+        "title": "Descarga vídeos online sin marca de agua",
         "subtitle": "Pega un enlace de Douyin, TikTok, Bilibili, Sohu Video, Kugou Music, Haokan, Weibo, Amazon Live, NAVER, NicoNico, Xiaohongshu, Instagram, Threads, Facebook, YouTube y mas para bajar videos HD en pocos pasos. Se admiten vídeos públicos de WeChat Channels y artículos de cuentas oficiales de WeChat; si hay varios vídeos, se muestra una lista de selección antes de descargar.",
         "trust": "Las plataformas compatibles incluyen descarga por lotes, colecciones / playlists, modo solo audio y modo sin sonido."
     },
     "tools": {
         "title": "Más herramientas",
-        "description": "Necesitas algo mas que descargar? Estas herramientas siguen a un clic sin robar protagonismo a la portada."
+        "description": "También puedes convertir archivos, extraer el sonido de un vídeo, enviar archivos a otro dispositivo o grabar una clase."
     },
     "ecosystem": {
         "badge": "Un producto del ecosistema FreeSaveVideo",
-        "title": "Aprende idiomas con videos sin pausar a cada momento para buscar palabras",
-        "description": "NoPainStudy ofrece definiciones al seleccionar, subtitulos dinamicos, practica oral y repaso inteligente.",
+        "title": "Aprende idiomas con vídeos sin pararte a buscar cada palabra",
+        "description": "NoPainStudy ofrece definiciones al seleccionar, subtítulos dinámicos, práctica oral y repaso inteligente.",
         "action": "Conocer NoPainStudy"
     },
     "capabilities": {
         "supported": {
             "title": "Plataformas compatibles",
-            "desc": "Procesa contenido público de las principales plataformas incluidas en la lista de servicios. El análisis también utiliza tecnología basada en yt-dlp; los formatos y la calidad dependen del contenido original."
+            "desc": "Vídeos públicos de YouTube, TikTok, Instagram, Facebook y muchas otras webs, en el móvil o el ordenador."
         },
         "collection": {
             "title": "Descarga de colecciones / playlists",
-            "desc": "Detecta automaticamente colecciones, temporadas y playlists y prepara todo el lote cuando es compatible."
+            "desc": "Pega el enlace de una lista de YouTube o TikTok y elige qué vídeos guardar."
         },
         "batch": {
             "title": "Descarga por lotes",
-            "desc": "Pega varios enlaces separados por espacios o saltos de linea y procesalos juntos."
+            "desc": "Pega varios enlaces, uno por línea, y se descargan uno tras otro."
         },
         "watermark": {
             "title": "Descarga sin marca de agua",
-            "desc": "Guarda archivos limpios cuando la plataforma ofrece una fuente sin marca de agua."
+            "desc": "Si la web ofrece una versión sin marca de agua, se guarda esa. El texto que forma parte de la imagen no se puede quitar."
         },
         "audio": {
             "title": "Solo audio y modo silencioso",
-            "desc": "Cambia entre automatico, solo audio y modo sin sonido antes de descargar."
+            "desc": "Guarda solo la música o la voz, o el vídeo sin sonido."
         },
         "aria": "Funciones de descarga"
     },
@@ -171,5 +177,13 @@
         "checking": "Comprobando la extensión..."
     },
     "agent_integration": "Guía de integración con agentes personales de IA",
-    "browser_use": "Úsalo en tu navegador"
+    "browser_use": "Úsalo en tu navegador",
+    "faq": {
+        "q1": "¿Cómo descargo un vídeo?",
+        "a1": "Copia el enlace del vídeo, pégalo en la casilla de arriba y pulsa descargar. Después guarda el archivo en el móvil o el ordenador.",
+        "q2": "¿Puedo guardar varios vídeos o solo el sonido?",
+        "a2": "Sí. Pega varios enlaces, uno por línea, o una lista, y elige los vídeos. Si solo quieres la música o la voz, elige audio antes de empezar.",
+        "q3": "¿Funciona en el móvil? ¿Sale con marca de agua?",
+        "a3": "Funciona en el navegador del móvil, la tableta y el ordenador. Si la web ofrece una copia sin marca de agua, recibes esa; el texto que forma parte de la imagen se queda."
+    }
 }

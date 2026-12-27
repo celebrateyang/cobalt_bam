@@ -3,11 +3,11 @@
     "meowbalt": "FreeSaveVideo",
     "beta": "Beta",
     "or": "oder",
-    "embed.description": "Videos kostenlos von Amazon Live, YouTube, TikTok, Bilibili, Sohu Video, NicoNico, Instagram, Threads, Facebook und Twitter herunterladen. Keine Registrierung erforderlich. Einfache und schnelle Video-Downloads.",
+    "embed.description": "Link von YouTube, TikTok, Instagram, Facebook oder einer anderen Seite einfügen und das Video als MP4 speichern, oder nur den Ton. Auch für Playlists und mehrere Links auf einmal.",
     "guide": {
-        "title": "So laden Sie Videos online mit FreeSaveVideo herunter",
-        "description1": "Mit FreeSaveVideo laden Sie Videos online herunter, ohne Software zu installieren. Fuegen Sie einen Link von unterstuetzten Plattformen ein, um HD-Videos ohne Wasserzeichen zu speichern, wenn verfuegbar.",
-        "description2": "Sie koennen einzelne Links, Batch-Downloads sowie Sammlungs- und Playlist-Seiten verarbeiten und vor dem Speichern zu Nur-Audio oder Stumm-Modus wechseln."
+        "title": "So lädst du ein Video online herunter",
+        "description1": "Kopiere den Link in der App oder auf der Webseite, auf der du das Video ansiehst, füge ihn oben ein und starte den Download. Installieren musst du nichts.",
+        "description2": "Vorher kannst du wählen, ob du nur den Ton oder das Video ohne Ton möchtest. Bei mehreren Links oder einer Playlist kreuzt du die gewünschten Videos an."
     },
     "notification": {
         "youtube_outage": "Aufgrund einer Netzwerkstörung sind YouTube-Downloads vorübergehend nicht verfügbar. Der Dienst wird voraussichtlich 18 Stunden nach Veröffentlichung dieser Mitteilung wiederhergestellt ({{date}} UTC). Vielen Dank für Ihre Geduld.",
@@ -51,8 +51,8 @@
     "seo": {
         "home": {
             "title": "FreeSaveVideo - Online-Video-Downloader",
-            "description": "Lade wasserzeichenfreie Videos online mit FreeSaveVideo herunter. Fuege Links von Douyin, TikTok, Bilibili, Sohu Video, NicoNico, Haokan, Toutiao, Xiaohongshu, Instagram, Threads, Facebook, Amazon Live, YouTube und mehr ein. Unterstuetzt Batch-Downloads, Sammlungen, Nur-Audio und Stumm-Modus. Unterstützt auch öffentliche WeChat-Channels-Videos und die Auswahl mehrerer Videos aus WeChat-Official-Account-Artikeln.",
-            "keywords": "online video downloader, video downloader ohne wasserzeichen, douyin downloader, tiktok downloader ohne wasserzeichen, bilibili downloader, batch downloader, playlist downloader, Haokan downloader, Haokan video download, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, download Sohu video, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download WeChat Channels Video Downloader, WeChat Official Account Video herunterladen, mp.weixin.qq.com Video herunterladen, WeChat Channels Video Downloader, WeChat Official Account Video herunterladen, mp.weixin.qq.com Video herunterladen"
+            "description": "Link von YouTube, TikTok, Instagram, Facebook oder einer anderen Seite einfügen und das Video als MP4 speichern, oder nur den Ton. Auch für Playlists und mehrere Links auf einmal.",
+            "keywords": "Videos herunterladen, Online-Video-Downloader, Playlist herunterladen, mehrere Videos herunterladen"
         },
         "transfer": {
             "title": "Kostenlose Online-Dateiübertragung - Keine App erforderlich | P2P-Freigabe | Geräteübergreifend | FreeSaveVideo",

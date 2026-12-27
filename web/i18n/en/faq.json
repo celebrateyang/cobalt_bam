@@ -1,10 +1,10 @@
 {
     "title": "Frequently Asked Questions (FAQ)",
-    "description": "Answers about watermark-free downloads, formats, points, and troubleshooting.",
+    "description": "How to save a video, where the file goes, what points are, and what to do when a link fails.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Watermark-free video downloader",
-        "description": "FreeSaveVideo FAQ for Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Amazon Live, NAVER, Xiaohongshu, Instagram, X(Twitter), Facebook downloads. Learn about no-watermark saving, batch downloads, formats, points, and troubleshooting. It also supports public WeChat Channels videos and selectable multi-video downloads from WeChat Official Account articles.",
-        "keywords": "FAQ, Douyin downloader, Bilibili downloader, Kuaishou downloader, Amazon Live, NAVER downloader, naver.me download, Xiaohongshu downloader, TikTok downloader, no watermark download, batch download, points, Haokan video downloader, Haokan download, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download WeChat Channels video downloader, WeChat Official Account video download, download mp.weixin.qq.com video"
+        "title": "Questions about downloading videos | FreeSaveVideo",
+        "description": "Where the file goes, why quality differs, how playlists work, what points are and what to do when a download fails.",
+        "keywords": "video download help, where is my downloaded video, download failed"
     },
     "toc": {
         "title": "Quick links"
@@ -34,15 +34,15 @@
     "items": {
         "what_is": {
             "q": "What is FreeSaveVideo?",
-            "a": "FreeSaveVideo is an online media downloader.\nPaste a share link, choose a mode, and download.\nIt supports Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Amazon Live, NAVER, Xiaohongshu, Instagram, X(Twitter), Facebook, and more."
+            "a": "A website that saves public videos, music and pictures from other sites to your phone or computer.\nYou paste a link, choose video or audio, and get a file. It works with YouTube, TikTok, Instagram, Facebook, X, Bilibili, Pinterest, Reddit and many more sites."
         },
         "how_to_use": {
-            "q": "How do I download a video (watermark-free)?",
-            "a": "1) Copy the share link\n2) Paste it on the home page\n3) Choose Auto / Audio / Muted\n4) Click Parse/Download and save it."
+            "q": "How do I download a video?",
+            "a": "1) In the app or on the website, copy the link of the video\n2) Paste it into the box on the FreeSaveVideo home page\n3) Choose video, audio only, or video without sound\n4) Press download and save the file"
         },
         "supported_platforms": {
-            "q": "Which platforms and link types are supported?",
-            "a": "Check the current supported services list and download directory for supported platforms and link types, including YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Amazon Live, NAVER, Xiaohongshu, Instagram, X (Twitter), and Facebook. Only publicly accessible content is supported, not private, paid, or login-required content.\nAvailable quality, audio, and extra files depend on the platform, source post, and parsing result. Public WeChat Channels videos and selectable multi-video downloads from WeChat Official Account articles are also supported."
+            "q": "Which sites and links work?",
+            "a": "The download directory lists every site, with examples of the links that work.\nThe video has to be public, meaning anyone can open it without logging in. Private, paid and copy-protected videos cannot be saved. Videos from WeChat Channels and WeChat articles work too."
         },
         "youtube_supported": {
             "q": "Does it support YouTube downloads?",
@@ -53,24 +53,24 @@
             "a": "Yes, it works on mobile/tablet/desktop.\nOn iOS, if you can preview but cannot save, follow the built-in Siri Shortcuts instructions to save to Photos/Files from the share sheet."
         },
         "watermark_free": {
-            "q": "Will the downloaded video have a watermark?",
-            "a": "For platforms that provide a watermark-free source, we try to return a clean file by default.\nIf the watermark is burned into the video or a platform changed its rules, it may not be removable."
+            "q": "Will the video have a watermark?",
+            "a": "It depends on the site. If the site also keeps a copy without a watermark, you get that copy.\nIf the logo or text is part of the picture itself, it stays there."
         },
         "quality_options": {
-            "q": "Can I download HD/original quality? Why does quality vary?",
-            "a": "Quality depends on what the original post provides and platform limitations.\nIf multiple options are available, pick a higher one. If not, the source may not offer alternatives."
+            "q": "Why is the quality lower than I expected?",
+            "a": "You can only get what the site offers for that video. If it was uploaded in 720p, there is no 1080p version to download.\nWhen several qualities are available you can choose one before downloading."
         },
         "audio_only": {
             "q": "Can I download audio-only or muted videos?",
             "a": "Yes. Choose Audio for audio-only files, or Muted to remove the audio track.\nSupported formats vary by platform (for example MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "How do I batch download multiple links?",
-            "a": "Paste multiple links at once (separated by spaces or new lines).\nWhen batch mode is detected, you can process them together and track progress."
+            "q": "How do I download several videos at once?",
+            "a": "Paste all the links into the box, one per line. You see a list, tick the videos you want and start.\nThey are downloaded one after another, and you can follow the progress at the top right."
         },
         "playlist_collection": {
-            "q": "Do you support playlists/collections/series downloads?",
-            "a": "Yes. For supported links, the app will try to detect collections/episodes/playlists and offer a batch entry.\nIf it fails to detect, paste each item link into batch mode."
+            "q": "Can I download a whole playlist?",
+            "a": "Yes, for playlists and series on supported sites such as YouTube, TikTok, Douyin and Bilibili. Paste the playlist link and choose the videos.\nIf the list does not appear, paste the links of the videos one per line instead."
         },
         "batch_save_location": {
             "q": "Where did my video go after downloading?",
@@ -85,20 +85,20 @@
             "a": "Quark Browser is currently known to be less compatible with collection downloads and may fail to save or pause unexpectedly. We recommend using the latest Chrome for better reliability."
         },
         "need_login": {
-            "q": "Why does it sometimes ask me to sign in?",
-            "a": "Basic downloads usually don't require an account.\nTo reduce abuse and spam, features like issue reports, batch tasks, or points billing may require sign-in."
+            "q": "Do I need an account?",
+            "a": "Yes. On freesavevideo.online you sign in before downloading. This keeps out abuse and lets us keep track of your points and downloads.\nYou never need to give us the password of YouTube, TikTok or any other site."
         },
         "points_how": {
-            "q": "What are points and how are they charged?",
-            "a": "If points are enabled on this site, downloads may consume points based on media duration: about 2 points per minute (rounded up).\nWe check your balance before starting. If it's insufficient, you'll be prompted to purchase more."
+            "q": "What are points?",
+            "a": "Downloads are paid for with points: about 2 points per minute of video, rounded up.\nYour balance is checked before the download starts, and you are told if it is too low."
         },
         "points_buy": {
             "q": "Where can I check or buy points?",
             "a": "Open the Account page to view your current balance and purchase options.\nAfter payment, the balance usually refreshes automatically."
         },
         "failed_parse": {
-            "q": "Parse failed or shows unsupported. What should I do?",
-            "a": "Make sure the link is publicly accessible (not private, paid, or login-required).\nTry re-copying the share link, refreshing the page, switching networks, or trying again later (platform rules change frequently).\nIf it still fails, use “Report an issue” on the home page and include the link and error message."
+            "q": "The link does not work. What can I do?",
+            "a": "Open the link in a private browser window. If the video does not play there, it is not public and cannot be saved.\nIf it does play, copy the link again from the share button and retry in a few minutes. Sites change often, so a link can fail for a short time.\nStill no luck? Press “Report an issue” on the home page and send us the link."
         },
         "slow_download": {
             "q": "Downloads are slow or keep failing. Any tips?",
@@ -109,8 +109,8 @@
             "a": "No. FreeSaveVideo only handles publicly accessible content.\nPlease respect copyright and creators' rights."
         },
         "privacy_logs": {
-            "q": "Do you store my links or files? Is it safe?",
-            "a": "We never ask for your platform passwords.\nLinks and media data are used temporarily during processing. Different deployments may keep minimal access logs for abuse prevention and debugging.\nThis site may run third-party analytics/ads for operation and improvement."
+            "q": "What do you store about me?",
+            "a": "We never ask for the password of the site the video comes from. To run the service we may record the time and ID of a request, your account or email address, the platform, whether the download worked and any error. This is used for monitoring, points, preventing abuse and fixing problems.\nRecords of download attempts are deleted after two days by default. Account, payment and access data, and content you save in site features, can be kept longer. The site may use analytics and advertising services. Details are in the privacy policy."
         },
         "feedback_contact": {
             "q": "How do I report issues or request new features?",

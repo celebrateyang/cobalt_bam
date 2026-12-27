@@ -166,7 +166,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Open one Pin, copy its Pinterest or pin.it link, and save the media it actually exposes. A video Pin can yield an MP4; an image Pin is not a video waiting to be converted.',
         featuresTitle: 'A Pin can contain different kinds of media',
         features: ['Video Pin · MP4', 'Image Pin · JPG', 'Animated media · GIF'],
-        facts: ['The downloader looks for video first, including a stream that may need processing before MP4 saving. A preview image alone does not prove that a video is available.', 'If no video is detected, an available image may be returned. An image result can also mean the video was not exposed to the parser; check the original Pin before retrying.', 'If the detected fallback is a GIF, it is saved as animated media. A JPG thumbnail is a still image and cannot recreate a missing animation.'],
+        facts: ['The downloader looks for video first, including a stream that may need processing before MP4 saving. A preview image alone does not prove that a video is available.', 'If no video is detected, an available image may be returned. It can also mean the video could not be reached, so check that the original Pin still plays.', 'If the detected fallback is a GIF, it is saved as animated media. A JPG thumbnail is a still image and cannot recreate a missing animation.'],
         faqs: [
             { q: 'Why did I get a picture instead of a Pinterest video?', a: 'The Pin may be an image, or its video resource may not be accessible to the downloader. Open the Pin and check whether it actually plays, then copy that specific Pin link again. A returned picture is not proof that the video was downloaded.' },
             { q: 'Can I download a whole Pinterest board?', a: 'This page processes one Pin at a time. A board, profile, search page, or collection of Pins is not a supported single-Pin input.' },
@@ -179,7 +179,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: '打开具体 Pin，复制 Pinterest 或 pin.it 分享链接，保存其中实际可获取的媒体。视频 Pin 可能得到 MP4；图片 Pin 并不是等待转换的视频。',
         featuresTitle: '先分清这个 Pin 里是什么',
         features: ['视频 Pin · MP4', '图片 Pin · JPG', '动态媒体 · GIF'],
-        facts: ['下载器优先寻找视频，包括需要处理后才能保存为 MP4 的流。仅有封面图，并不能证明视频资源可用。', '未检测到视频时，可能返回可用图片。图片结果也可能意味着解析器未能获取视频，请先检查原 Pin，再决定是否重试。', '检测到的回退资源是 GIF 时，按动态媒体保存。JPG 缩略图是静态图片，不能还原缺失的动画。'],
+        facts: ['下载器优先寻找视频，包括需要处理后才能保存为 MP4 的流。仅有封面图，并不能证明视频资源可用。', '未检测到视频时，会保存图片。也可能是视频暂时没读取到，先看看原 Pin 能不能播放，再重试。', '检测到的回退资源是 GIF 时，按动态媒体保存。JPG 缩略图是静态图片，不能还原缺失的动画。'],
         faqs: [
             { q: '为什么想下载视频，得到的却是一张图？', a: '这个 Pin 可能本来就是图片，也可能是下载器无法访问它的视频资源。请打开原 Pin 确认能否播放，再复制具体 Pin 的链接重试。返回图片不代表视频已下载成功。' },
             { q: '能下载整个 Pinterest 画板吗？', a: '本页一次处理一个 Pin。画板、个人主页、搜索结果和多个 Pin 的集合，都不属于单个 Pin 链接。' },
@@ -192,7 +192,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Öffne einen Pin und kopiere seinen Pinterest- oder pin.it-Link. Gespeichert wird das verfügbare Medium: Ein Video kann MP4 liefern, ein Bild ist kein konvertierbares Video.',
         featuresTitle: 'Welches Medium steckt in diesem Pin?',
         features: ['Video-Pin · MP4', 'Bild-Pin · JPG', 'Animation · GIF'],
-        facts: ['Zuerst wird nach Video gesucht, auch nach Streams, die vor dem Speichern verarbeitet werden müssen. Ein Vorschaubild allein belegt kein verfügbares Video.', 'Wird kein Video erkannt, kann ein verfügbares Bild zurückgegeben werden. Möglicherweise war das Video für den Parser nicht zugänglich. Prüfe den ursprünglichen Pin.', 'Eine erkannte GIF-Ressource wird als Animation gespeichert. Ein JPG-Vorschaubild ist statisch und kann keine fehlende Animation wiederherstellen.'],
+        facts: ['Zuerst wird nach Video gesucht, auch nach Streams, die vor dem Speichern verarbeitet werden müssen. Ein Vorschaubild allein belegt kein verfügbares Video.', 'Wird kein Video erkannt, kann ein verfügbares Bild zurückgegeben werden. Vielleicht war das Video auch nicht erreichbar. Prüfe, ob der Pin noch abspielt.', 'Eine erkannte GIF-Ressource wird als Animation gespeichert. Ein JPG-Vorschaubild ist statisch und kann keine fehlende Animation wiederherstellen.'],
         faqs: [
             { q: 'Warum erhalte ich ein Bild statt eines Videos?', a: 'Der Pin kann ein Bild sein oder sein Video ist nicht zugänglich. Prüfe, ob der ursprüngliche Pin abspielt, und kopiere genau diesen Link erneut. Ein Bild bedeutet nicht, dass das Video gespeichert wurde.' },
             { q: 'Kann ich eine ganze Pinnwand herunterladen?', a: 'Diese Seite verarbeitet jeweils einen Pin. Pinnwände, Profile und Suchseiten sind keine unterstützten Einzel-Pin-Links.' },
@@ -205,7 +205,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Abre un Pin y copia su enlace de Pinterest o pin.it. Guarda el medio que esté disponible: un video puede dar un MP4; una imagen no es un video por convertir.',
         featuresTitle: '¿Qué tipo de medio contiene este Pin?',
         features: ['Pin de video · MP4', 'Pin de imagen · JPG', 'Animación · GIF'],
-        facts: ['Primero se busca video, incluidos flujos que requieren procesamiento antes de guardarse. Una portada no demuestra que el video esté disponible.', 'Si no se detecta video, se puede devolver una imagen. También puede significar que el analizador no pudo acceder al video. Comprueba el Pin original.', 'Si se detecta un GIF como alternativa, se guarda como animación. Una miniatura JPG es estática y no puede recuperar una animación ausente.'],
+        facts: ['Primero se busca video, incluidos flujos que requieren procesamiento antes de guardarse. Una portada no demuestra que el video esté disponible.', 'Si no se detecta video, se puede devolver una imagen. También puede ser que no se haya podido acceder al video. Comprueba si el Pin original se reproduce.', 'Si se detecta un GIF como alternativa, se guarda como animación. Una miniatura JPG es estática y no puede recuperar una animación ausente.'],
         faqs: [
             { q: '¿Por qué recibí una imagen en lugar de un video?', a: 'El Pin puede ser una imagen o su video puede ser inaccesible. Comprueba si el Pin original se reproduce y copia ese enlace de nuevo. Recibir una imagen no significa que se haya descargado el video.' },
             { q: '¿Puedo descargar un tablero completo?', a: 'Esta página procesa un Pin cada vez. Los tableros, perfiles y páginas de búsqueda no son enlaces individuales compatibles.' },
@@ -218,7 +218,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Ouvrez une épingle et copiez son lien Pinterest ou pin.it. Enregistrez le média disponible : une vidéo peut fournir un MP4, une image ne se transforme pas en vidéo.',
         featuresTitle: 'Quel média contient cette épingle ?',
         features: ['Épingle vidéo · MP4', 'Épingle image · JPG', 'Animation · GIF'],
-        facts: ['La recherche privilégie la vidéo, y compris les flux à traiter avant enregistrement. Une image d’aperçu ne prouve pas que la vidéo est disponible.', 'Sans vidéo détectée, une image disponible peut être renvoyée. Il se peut aussi que la vidéo soit inaccessible au parseur. Vérifiez l’épingle originale.', 'Une ressource GIF détectée en remplacement est enregistrée comme animation. Une miniature JPG est fixe et ne peut pas recréer une animation manquante.'],
+        facts: ['La recherche privilégie la vidéo, y compris les flux à traiter avant enregistrement. Une image d’aperçu ne prouve pas que la vidéo est disponible.', 'Sans vidéo détectée, une image disponible peut être renvoyée. Il se peut aussi que la vidéo soit inaccessible. Vérifiez que l’épingle se lit toujours.', 'Une ressource GIF détectée en remplacement est enregistrée comme animation. Une miniature JPG est fixe et ne peut pas recréer une animation manquante.'],
         faqs: [
             { q: 'Pourquoi ai-je une image au lieu d’une vidéo ?', a: 'L’épingle peut être une image, ou sa vidéo peut être inaccessible. Vérifiez si elle se lit sur Pinterest et recopiez son lien précis. Une image reçue ne signifie pas que la vidéo a été téléchargée.' },
             { q: 'Puis-je télécharger un tableau entier ?', a: 'Cette page traite une épingle à la fois. Les tableaux, profils et recherches ne sont pas des liens d’épingle pris en charge.' },
@@ -231,7 +231,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'ピンを開き、Pinterestまたはpin.itのリンクをコピーします。取得できるメディアを保存します。動画ならMP4になる場合がありますが、画像を動画に変換する機能ではありません。',
         featuresTitle: 'このピンに含まれるメディアは？',
         features: ['動画ピン · MP4', '画像ピン · JPG', 'アニメーション · GIF'],
-        facts: ['最初に動画を探します。保存前の処理が必要なストリームも対象です。プレビュー画像だけでは動画が取得できるとは限りません。', '動画を検出できない場合は画像を返すことがあります。解析側から動画にアクセスできなかった可能性もあるため、元のピンを確認してください。', '代わりにGIFを検出した場合はアニメーションとして保存します。JPGのサムネイルは静止画であり、欠けたアニメーションを復元できません。'],
+        facts: ['最初に動画を探します。保存前の処理が必要なストリームも対象です。プレビュー画像だけでは動画が取得できるとは限りません。', '動画を検出できない場合は画像を返すことがあります。動画を読み込めなかった可能性もあるので、元のピンが再生できるか確認してください。', '代わりにGIFを検出した場合はアニメーションとして保存します。JPGのサムネイルは静止画であり、欠けたアニメーションを復元できません。'],
         faqs: [
             { q: '動画ではなく画像が返されるのはなぜですか？', a: '画像ピンであるか、動画リソースにアクセスできない可能性があります。元のピンで再生できるか確認し、そのピンのリンクをコピーし直してください。画像の取得は動画の保存完了ではありません。' },
             { q: 'ボード全体をダウンロードできますか？', a: 'このページは一度に1つのピンを処理します。ボード、プロフィール、検索ページは対象のピンリンクではありません。' },
@@ -244,7 +244,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: '핀을 열고 Pinterest 또는 pin.it 링크를 복사하세요. 실제로 제공되는 미디어를 저장합니다. 동영상은 MP4로 받을 수 있지만 이미지를 동영상으로 만드는 기능은 아닙니다.',
         featuresTitle: '이 핀에는 어떤 미디어가 있나요?',
         features: ['동영상 핀 · MP4', '이미지 핀 · JPG', '움직이는 미디어 · GIF'],
-        facts: ['먼저 동영상을 찾습니다. 저장 전 처리가 필요한 스트림도 포함됩니다. 미리보기 이미지만으로 동영상 제공 여부를 판단할 수는 없습니다.', '동영상이 감지되지 않으면 이미지를 반환할 수 있습니다. 분석기가 동영상에 접근하지 못했을 수도 있으니 원본 핀을 확인하세요.', '대체 리소스로 GIF가 감지되면 움직이는 미디어로 저장합니다. JPG 썸네일은 정지 이미지이며 없는 애니메이션을 복원할 수 없습니다.'],
+        facts: ['먼저 동영상을 찾습니다. 저장 전 처리가 필요한 스트림도 포함됩니다. 미리보기 이미지만으로 동영상 제공 여부를 판단할 수는 없습니다.', '동영상이 감지되지 않으면 이미지를 반환할 수 있습니다. 동영상을 불러오지 못했을 수도 있으니 원본 핀이 재생되는지 확인하세요.', '대체 리소스로 GIF가 감지되면 움직이는 미디어로 저장합니다. JPG 썸네일은 정지 이미지이며 없는 애니메이션을 복원할 수 없습니다.'],
         faqs: [
             { q: '왜 동영상 대신 이미지가 나오나요?', a: '이미지 핀이거나 동영상 리소스에 접근할 수 없을 수 있습니다. 원본 핀이 재생되는지 확인하고 해당 링크를 다시 복사하세요. 이미지 반환은 동영상 다운로드 완료를 뜻하지 않습니다.' },
             { q: '보드 전체를 다운로드할 수 있나요?', a: '이 페이지는 한 번에 핀 하나를 처리합니다. 보드, 프로필, 검색 페이지는 개별 핀 링크가 아닙니다.' },
@@ -257,7 +257,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Откройте пин и скопируйте ссылку Pinterest или pin.it. Сохраняется доступное медиа: видео может дать MP4, а картинка не превращается в видео.',
         featuresTitle: 'Какое медиа содержит этот пин?',
         features: ['Видеопин · MP4', 'Пин-картинка · JPG', 'Анимация · GIF'],
-        facts: ['Сначала ищется видео, включая потоки, требующие обработки перед сохранением. Обложка сама по себе не означает, что видео доступно.', 'Если видео не обнаружено, может вернуться изображение. Возможно, видео было недоступно парсеру. Проверьте исходный пин.', 'Если обнаружен резервный GIF, он сохраняется как анимация. Миниатюра JPG статична и не восстановит отсутствующую анимацию.'],
+        facts: ['Сначала ищется видео, включая потоки, требующие обработки перед сохранением. Обложка сама по себе не означает, что видео доступно.', 'Если видео не обнаружено, может вернуться изображение. Возможно, видео просто не удалось получить. Проверьте, воспроизводится ли исходный пин.', 'Если обнаружен резервный GIF, он сохраняется как анимация. Миниатюра JPG статична и не восстановит отсутствующую анимацию.'],
         faqs: [
             { q: 'Почему вместо видео получилась картинка?', a: 'Пин может быть изображением либо видео недоступно. Проверьте воспроизведение исходного пина и скопируйте именно его ссылку ещё раз. Получение картинки не означает загрузку видео.' },
             { q: 'Можно скачать всю доску?', a: 'Эта страница обрабатывает один пин за раз. Доски, профили и страницы поиска не являются ссылками на отдельный пин.' },
@@ -283,7 +283,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Mở một Pin và sao chép liên kết Pinterest hoặc pin.it. Lưu đúng loại nội dung có thể truy cập: video có thể cho tệp MP4, còn ảnh không phải video để chuyển đổi.',
         featuresTitle: 'Pin này chứa loại nội dung nào?',
         features: ['Pin video · MP4', 'Pin ảnh · JPG', 'Ảnh động · GIF'],
-        facts: ['Trình tải ưu tiên tìm video, kể cả luồng cần xử lý trước khi lưu. Chỉ có ảnh bìa không chứng minh video có thể tải được.', 'Nếu không phát hiện video, có thể trả về ảnh. Cũng có thể trình phân tích không truy cập được video. Hãy kiểm tra Pin gốc.', 'Nếu tài nguyên thay thế là GIF, nó được lưu dạng ảnh động. Ảnh thu nhỏ JPG là ảnh tĩnh và không thể tái tạo hoạt ảnh bị thiếu.'],
+        facts: ['Trình tải ưu tiên tìm video, kể cả luồng cần xử lý trước khi lưu. Chỉ có ảnh bìa không chứng minh video có thể tải được.', 'Nếu không phát hiện video, có thể trả về ảnh. Cũng có thể không lấy được video. Hãy xem Pin gốc còn phát được không.', 'Nếu tài nguyên thay thế là GIF, nó được lưu dạng ảnh động. Ảnh thu nhỏ JPG là ảnh tĩnh và không thể tái tạo hoạt ảnh bị thiếu.'],
         faqs: [
             { q: 'Vì sao nhận được ảnh thay vì video?', a: 'Pin có thể là ảnh, hoặc video không truy cập được. Kiểm tra Pin gốc có phát được không rồi sao chép đúng liên kết đó. Nhận ảnh không có nghĩa là đã tải xong video.' },
             { q: 'Có tải cả bảng Pinterest được không?', a: 'Trang này xử lý từng Pin. Bảng, hồ sơ và trang tìm kiếm không phải liên kết Pin riêng được hỗ trợ.' },
@@ -296,7 +296,7 @@ export const pinterestEditorial: Record<string, EditorialCopy> = {
         lede: 'Buka satu Pin dan salin tautan Pinterest atau pin.it. Simpan media yang tersedia: video dapat menghasilkan MP4, sedangkan gambar bukan video untuk dikonversi.',
         featuresTitle: 'Media apa yang ada di Pin ini?',
         features: ['Pin video · MP4', 'Pin gambar · JPG', 'Animasi · GIF'],
-        facts: ['Pengunduh mencari video terlebih dahulu, termasuk stream yang perlu diproses sebelum disimpan. Gambar pratinjau saja tidak membuktikan video tersedia.', 'Jika video tidak terdeteksi, gambar yang tersedia dapat dikembalikan. Mungkin juga video tidak dapat diakses parser. Periksa Pin aslinya.', 'Jika media cadangan yang terdeteksi adalah GIF, media disimpan sebagai animasi. Thumbnail JPG adalah gambar diam dan tidak dapat memulihkan animasi yang hilang.'],
+        facts: ['Pengunduh mencari video terlebih dahulu, termasuk stream yang perlu diproses sebelum disimpan. Gambar pratinjau saja tidak membuktikan video tersedia.', 'Jika video tidak terdeteksi, gambar yang tersedia dapat dikembalikan. Mungkin juga videonya sedang tidak bisa diambil. Cek apakah Pin aslinya masih bisa diputar.', 'Jika media cadangan yang terdeteksi adalah GIF, media disimpan sebagai animasi. Thumbnail JPG adalah gambar diam dan tidak dapat memulihkan animasi yang hilang.'],
         faqs: [
             { q: 'Mengapa hasilnya gambar, bukan video?', a: 'Pin mungkin berupa gambar, atau videonya tidak dapat diakses. Periksa apakah Pin asli bisa diputar lalu salin tautan Pin itu lagi. Mendapat gambar bukan berarti video sudah diunduh.' },
             { q: 'Bisakah mengunduh seluruh papan?', a: 'Halaman ini memproses satu Pin setiap kali. Papan, profil, dan halaman pencarian bukan tautan Pin individual yang didukung.' },

@@ -127,8 +127,7 @@
         </header>
 
         <section class="answer-block">
-            <h2>Quick answer</h2>
-            <p>{data.article.summary}</p>
+            <h2>Good to know</h2>
             <ul>
                 {#each data.article.keyTakeaways as item}
                     <li>{item}</li>

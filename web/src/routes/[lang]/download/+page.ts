@@ -10,6 +10,7 @@ import {
     getSeoLandingPage,
     seoLandingSlugs,
 } from '$lib/seo/landing-pages';
+import { loadPlatformCopy } from '$lib/seo/platform-copy';
 
 export const prerender = true;
 
@@ -18,6 +19,7 @@ const languages = ['en', 'zh', 'th', 'ru', 'ja', 'es', 'vi', 'ko', 'fr', 'de', '
 export const entries = () => languages.map((lang) => ({ lang }));
 
 export const load: PageLoad = async ({ params }) => {
+    await loadPlatformCopy(params.lang);
     const cards = seoLandingSlugs
         .filter((slug) => isDownloadAvailableInLanguage(slug, params.lang))
         .map((slug) => {

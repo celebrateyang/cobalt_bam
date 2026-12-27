@@ -1,10 +1,10 @@
 {
     "title": "Häufige Fragen (FAQ)",
-    "description": "Antworten zu wasserzeichenfreien Downloads, Formaten, Punkten und Fehlerbehebung.",
+    "description": "Wie du ein Video speicherst, wo die Datei liegt, was Punkte sind und was bei einem Fehler hilft.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Wasserzeichenfreier Video-Downloader",
-        "description": "FreeSaveVideo FAQ: Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Xiaohongshu, Instagram, X(Twitter), Amazon Live, Facebook Downloads. Infos zu wasserzeichenfrei, Batch, Formaten, Punkten und Lösungen. Unterstützt auch öffentliche WeChat-Channels-Videos und die Auswahl mehrerer Videos aus WeChat-Official-Account-Artikeln.",
-        "keywords": "FAQ Video-Downloader, Douyin Downloader, Bilibili Downloader, Kuaishou Downloader, Xiaohongshu Downloader, TikTok Downloader, wasserzeichenfrei herunterladen, Batch-Download, Punkte-Abrechnung, Haokan downloader, Haokan video download, Toutiao video downloader, Toutiao video download, Toutiao MP4 download, NicoNico downloader, nicovideo download, Sohu video downloader, Amazon Live downloader, Amazon Live replay download, amazon.com/live/video download, amazon vdp video download WeChat Channels Video Downloader, WeChat Official Account Video herunterladen, mp.weixin.qq.com Video herunterladen, WeChat Channels Video Downloader, WeChat Official Account Video herunterladen, mp.weixin.qq.com Video herunterladen"
+        "title": "Fragen zum Herunterladen von Videos | FreeSaveVideo",
+        "description": "Wo die Datei landet, warum die Qualität schwankt, wie Playlists funktionieren, was Punkte sind und was bei einem Fehler hilft.",
+        "keywords": "Hilfe Video herunterladen, wo ist mein heruntergeladenes Video, Download fehlgeschlagen"
     },
     "toc": {
         "title": "Schnellzugriffe"
@@ -34,15 +34,15 @@
     "items": {
         "what_is": {
             "q": "Was ist FreeSaveVideo?",
-            "a": "FreeSaveVideo ist ein Online-Werkzeug zum Speichern öffentlicher Videos, Audiodateien, Bilder und GIFs von unterstützten Plattformen.\nFügen Sie den Link zum öffentlichen Inhalt ein, wählen Sie einen Modus und laden Sie die Datei herunter.\nUnterstützt werden unter anderem YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter) und Facebook."
+            "a": "Eine Webseite, die öffentliche Videos, Musik und Bilder von anderen Seiten auf deinem Handy oder Computer speichert.\nDu fügst einen Link ein, wählst Video oder Ton und bekommst eine Datei. Das klappt mit YouTube, TikTok, Instagram, Facebook, X, Pinterest, Reddit und vielen weiteren Seiten."
         },
         "how_to_use": {
-            "q": "Wie lade ich ein Video (ohne Wasserzeichen) herunter?",
-            "a": "1) Teilen-Link kopieren\n2) Auf der Startseite einfügen\n3) Auto / Audio / Stumm wählen\n4) Analysieren/Download klicken und speichern."
+            "q": "Wie lade ich ein Video herunter?",
+            "a": "1) Kopiere den Link des Videos in der App oder auf der Webseite\n2) Füge ihn auf der Startseite in das Feld ein\n3) Wähle Video, nur Ton oder Video ohne Ton\n4) Starte den Download und speichere die Datei"
         },
         "supported_platforms": {
-            "q": "Welche Plattformen und Linktypen werden unterstützt?",
-            "a": "Unterstützt werden die Plattformen aus der Diensteliste, darunter YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter) und Facebook. Die Analyse nutzt auch Technologie auf Basis von yt-dlp, die mehr als 100 Dienste verarbeiten kann.\nVerfügbare Qualität, Audio- und Zusatzdateien hängen von der Plattform und dem öffentlichen Quellinhalt ab. Öffentliche WeChat-Channels-Videos und die Auswahl mehrerer Videos aus öffentlichen WeChat-Official-Account-Artikeln werden ebenfalls unterstützt."
+            "q": "Welche Seiten und Links funktionieren?",
+            "a": "Im Downloadverzeichnis stehen alle Seiten mit Beispielen für passende Links.\nDas Video muss öffentlich sein, also ohne Anmeldung zu öffnen. Private, kostenpflichtige und kopiergeschützte Videos lassen sich nicht speichern. Videos aus WeChat Channels und WeChat-Artikeln gehen auch."
         },
         "youtube_supported": {
             "q": "Wird YouTube unterstützt?",
@@ -53,28 +53,28 @@
             "a": "Ja, auf Handy/Tablet/Desktop.\nUnter iOS: Wenn Vorschau möglich ist, aber Speichern nicht, folge den Siri-Shortcuts-Anweisungen und speichere über das Teilen-Menü in Fotos/Dateien."
         },
         "watermark_free": {
-            "q": "Hat das Download-Video ein Wasserzeichen?",
-            "a": "Bei Plattformen mit wasserzeichenfreier Quelle liefern wir standardmäßig eine saubere Datei.\nWenn das Wasserzeichen eingebrannt ist oder Regeln geändert wurden, kann es nicht entfernt werden."
+            "q": "Hat das Video ein Wasserzeichen?",
+            "a": "Das hängt von der Plattform ab. Gibt es dort auch eine Version ohne Wasserzeichen, bekommst du diese.\nLogos oder Texte, die fest im Bild stehen, bleiben erhalten."
         },
         "quality_options": {
-            "q": "Kann ich in HD/Originalqualität herunterladen? Warum variiert die Qualität?",
-            "a": "Die Qualität hängt vom Originalpost und von Plattformlimits ab.\nWenn mehrere Optionen verfügbar sind, wähle die höhere. Wenn nicht, bietet die Quelle keine Alternativen."
+            "q": "Warum ist die Qualität schlechter als erwartet?",
+            "a": "Herunterladen lässt sich nur, was die Plattform für dieses Video anbietet. Wurde es in 720p hochgeladen, gibt es keine 1080p-Version.\nBei mehreren Qualitäten kannst du vor dem Download wählen."
         },
         "audio_only": {
             "q": "Kann ich nur Audio oder stumme Videos herunterladen?",
             "a": "Ja. Wähle Audio für reines Audio oder Stumm, um die Tonspur zu entfernen.\nUnterstützte Formate variieren je nach Plattform (z. B. MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "Wie lade ich mehrere Links im Batch herunter?",
-            "a": "Mehrere Links gleichzeitig einfügen (durch Leerzeichen oder Zeilenumbrüche getrennt).\nWenn Batch erkannt wird, kannst du sie gemeinsam verarbeiten und den Fortschritt sehen."
+            "q": "Wie lade ich mehrere Videos auf einmal herunter?",
+            "a": "Füge alle Links in das Feld ein, einen pro Zeile. In der Liste kreuzt du die gewünschten Videos an und startest.\nSie werden nacheinander geladen, den Fortschritt siehst du oben rechts."
         },
         "playlist_collection": {
-            "q": "Werden Playlists/Sammlungen/Serien unterstützt?",
-            "a": "Ja. Für unterstützte Links erkennt die App Sammlungen/Episoden/Playlists und bietet einen Batch-Einstieg.\nWenn nicht erkannt, füge jeden Link im Batch-Modus ein."
+            "q": "Kann ich eine ganze Playlist herunterladen?",
+            "a": "Ja, zum Beispiel bei YouTube, TikTok, Douyin und Bilibili. Füge den Link zur Playlist ein und wähle die Videos aus.\nErscheint keine Liste, füge die Links der einzelnen Videos ein, einen pro Zeile."
         },
         "batch_save_location": {
             "q": "Wo wurde mein Video nach dem Download gespeichert?",
-            "a": "Einzelner Download: Die Datei wird normalerweise vom Browser gespeichert. Druecke Ctrl+J, um die Downloadliste zu oeffnen (Chrome, Edge, Firefox und Opera). In den Browser-Einstellungen findest du auch den eingestellten Downloadordner. In Safari kannst du die Download-Schaltflaeche in der Symbolleiste verwenden; auf dem Mac zeigt Option+Command+L die Downloadliste.\nBatch-Download: Wenn du beim Start einen Ordner fuer automatisches Speichern gewaehlt hast, liegen die Videos in diesem Ordner. Erinnere dich an den ausgewaehlten Pfad oder pruefe den Ordnernamen in der Download-Warteschlange. Wenn du manuelles Speichern gewaehlt hast oder der Browser automatisches Speichern nicht unterstuetzt, bleiben fertige Videos zuerst in der Warteschlange oben rechts. Klicke fuer jedes Video auf \"Speichern\"; danach gilt wieder der Downloadordner deines Browsers.\nMobil/iOS: Bei Teilen- oder System-Speicherdialogen kann die Datei in Fotos oder in der Dateien-App unter Downloads/Zuletzt landen. Wenn du die Seite schliesst oder neu laedst, bevor du speicherst, koennen temporaere Warteschlangen-Dateien verloren gehen und muessen neu heruntergeladen werden."
+            "a": "Einzelne Videos speichert normalerweise dein Browser. Mit Strg+J öffnest du in Chrome, Edge, Firefox und Opera die Downloadliste, den Speicherordner findest du in den Browser-Einstellungen. In Safari hilft die Download-Schaltfläche in der Symbolleiste, auf dem Mac Option+Command+L.\nMehrere Videos: Hast du beim Start einen Ordner für das automatische Speichern gewählt, liegen die Videos dort. Der Ordnername steht auch in der Download-Warteschlange. Beim manuellen Speichern bleiben fertige Videos zuerst oben rechts in der Warteschlange, bis du bei jedem auf „Speichern“ klickst.\nAm Handy: Über das Teilen-Menü gespeicherte Dateien liegen in der Fotos-App oder in „Dateien“ unter Downloads oder Zuletzt benutzt."
         },
         "batch_browser_restart": {
             "q": "Bleiben Sammlungs-Downloads nach dem Schließen und erneuten Öffnen des Browsers erhalten?",
@@ -85,20 +85,20 @@
             "a": "Beim Quark Browser sind aktuell Kompatibilitätsprobleme bei Sammlungs-Downloads bekannt, zum Beispiel Abbrüche oder fehlendes Speichern. Für stabile Ergebnisse empfehlen wir die neueste Chrome-Version."
         },
         "need_login": {
-            "q": "Warum muss ich mich manchmal anmelden?",
-            "a": "Auf der offiziellen Website ist vor dem Download eine Anmeldung erforderlich. Sie dient dem Missbrauchsschutz, der Zugriffskontrolle sowie der Verwaltung von Batch-Aufgaben und Punkten."
+            "q": "Brauche ich ein Konto?",
+            "a": "Ja. Auf freesavevideo.online meldest du dich vor dem Download an. Das verhindert Missbrauch, und wir können deine Punkte und Downloads zuordnen.\nNach deinem Passwort für YouTube, TikTok oder andere Seiten fragen wir nie."
         },
         "points_how": {
-            "q": "Was sind Punkte und wie werden sie berechnet?",
-            "a": "Wenn Punkte aktiviert sind, verbrauchen Downloads Punkte nach Dauer: ca. 2 Punkte pro Minute (aufgerundet).\nWir prüfen das Guthaben vor dem Start. Bei zu wenig Guthaben wirst du zum Kauf aufgefordert."
+            "q": "Was sind Punkte?",
+            "a": "Downloads kosten Punkte: etwa 2 pro Videominute, aufgerundet.\nVor dem Start wird dein Guthaben geprüft. Reicht es nicht, bekommst du einen Hinweis."
         },
         "points_buy": {
             "q": "Wo sehe oder kaufe ich Punkte?",
             "a": "Öffne die Konto-Seite, um Guthaben und Kaufoptionen zu sehen.\nNach der Zahlung wird das Guthaben meist automatisch aktualisiert."
         },
         "failed_parse": {
-            "q": "Analyse fehlgeschlagen oder nicht unterstützt. Was tun?",
-            "a": "Stelle sicher, dass der Link öffentlich zugänglich ist (nicht privat, bezahlt oder loginpflichtig).\nVersuche erneut: Link neu kopieren, Seite aktualisieren, Netzwerk wechseln oder später erneut (Regeln ändern sich oft).\nWenn es weiterhin fehlschlägt, nutze „Problem melden“ und sende Link + Fehlermeldung."
+            "q": "Der Link funktioniert nicht. Was kann ich tun?",
+            "a": "Öffne ihn in einem privaten Browserfenster. Läuft das Video dort nicht, ist es nicht öffentlich und lässt sich nicht speichern.\nLäuft es, kopiere den Link noch einmal über den Teilen-Knopf und versuche es in ein paar Minuten erneut. Plattformen ändern sich oft, deshalb kann ein Link kurz ausfallen.\nGeht es immer noch nicht? Wähle auf der Startseite „Problem melden“ und schick uns den Link."
         },
         "slow_download": {
             "q": "Downloads sind langsam oder schlagen fehl. Tipps?",

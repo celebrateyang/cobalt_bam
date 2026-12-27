@@ -1,6 +1,3 @@
-import { getLandingCapabilityContent } from '$lib/seo/landing-capabilities';
-import { dePriorityLandingLocales } from '$lib/seo/de-priority-landings';
-import { thPriorityLandingLocales } from '$lib/seo/th-priority-landings';
 import { xinpianchangLanding } from '$lib/seo/xinpianchang-landing';
 import { soopliveLanding } from '$lib/seo/sooplive-landing';
 import { magnificLanding } from '$lib/seo/magnific-landing';
@@ -11,6 +8,7 @@ import { aparatLanding } from '$lib/seo/aparat-landing';
 import { wechatChannelsLanding } from '$lib/seo/wechat-channels-landing';
 import { getSocialDownloadContent, socialPlatformForSlug } from '$lib/seo/social-download-content';
 import { getTiktokLandingContent, isTiktokLanding } from '$lib/seo/tiktok-content';
+import { getPlatformLandingCopy, platformHeadings } from '$lib/seo/platform-copy';
 import { platformDownloadLandings } from '$lib/seo/platform-download-landings';
 
 export type SeoLandingFaqItem = {
@@ -63,809 +61,75 @@ export type SeoLandingPage = {
 export const EN_BRAND = 'FreeSaveVideo';
 export const ZH_BRAND = 'FreeSaveVideo';
 
-const fallbackFaqs: Record<string, SeoLandingFaqItem[]> = {
-    en: [
-        {
-            q: 'Do I need to install an app?',
-            a: 'No. It works directly in your browser.',
-        },
-        {
-            q: 'Can I download private content?',
-            a: 'No. Only publicly accessible content can be downloaded.',
-        },
-        {
-            q: 'Why is the download slow?',
-            a: 'Network conditions and source limits can affect speed. Try again later or switch networks.',
-        },
-        {
-            q: 'Is audio-only supported?',
-            a: 'If the source provides audio-only options, they will appear in the results.',
-        },
-        {
-            q: 'Is there a batch limit?',
-            a: 'Batch limits may apply depending on the server settings.',
-        },
-    ],
-    zh: [
-        {
-            q: '需要安装 App 吗？',
-            a: '不需要，直接在浏览器内解析与下载。',
-        },
-        {
-            q: '私密内容可以下载吗？',
-            a: '不可以，仅支持公开可访问内容。',
-        },
-        {
-            q: '下载速度慢怎么办？',
-            a: '可能是网络或源站限制导致，可换网络或稍后再试。',
-        },
-        {
-            q: '支持仅音频下载吗？',
-            a: '如源站提供音频资源，解析结果中会显示音频选项。',
-        },
-        {
-            q: '有批量下载限制吗？',
-            a: '批量限制以页面提示/服务器配置为准。',
-        },
-    ],
-    es: [
-        {
-            q: '¿Necesito instalar una app?',
-            a: 'No. Funciona directamente en el navegador.',
-        },
-        {
-            q: '¿Puedo descargar contenido privado?',
-            a: 'No. Solo se puede descargar contenido público.',
-        },
-        {
-            q: '¿Por qué va lento?',
-            a: 'La red o el origen pueden limitar la velocidad. Prueba más tarde o cambia de red.',
-        },
-        {
-            q: '¿Hay opción solo audio?',
-            a: 'Si el origen la ofrece, aparecerá en los resultados.',
-        },
-        {
-            q: '¿Hay límite de descarga?',
-            a: 'Puede haber límites según la configuración del servidor.',
-        },
-    ],
-    fr: [
-        {
-            q: 'Dois-je installer une appli ?',
-            a: 'Non. Cela fonctionne directement dans le navigateur.',
-        },
-        {
-            q: 'Puis-je télécharger du contenu privé ?',
-            a: 'Non. Seul le contenu public est pris en charge.',
-        },
-        {
-            q: 'Pourquoi c’est lent ?',
-            a: 'Le réseau ou la source peut limiter la vitesse. Réessayez plus tard.',
-        },
-        {
-            q: 'Audio seul disponible ?',
-            a: 'Si la source le propose, l’option apparaît.',
-        },
-        {
-            q: 'Y a-t-il une limite ?',
-            a: 'Des limites peuvent s’appliquer selon le serveur.',
-        },
-    ],
-    de: [
-        {
-            q: 'Muss ich eine App installieren?',
-            a: 'Nein. Es funktioniert direkt im Browser.',
-        },
-        {
-            q: 'Kann ich private Inhalte herunterladen?',
-            a: 'Nein. Nur öffentliche Inhalte werden unterstützt.',
-        },
-        {
-            q: 'Warum ist es langsam?',
-            a: 'Netzwerk oder Quelle können die Geschwindigkeit begrenzen. Versuche es später erneut.',
-        },
-        {
-            q: 'Gibt es nur Audio?',
-            a: 'Wenn die Quelle Audio anbietet, erscheint die Option.',
-        },
-        {
-            q: 'Gibt es ein Limit?',
-            a: 'Je nach Servereinstellungen kann es Limits geben.',
-        },
-    ],
-    ja: [
-        {
-            q: 'アプリのインストールは必要？',
-            a: '不要です。ブラウザで利用できます。',
-        },
-        {
-            q: '非公開コンテンツはダウンロードできますか？',
-            a: 'いいえ。公開コンテンツのみ対応です。',
-        },
-        {
-            q: '遅い場合は？',
-            a: '回線や提供元の制限が原因のことがあります。時間をおいてください。',
-        },
-        {
-            q: '音声のみは対応？',
-            a: '提供元に音声があれば、選択肢に表示されます。',
-        },
-        {
-            q: '制限はありますか？',
-            a: 'サーバー設定により制限がある場合があります。',
-        },
-    ],
-    ko: [
-        {
-            q: '앱 설치가 필요한가요?',
-            a: '아니요. 브라우저에서 바로 사용할 수 있습니다.',
-        },
-        {
-            q: '비공개 콘텐츠도 가능한가요?',
-            a: '아니요. 공개된 콘텐츠만 지원합니다.',
-        },
-        {
-            q: '속도가 느린 이유는?',
-            a: '네트워크 또는 원본 제한일 수 있습니다. 나중에 다시 시도하세요.',
-        },
-        {
-            q: '오디오 전용도 지원하나요?',
-            a: '원본에 오디오가 있으면 옵션으로 표시됩니다.',
-        },
-        {
-            q: '다운로드 제한이 있나요?',
-            a: '서버 설정에 따라 제한이 있을 수 있습니다.',
-        },
-    ],
-    ru: [
-        {
-            q: 'Нужно ли устанавливать приложение?',
-            a: 'Нет. Работает прямо в браузере.',
-        },
-        {
-            q: 'Можно скачать приватный контент?',
-            a: 'Нет. Поддерживается только публичный контент.',
-        },
-        {
-            q: 'Почему загрузка медленная?',
-            a: 'Сеть или источник могут ограничивать скорость. Попробуйте позже.',
-        },
-        {
-            q: 'Есть только аудио?',
-            a: 'Если источник предоставляет аудио, опция появится.',
-        },
-        {
-            q: 'Есть ли лимиты?',
-            a: 'Возможны ограничения в зависимости от настроек сервера.',
-        },
-    ],
-    th: [
-        {
-            q: 'ต้องติดตั้งแอปไหม?',
-            a: 'ไม่ต้อง ใช้ผ่านเบราว์เซอร์ได้เลย',
-        },
-        {
-            q: 'ดาวน์โหลดเนื้อหาส่วนตัวได้ไหม?',
-            a: 'ไม่ได้ รองรับเฉพาะเนื้อหาสาธารณะ',
-        },
-        {
-            q: 'ทำไมถึงช้า?',
-            a: 'อาจมีข้อจำกัดจากเครือข่ายหรือแหล่งที่มา ลองใหม่ภายหลัง',
-        },
-        {
-            q: 'มีโหมดเฉพาะเสียงไหม?',
-            a: 'ถ้าแหล่งที่มามีเสียง จะมีตัวเลือกให้',
-        },
-        {
-            q: 'มีข้อจำกัดการดาวน์โหลดไหม?',
-            a: 'อาจมีข้อจำกัดตามการตั้งค่าเซิร์ฟเวอร์',
-        },
-    ],
-    vi: [
-        {
-            q: 'Có cần cài ứng dụng không?',
-            a: 'Không. Dùng trực tiếp trên trình duyệt.',
-        },
-        {
-            q: 'Có tải được nội dung riêng tư không?',
-            a: 'Không. Chỉ hỗ trợ nội dung công khai.',
-        },
-        {
-            q: 'Vì sao tải chậm?',
-            a: 'Mạng hoặc nguồn có thể giới hạn tốc độ. Hãy thử lại sau.',
-        },
-        {
-            q: 'Có chế độ chỉ âm thanh không?',
-            a: 'Nếu nguồn có âm thanh, tùy chọn sẽ xuất hiện.',
-        },
-        {
-            q: 'Có giới hạn tải xuống không?',
-            a: 'Có thể có giới hạn tùy cấu hình máy chủ.',
-        },
-    ],
-};
-
-const ensureFaqs = (faqs: SeoLandingFaqItem[], lang: string): SeoLandingFaqItem[] => {
-    if (faqs.length >= 5) return faqs;
-    const pool = fallbackFaqs[lang] ?? fallbackFaqs.en;
-    const next = [...faqs];
-    for (const item of pool) {
-        if (next.length >= 5) break;
-        if (!next.some((faq) => faq.q === item.q)) {
-            next.push(item);
-        }
-    }
-    return next;
-};
-
-const withFaqs = (
-    page: Omit<SeoLandingLocaleContent, 'disclaimer'>,
-    lang: string,
-): Omit<SeoLandingLocaleContent, 'disclaimer'> => ({
-    ...page,
-    faqs: ensureFaqs(page.faqs, lang),
-});
-
 const en = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'en'),
+    ...page,
     disclaimer:
         'Only download publicly accessible content. Respect copyrights and give credit to creators.',
 });
 
 const zh = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'zh'),
+    ...page,
     disclaimer:
         '仅支持下载公开可访问内容；请尊重版权与平台规则，二次创作请注明来源并获得授权。',
 });
 
 const es = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'es'),
+    ...page,
     disclaimer:
         'Descarga solo contenido público. Respeta los derechos de autor y da crédito a los creadores.',
 });
 
 const fr = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'fr'),
+    ...page,
     disclaimer:
         'Ne télécharge que du contenu public. Respecte les droits d’auteur et crédite les créateurs.',
 });
 
 const de = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'de'),
+    ...page,
     disclaimer:
         'Lade nur öffentlich zugängliche Inhalte herunter. Respektiere Urheberrechte und nenne die Quelle.',
 });
 
 const ja = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'ja'),
+    ...page,
     disclaimer:
         '公開されているコンテンツのみダウンロードしてください。著作権を尊重し、作成者をクレジットしてください。',
 });
 
 const ko = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'ko'),
+    ...page,
     disclaimer:
         '공개된 콘텐츠만 다운로드하세요. 저작권을 존중하고 제작자에게 크레딧을 남기세요.',
 });
 
 const ru = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'ru'),
+    ...page,
     disclaimer:
         'Скачивайте только общедоступный контент. Соблюдайте авторские права и указывайте автора.',
 });
 
 const th = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'th'),
+    ...page,
     disclaimer:
         'ดาวน์โหลดเฉพาะเนื้อหาที่เป็นสาธารณะ เคารพลิขสิทธิ์และให้เครดิตผู้สร้าง',
 });
 
 const vi = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'vi'),
+    ...page,
     disclaimer:
         'Chỉ tải nội dung công khai. Tôn trọng bản quyền và ghi nguồn cho tác giả.',
 });
 
 const id = (page: Omit<SeoLandingLocaleContent, 'disclaimer'>): SeoLandingLocaleContent => ({
-    ...withFaqs(page, 'id'),
+    ...page,
     disclaimer:
         'Unduh hanya konten yang tersedia untuk umum. Hormati hak cipta dan cantumkan kredit kepada kreator.',
 });
 
-type GenericLocaleLang = 'es' | 'fr' | 'de' | 'ja' | 'ko' | 'ru' | 'th' | 'vi' | 'id';
-type ContentLabelKey =
-    | 'video'
-    | 'video_gif'
-    | 'video_image_gif'
-    | 'reels_video_photo'
-    | 'spotlight_story'
-    | 'audio';
-
-type GenericLocaleParams = {
-    platform: string;
-    kind: 'video' | 'audio';
-    contentKey: ContentLabelKey;
-    keywords: string[];
-    publicOnly?: boolean;
+const localeWrappers: Record<string, (page: Omit<SeoLandingLocaleContent, 'disclaimer'>) => SeoLandingLocaleContent> = {
+    en, zh, es, fr, de, ja, ko, ru, th, vi, id,
 };
-
-type LocaleTemplate = {
-    title: (platform: string, kind: GenericLocaleParams['kind']) => string;
-    description: (platform: string, contentLabel: string) => string;
-    h1: (platform: string, kind: GenericLocaleParams['kind']) => string;
-    lede: (platform: string, contentLabel: string) => string;
-    stepsTitle: (platform: string, kind: GenericLocaleParams['kind']) => string;
-    step1: (platform: string) => string;
-    step2: string;
-    step3: (kind: GenericLocaleParams['kind']) => string;
-    featuresTitle: string;
-    featurePublicOnly: string;
-    featureQualityVideo: string;
-    featureQualityAudio: string;
-    featureDevice: string;
-    faqTitle: string;
-    faqQ1: string;
-    faqA1: string;
-    faqQ2: string;
-    faqA2: string;
-};
-
-const contentLabels: Record<GenericLocaleLang, Record<ContentLabelKey, string>> = {
-    es: {
-        video: 'videos',
-        video_gif: 'videos o GIFs',
-        video_image_gif: 'videos, imágenes o GIFs',
-        reels_video_photo: 'reels, videos o fotos',
-        spotlight_story: 'videos de Spotlight o Historias',
-        audio: 'audio',
-    },
-    fr: {
-        video: 'vidéos',
-        video_gif: 'vidéos ou GIF',
-        video_image_gif: 'vidéos, images ou GIF',
-        reels_video_photo: 'reels, vidéos ou photos',
-        spotlight_story: 'vidéos Spotlight ou Stories',
-        audio: 'audio',
-    },
-    de: {
-        video: 'Videos',
-        video_gif: 'Videos oder GIFs',
-        video_image_gif: 'Videos, Bilder oder GIFs',
-        reels_video_photo: 'Reels, Videos oder Fotos',
-        spotlight_story: 'Spotlight- oder Story-Videos',
-        audio: 'Audio',
-    },
-    ja: {
-        video: '動画',
-        video_gif: '動画またはGIF',
-        video_image_gif: '動画、画像、またはGIF',
-        reels_video_photo: 'リール、動画、または写真',
-        spotlight_story: 'Spotlightまたはストーリーの動画',
-        audio: '音声',
-    },
-    ko: {
-        video: '동영상',
-        video_gif: '동영상 또는 GIF',
-        video_image_gif: '동영상, 이미지 또는 GIF',
-        reels_video_photo: '릴스, 동영상 또는 사진',
-        spotlight_story: 'Spotlight 또는 스토리 동영상',
-        audio: '오디오',
-    },
-    ru: {
-        video: 'видео',
-        video_gif: 'видео или GIF',
-        video_image_gif: 'видео, изображения или GIF',
-        reels_video_photo: 'Reels, видео или фото',
-        spotlight_story: 'видео Spotlight или Stories',
-        audio: 'аудио',
-    },
-    th: {
-        video: 'วิดีโอ',
-        video_gif: 'วิดีโอหรือ GIF',
-        video_image_gif: 'วิดีโอ รูปภาพ หรือ GIF',
-        reels_video_photo: 'รีล วิดีโอ หรือรูปภาพ',
-        spotlight_story: 'วิดีโอ Spotlight หรือสตอรี่',
-        audio: 'เสียง',
-    },
-    vi: {
-        video: 'video',
-        video_gif: 'video hoặc GIF',
-        video_image_gif: 'video, ảnh hoặc GIF',
-        reels_video_photo: 'reels, video hoặc ảnh',
-        spotlight_story: 'video Spotlight hoặc Story',
-        audio: 'âm thanh',
-    },
-    id: {
-        video: 'video',
-        video_gif: 'video atau GIF',
-        video_image_gif: 'video, gambar, atau GIF',
-        reels_video_photo: 'reels, video, atau foto',
-        spotlight_story: 'video Spotlight atau Story',
-        audio: 'audio',
-    },
-};
-
-const localeTemplates: Record<GenericLocaleLang, LocaleTemplate> = {
-    es: {
-        title: (platform, kind) =>
-            kind === 'audio'
-                ? `Descargador de audio de ${platform}`
-                : `Descargador de videos de ${platform}`,
-        description: (platform, contentLabel) =>
-            `Descarga ${contentLabel} de ${platform}: copia el enlace → pégalo → guarda. Funciona en el navegador, sin app.`,
-        h1: (platform, kind) =>
-            kind === 'audio'
-                ? `Descargador de audio de ${platform}`
-                : `Descargador de videos de ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Pega un enlace de ${platform} para descargar ${contentLabel}.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `Cómo descargar audio de ${platform}`
-                : `Cómo descargar videos de ${platform}`,
-        step1: (platform) => `Abre ${platform} y copia el enlace para compartir.`,
-        step2: 'Pega el enlace abajo y haz clic en descargar.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Elige un audio disponible y guarda.'
-                : 'Elige una calidad disponible y guarda.',
-        featuresTitle: 'Destacados',
-        featurePublicOnly: 'Solo contenido público.',
-        featureQualityVideo: 'Opciones HD cuando estén disponibles.',
-        featureQualityAudio: 'Opciones de calidad cuando estén disponibles.',
-        featureDevice: 'Funciona en móvil y escritorio.',
-        faqTitle: 'Preguntas frecuentes',
-        faqQ1: '¿Puedo descargar contenido privado?',
-        faqA1: 'No. Solo se puede descargar contenido público.',
-        faqQ2: '¿Por qué falla a veces?',
-        faqA2:
-            'El contenido puede estar restringido o el enlace caducó. Prueba otro enlace o inténtalo más tarde.',
-    },
-    fr: {
-        title: (platform, kind) =>
-            kind === 'audio'
-                ? `Téléchargeur audio ${platform}`
-                : `Téléchargeur de vidéos ${platform}`,
-        description: (platform, contentLabel) =>
-            `Téléchargez ${contentLabel} depuis ${platform} : copiez le lien → collez → enregistrez. Fonctionne dans le navigateur, sans appli.`,
-        h1: (platform, kind) =>
-            kind === 'audio'
-                ? `Téléchargeur audio ${platform}`
-                : `Téléchargeur de vidéos ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Collez un lien ${platform} pour télécharger ${contentLabel}.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `Comment télécharger de l’audio ${platform}`
-                : `Comment télécharger des vidéos ${platform}`,
-        step1: (platform) => `Ouvrez ${platform} et copiez le lien de partage.`,
-        step2: 'Collez le lien ci-dessous et cliquez sur Télécharger.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Choisissez un audio disponible et enregistrez.'
-                : 'Choisissez une qualité disponible et enregistrez.',
-        featuresTitle: 'Points forts',
-        featurePublicOnly: 'Contenu public uniquement.',
-        featureQualityVideo: 'Options HD lorsqu’elles sont disponibles.',
-        featureQualityAudio: 'Options de qualité lorsqu’elles sont disponibles.',
-        featureDevice: 'Fonctionne sur mobile et ordinateur.',
-        faqTitle: 'FAQ',
-        faqQ1: 'Puis-je télécharger du contenu privé ?',
-        faqA1: 'Non. Seul le contenu public peut être téléchargé.',
-        faqQ2: 'Pourquoi ça échoue parfois ?',
-        faqA2:
-            'Le contenu peut être restreint ou le lien expiré. Essayez un autre lien ou réessayez plus tard.',
-    },
-    de: {
-        title: (platform, kind) =>
-            kind === 'audio'
-                ? `Audio-Downloader für ${platform}`
-                : `Video-Downloader für ${platform}`,
-        description: (platform, contentLabel) =>
-            `Lade ${contentLabel} von ${platform} herunter: Link kopieren → einfügen → speichern. Funktioniert im Browser, ohne App.`,
-        h1: (platform, kind) =>
-            kind === 'audio'
-                ? `Audio-Downloader für ${platform}`
-                : `Video-Downloader für ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Füge einen ${platform}-Link ein, um ${contentLabel} herunterzuladen.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `So lädst du ${platform}-Audio herunter`
-                : `So lädst du ${platform}-Videos herunter`,
-        step1: (platform) => `Öffne ${platform} und kopiere den Teilen-Link.`,
-        step2: 'Füge den Link unten ein und klicke auf Download.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Wähle eine verfügbare Audio-Option und speichere.'
-                : 'Wähle eine verfügbare Qualität und speichere.',
-        featuresTitle: 'Highlights',
-        featurePublicOnly: 'Nur öffentliche Inhalte.',
-        featureQualityVideo: 'HD-Optionen, wenn verfügbar.',
-        featureQualityAudio: 'Qualitätsoptionen, wenn verfügbar.',
-        featureDevice: 'Funktioniert auf Handy und Desktop.',
-        faqTitle: 'FAQ',
-        faqQ1: 'Kann ich private Inhalte herunterladen?',
-        faqA1: 'Nein. Nur öffentlich zugängliche Inhalte können heruntergeladen werden.',
-        faqQ2: 'Warum schlägt es manchmal fehl?',
-        faqA2:
-            'Der Inhalt kann eingeschränkt sein oder der Link ist abgelaufen. Probiere einen anderen Link oder später erneut.',
-    },
-    ja: {
-        title: (platform, kind) =>
-            kind === 'audio' ? `${platform}音声ダウンローダー` : `${platform}動画ダウンローダー`,
-        description: (platform, contentLabel) =>
-            `${platform}の${contentLabel}をダウンロード：リンクをコピー → 貼り付け → 保存。ブラウザで使え、アプリ不要。`,
-        h1: (platform, kind) =>
-            kind === 'audio' ? `${platform}音声ダウンローダー` : `${platform}動画ダウンローダー`,
-        lede: (platform, contentLabel) =>
-            `${platform}のリンクを貼り付けて${contentLabel}をダウンロード。`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `${platform}の音声をダウンロードする方法`
-                : `${platform}の動画をダウンロードする方法`,
-        step1: (platform) => `${platform}を開いて共有リンクをコピーします。`,
-        step2: '下のボックスに貼り付けてダウンロードをクリックします。',
-        step3: (kind) =>
-            kind === 'audio'
-                ? '利用可能な音声を選んで保存します。'
-                : '利用可能な画質を選んで保存します。',
-        featuresTitle: '特徴',
-        featurePublicOnly: '公開コンテンツのみ対応。',
-        featureQualityVideo: '可能な場合はHDに対応。',
-        featureQualityAudio: '可能な場合は音質オプションに対応。',
-        featureDevice: 'スマホとPCの両方で利用可能。',
-        faqTitle: 'FAQ',
-        faqQ1: '非公開コンテンツはダウンロードできますか？',
-        faqA1: 'いいえ。公開されているコンテンツのみダウンロードできます。',
-        faqQ2: '失敗することがあるのはなぜ？',
-        faqA2:
-            'コンテンツが制限されているか、リンクが期限切れの可能性があります。別のリンクを試すか、時間をおいてください。',
-    },
-    ko: {
-        title: (platform, kind) =>
-            kind === 'audio' ? `${platform} 오디오 다운로드` : `${platform} 동영상 다운로드`,
-        description: (platform, contentLabel) =>
-            `${platform}의 ${contentLabel} 다운로드: 링크 복사 → 붙여넣기 → 저장. 브라우저에서 사용, 앱 필요 없음.`,
-        h1: (platform, kind) =>
-            kind === 'audio' ? `${platform} 오디오 다운로드` : `${platform} 동영상 다운로드`,
-        lede: (platform, contentLabel) =>
-            `${platform} 링크를 붙여넣어 ${contentLabel}를 다운로드하세요.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `${platform} 오디오 다운로드 방법`
-                : `${platform} 동영상 다운로드 방법`,
-        step1: (platform) => `${platform}에서 공유 링크를 복사합니다.`,
-        step2: '아래에 링크를 붙여넣고 다운로드를 클릭합니다.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? '가능한 오디오 옵션을 선택하고 저장합니다.'
-                : '가능한 화질을 선택하고 저장합니다.',
-        featuresTitle: '특징',
-        featurePublicOnly: '공개 콘텐츠만 지원.',
-        featureQualityVideo: '가능한 경우 HD 옵션 제공.',
-        featureQualityAudio: '가능한 경우 품질 옵션 제공.',
-        featureDevice: '모바일과 데스크톱에서 사용 가능.',
-        faqTitle: '자주 묻는 질문',
-        faqQ1: '비공개 콘텐츠도 다운로드할 수 있나요?',
-        faqA1: '아니요. 공개된 콘텐츠만 다운로드할 수 있습니다.',
-        faqQ2: '가끔 실패하는 이유는?',
-        faqA2:
-            '콘텐츠가 제한되었거나 링크가 만료되었을 수 있습니다. 다른 링크를 시도하거나 나중에 다시 시도하세요.',
-    },
-    ru: {
-        title: (platform, kind) =>
-            kind === 'audio' ? `Загрузчик аудио ${platform}` : `Загрузчик видео ${platform}`,
-        description: (platform, contentLabel) =>
-            `Скачайте ${contentLabel} с ${platform}: скопируйте ссылку → вставьте → сохраните. Работает в браузере, без приложения.`,
-        h1: (platform, kind) =>
-            kind === 'audio' ? `Загрузчик аудио ${platform}` : `Загрузчик видео ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Вставьте ссылку ${platform}, чтобы скачать ${contentLabel}.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `Как скачать аудио с ${platform}`
-                : `Как скачать видео с ${platform}`,
-        step1: (platform) => `Откройте ${platform} и скопируйте ссылку на публикацию.`,
-        step2: 'Вставьте ссылку ниже и нажмите Скачать.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Выберите доступный вариант аудио и сохраните.'
-                : 'Выберите доступное качество и сохраните.',
-        featuresTitle: 'Преимущества',
-        featurePublicOnly: 'Только публичный контент.',
-        featureQualityVideo: 'HD-опции при наличии.',
-        featureQualityAudio: 'Опции качества при наличии.',
-        featureDevice: 'Работает на мобильных и ПК.',
-        faqTitle: 'FAQ',
-        faqQ1: 'Можно скачать приватный контент?',
-        faqA1: 'Нет. Можно скачать только публичный контент.',
-        faqQ2: 'Почему иногда не работает?',
-        faqA2:
-            'Контент может быть ограничен или ссылка устарела. Попробуйте другую ссылку или позже.',
-    },
-    th: {
-        title: (platform, kind) =>
-            kind === 'audio' ? `ดาวน์โหลดเสียง ${platform}` : `ดาวน์โหลดวิดีโอ ${platform}`,
-        description: (platform, contentLabel) =>
-            `ดาวน์โหลด${contentLabel}จาก ${platform}: คัดลอกลิงก์ → วาง → บันทึก ใช้งานในเบราว์เซอร์ ไม่ต้องติดตั้งแอป`,
-        h1: (platform, kind) =>
-            kind === 'audio' ? `ดาวน์โหลดเสียง ${platform}` : `ดาวน์โหลดวิดีโอ ${platform}`,
-        lede: (platform, contentLabel) =>
-            `วางลิงก์ ${platform} เพื่อดาวน์โหลด${contentLabel}`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `วิธีดาวน์โหลดเสียงจาก ${platform}`
-                : `วิธีดาวน์โหลดวิดีโอจาก ${platform}`,
-        step1: (platform) => `เปิด ${platform} แล้วคัดลอกลิงก์แชร์`,
-        step2: 'วางลิงก์ด้านล่างแล้วคลิกดาวน์โหลด',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'เลือกตัวเลือกเสียงที่มีแล้วบันทึก'
-                : 'เลือกคุณภาพที่มีแล้วบันทึก',
-        featuresTitle: 'จุดเด่น',
-        featurePublicOnly: 'รองรับเฉพาะเนื้อหาสาธารณะ',
-        featureQualityVideo: 'มีตัวเลือก HD เมื่อมีให้',
-        featureQualityAudio: 'มีตัวเลือกคุณภาพเมื่อมีให้',
-        featureDevice: 'ใช้ได้ทั้งมือถือและคอมพิวเตอร์',
-        faqTitle: 'คำถามที่พบบ่อย',
-        faqQ1: 'ดาวน์โหลดเนื้อหาส่วนตัวได้ไหม?',
-        faqA1: 'ไม่ได้ รองรับเฉพาะเนื้อหาที่สาธารณะเท่านั้น',
-        faqQ2: 'ทำไมบางครั้งถึงดาวน์โหลดไม่ได้?',
-        faqA2:
-            'เนื้อหาอาจถูกจำกัดหรือลิงก์หมดอายุ ลองลิงก์อื่นหรือใหม่อีกครั้งภายหลัง',
-    },
-    vi: {
-        title: (platform, kind) =>
-            kind === 'audio' ? `Trình tải âm thanh ${platform}` : `Trình tải video ${platform}`,
-        description: (platform, contentLabel) =>
-            `Tải ${contentLabel} từ ${platform}: sao chép liên kết → dán → lưu. Dùng ngay trên trình duyệt, không cần ứng dụng.`,
-        h1: (platform, kind) =>
-            kind === 'audio' ? `Trình tải âm thanh ${platform}` : `Trình tải video ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Dán liên kết ${platform} để tải ${contentLabel}.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `Cách tải âm thanh từ ${platform}`
-                : `Cách tải video từ ${platform}`,
-        step1: (platform) => `Mở ${platform} và sao chép liên kết chia sẻ.`,
-        step2: 'Dán liên kết bên dưới và bấm tải xuống.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Chọn tùy chọn âm thanh khả dụng và lưu.'
-                : 'Chọn chất lượng khả dụng và lưu.',
-        featuresTitle: 'Điểm nổi bật',
-        featurePublicOnly: 'Chỉ hỗ trợ nội dung công khai.',
-        featureQualityVideo: 'Có tùy chọn HD khi có sẵn.',
-        featureQualityAudio: 'Có tùy chọn chất lượng khi có sẵn.',
-        featureDevice: 'Hoạt động trên di động và máy tính.',
-        faqTitle: 'Câu hỏi thường gặp',
-        faqQ1: 'Có thể tải nội dung riêng tư không?',
-        faqA1: 'Không. Chỉ có thể tải nội dung công khai.',
-        faqQ2: 'Vì sao đôi khi thất bại?',
-        faqA2:
-            'Nội dung có thể bị hạn chế hoặc liên kết hết hạn. Hãy thử liên kết khác hoặc thử lại sau.',
-    },
-    id: {
-        title: (platform, kind) =>
-            kind === 'audio'
-                ? `Pengunduh audio ${platform}`
-                : `Pengunduh video ${platform}`,
-        description: (platform, contentLabel) =>
-            `Unduh ${contentLabel} dari ${platform}: salin tautan → tempel → simpan. Berfungsi langsung di browser, tanpa aplikasi.`,
-        h1: (platform, kind) =>
-            kind === 'audio'
-                ? `Pengunduh audio ${platform}`
-                : `Pengunduh video ${platform}`,
-        lede: (platform, contentLabel) =>
-            `Tempel tautan ${platform} untuk mengunduh ${contentLabel}.`,
-        stepsTitle: (platform, kind) =>
-            kind === 'audio'
-                ? `Cara mengunduh audio dari ${platform}`
-                : `Cara mengunduh video dari ${platform}`,
-        step1: (platform) => `Buka ${platform}, lalu salin tautan bagikan.`,
-        step2: 'Tempel tautan di bawah ini, lalu klik unduh.',
-        step3: (kind) =>
-            kind === 'audio'
-                ? 'Pilih opsi audio yang tersedia, lalu simpan.'
-                : 'Pilih kualitas yang tersedia, lalu simpan.',
-        featuresTitle: 'Fitur utama',
-        featurePublicOnly: 'Hanya mendukung konten publik.',
-        featureQualityVideo: 'Opsi HD tersedia jika sumber mendukungnya.',
-        featureQualityAudio: 'Opsi kualitas tersedia jika sumber mendukungnya.',
-        featureDevice: 'Berfungsi di perangkat seluler dan desktop.',
-        faqTitle: 'Pertanyaan umum',
-        faqQ1: 'Bisakah saya mengunduh konten privat?',
-        faqA1: 'Tidak. Hanya konten publik yang dapat diunduh.',
-        faqQ2: 'Mengapa unduhan terkadang gagal?',
-        faqA2:
-            'Konten mungkin dibatasi atau tautannya sudah kedaluwarsa. Coba tautan lain atau ulangi nanti.',
-    },
-};
-
-const genericLocaleWrappers: Record<
-    GenericLocaleLang,
-    (page: Omit<SeoLandingLocaleContent, 'disclaimer'>) => SeoLandingLocaleContent
-> = {
-    es,
-    fr,
-    de,
-    ja,
-    ko,
-    ru,
-    th,
-    vi,
-    id,
-};
-
-const wrapGenericLocale = (
-    lang: GenericLocaleLang,
-    page: Omit<SeoLandingLocaleContent, 'disclaimer'>,
-): SeoLandingLocaleContent => genericLocaleWrappers[lang](page);
-
-const buildGenericLocale = (
-    lang: GenericLocaleLang,
-    params: GenericLocaleParams,
-): SeoLandingLocaleContent => {
-    const template = localeTemplates[lang];
-    const contentLabel = contentLabels[lang][params.contentKey];
-    const publicOnly = params.publicOnly ?? true;
-
-    return wrapGenericLocale(lang, {
-        metaTitle: `${template.title(params.platform, params.kind)} - ${EN_BRAND}`,
-        metaDescription: template.description(params.platform, contentLabel),
-        metaKeywords: params.keywords,
-        h1: template.h1(params.platform, params.kind),
-        lede: template.lede(params.platform, contentLabel),
-        stepsTitle: template.stepsTitle(params.platform, params.kind),
-        steps: [
-            template.step1(params.platform),
-            template.step2,
-            template.step3(params.kind),
-        ],
-        featuresTitle: template.featuresTitle,
-        features: [
-            publicOnly ? template.featurePublicOnly : template.featureDevice,
-            params.kind === 'audio'
-                ? template.featureQualityAudio
-                : template.featureQualityVideo,
-            template.featureDevice,
-        ],
-        faqTitle: template.faqTitle,
-        faqs: [
-            { q: template.faqQ1, a: template.faqA1 },
-            { q: template.faqQ2, a: template.faqA2 },
-        ],
-    });
-};
-
-const buildGenericLocales = (params: GenericLocaleParams) => ({
-    es: buildGenericLocale('es', params),
-    fr: buildGenericLocale('fr', params),
-    de: buildGenericLocale('de', params),
-    ja: buildGenericLocale('ja', params),
-    ko: buildGenericLocale('ko', params),
-    ru: buildGenericLocale('ru', params),
-    th: buildGenericLocale('th', params),
-    vi: buildGenericLocale('vi', params),
-    id: buildGenericLocale('id', params),
-});
-
-const buildGenericWorkflowLocales = (
-    labels: Record<GenericLocaleLang, string>,
-    keywords: string[],
-) => ({
-    es: buildGenericLocale('es', { platform: labels.es, kind: 'video', contentKey: 'video', keywords }),
-    fr: buildGenericLocale('fr', { platform: labels.fr, kind: 'video', contentKey: 'video', keywords }),
-    de: buildGenericLocale('de', { platform: labels.de, kind: 'video', contentKey: 'video', keywords }),
-    ja: buildGenericLocale('ja', { platform: labels.ja, kind: 'video', contentKey: 'video', keywords }),
-    ko: buildGenericLocale('ko', { platform: labels.ko, kind: 'video', contentKey: 'video', keywords }),
-    ru: buildGenericLocale('ru', { platform: labels.ru, kind: 'video', contentKey: 'video', keywords }),
-    th: buildGenericLocale('th', { platform: labels.th, kind: 'video', contentKey: 'video', keywords }),
-    vi: buildGenericLocale('vi', { platform: labels.vi, kind: 'video', contentKey: 'video', keywords }),
-    id: buildGenericLocale('id', { platform: labels.id, kind: 'video', contentKey: 'video', keywords }),
-});
 
 const landingPages: SeoLandingPage[] = [
     ...platformDownloadLandings,
@@ -987,16 +251,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'WeChat Channels and WeChat Official Account articles',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'wechat channels video downloader',
-                    'wechat official account video download',
-                    'download mp.weixin.qq.com video',
-                ],
-            }),
         },
         supportedLinkFormats: [
             'Public WeChat Channels share links such as https://weixin.qq.com/sph/...',
@@ -1098,12 +352,6 @@ const landingPages: SeoLandingPage[] = [
                         a: 'Make sure the link points to a public playable video, not a profile, comment page, private post, or deleted item. If the source URL expired, copy the video address again.',
                     },
                 ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Weibo',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: ['weibo video downloader', 'download weibo video', 'weibo mp4 download'],
             }),
         },
     },
@@ -1338,12 +586,6 @@ const landingPages: SeoLandingPage[] = [
                     { q: 'Vì sao liên kết thất bại?', a: 'Video có thể đã bị xóa, bị giới hạn hoặc không có biến thể MP4 để tải.' },
                 ],
             }),
-            id: buildGenericLocale('id', {
-                platform: 'Toutiao',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: ['pengunduh video Toutiao', 'unduh video Toutiao', 'simpan video Toutiao'],
-            }),
         },
     },
     {
@@ -1437,18 +679,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'TikTok',
-                kind: 'video',
-                contentKey: 'video_image_gif',
-                keywords: [
-                    'tiktok no watermark',
-                    'tiktok downloader',
-                    'tiktok video download',
-                    'download tiktok without watermark',
-                    'tiktok hd downloader',
-                ],
-            }),
         },
     },
     {
@@ -1538,17 +768,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Can I extract audio from batch results?',
                         a: 'If audio resources are available, you can switch to audio mode before saving.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'TikTok',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'tiktok playlist downloader',
-                    'tiktok batch download',
-                    'download tiktok collection',
-                    'save multiple tiktok videos',
                 ],
             }),
         },
@@ -1641,17 +860,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'TikTok',
-                kind: 'audio',
-                contentKey: 'audio',
-                keywords: [
-                    'tiktok mp3 downloader',
-                    'download tiktok audio',
-                    'tiktok to mp3',
-                    'extract tiktok sound',
-                ],
-            }),
         },
     },
     {
@@ -1738,17 +946,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Can I download photo posts?',
                         a: 'It depends on the content type and availability. Paste the link to see supported options.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Douyin',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'douyin no watermark',
-                    'douyin downloader',
-                    'download douyin video',
-                    'remove douyin watermark',
                 ],
             }),
         },
@@ -1841,17 +1038,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Douyin',
-                kind: 'audio',
-                contentKey: 'audio',
-                keywords: [
-                    'douyin mp3 downloader',
-                    'download douyin audio',
-                    'douyin to mp3',
-                    'extract douyin sound',
-                ],
-            }),
         },
     },
     {
@@ -1940,17 +1126,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Can I extract audio from batch results?',
                         a: 'If audio resources are available, you can switch to audio mode before saving.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Douyin',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'douyin collection downloader',
-                    'douyin batch download',
-                    'download douyin playlist',
-                    'save multiple douyin videos',
                 ],
             }),
         },
@@ -2227,17 +1402,6 @@ const landingPages: SeoLandingPage[] = [
           },
         ],
       }),
-      ...buildGenericLocales({
-        platform: "Bilibili",
-        kind: "video",
-        contentKey: "video",
-        keywords: [
-          "bilibili video downloader",
-          "download bilibili video",
-          "bilibili video download",
-          "bilibili audio download",
-        ],
-      }),
     },
   },
     {
@@ -2322,17 +1486,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Can I use this to back up videos I uploaded?',
                         a: 'Yes, when they are publicly accessible. Only download content you own, have permission to use, or are otherwise legally allowed to save.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Bilibili',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'bilibili playlist downloader',
-                    'download bilibili playlist',
-                    'bilibili batch downloader',
-                    'download bilibili multi part video',
                 ],
             }),
         },
@@ -2478,12 +1631,6 @@ const landingPages: SeoLandingPage[] = [
                 exampleResult: 'The main program is returned as a playable MP4 without separate player ad clips.',
                 exampleActions: ['Copy the video page URL', 'Paste and process', 'Save the MP4'],
             }),
-            ...buildGenericLocales({
-                platform: 'iQIYI',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: ['iQIYI video downloader', 'download iQIYI video', 'iQIYI MP4'],
-            }),
         },
         supportedLinkFormats: ['https://www.iqiyi.com/v_<video-id>.html'],
         examples: [
@@ -2604,17 +1751,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Haokan',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'haokan video downloader',
-                    'download haokan video',
-                    'baidu haokan video download',
-                    'haokan mp4 download',
-                ],
-            }),
         },
     },
     {
@@ -2691,16 +1827,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Will it always be no watermark?',
                         a: 'Availability depends on the source content and platform response.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Kuaishou',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'kuaishou no watermark',
-                    'kuaishou downloader',
-                    'download kuaishou video',
                 ],
             }),
         },
@@ -2792,18 +1918,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Why does m.naver.com/shorts fail without a mediaId?',
                         a: 'The Shorts index page does not identify one video. Copy the share link for a specific video instead.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'NAVER',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'naver video downloader',
-                    'download naver video',
-                    'naver shorts download',
-                    'naver.me downloader',
-                    'm.naver.com shorts downloader',
                 ],
             }),
             ko: ko({
@@ -2934,16 +2048,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Xiaohongshu',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'xiaohongshu video download',
-                    'xhs video downloader',
-                    'download xiaohongshu',
-                ],
-            }),
         },
     },
     {
@@ -3014,16 +2118,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Can I download private content?',
                         a: 'No. Only publicly accessible content can be downloaded.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Instagram Reels',
-                kind: 'video',
-                contentKey: 'reels_video_photo',
-                keywords: [
-                    'instagram reels download',
-                    'instagram reels downloader',
-                    'download reels',
                 ],
             }),
         },
@@ -3165,7 +2259,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            es: wrapGenericLocale('es', {
+            es: es({
                 metaTitle: `Descargador de YouTube - Vídeos HD rápidos y playlists | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo es un descargador de YouTube rápido y estable para vídeos públicos, HD MP4, audio y playlists compatibles. Pega un enlace de vídeo o playlist de YouTube y guarda resultados individuales o por lotes.',
@@ -3215,7 +2309,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            fr: wrapGenericLocale('fr', {
+            fr: fr({
                 metaTitle: `Téléchargeur YouTube - Vidéos HD rapides et playlists | ${EN_BRAND}`,
                 metaDescription:
                     "FreeSaveVideo est un téléchargeur YouTube rapide et stable pour les vidéos publiques, le HD MP4, l'audio et les playlists compatibles. Collez une URL de vidéo ou de playlist YouTube pour l'enregistrer en ligne.",
@@ -3264,7 +2358,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            de: wrapGenericLocale('de', {
+            de: de({
                 metaTitle: `YouTube Downloader - schnelle HD Videos und Playlists | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo ist ein schneller und stabiler YouTube-Downloader für öffentliche Videos, HD MP4, Audio und kompatible Playlists. YouTube-Video- oder Playlist-Link einfügen und online speichern.',
@@ -3313,7 +2407,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ja: wrapGenericLocale('ja', {
+            ja: ja({
                 metaTitle: `YouTubeダウンローダー - 高速HD動画とPlaylist保存 | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideoは公開YouTube動画、HD MP4、音声、対応playlistを保存できる高速で安定したYouTubeダウンローダーです。動画URLまたはplaylist URLを貼り付けてオンラインで保存できます。',
@@ -3362,7 +2456,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ko: wrapGenericLocale('ko', {
+            ko: ko({
                 metaTitle: `YouTube 다운로더 - 빠른 HD 동영상 및 Playlist 저장 | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo는 공개 YouTube 동영상, HD MP4, 오디오, 지원되는 playlist를 빠르고 안정적으로 저장하는 YouTube 다운로더입니다. 동영상 URL 또는 playlist URL을 붙여넣어 온라인으로 저장하세요.',
@@ -3411,7 +2505,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ru: wrapGenericLocale('ru', {
+            ru: ru({
                 metaTitle: `Загрузчик YouTube - быстрое HD-видео и Playlist | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo - быстрый и стабильный загрузчик YouTube для публичных видео, HD MP4, аудио и поддерживаемых playlist. Вставьте ссылку на видео YouTube или playlist и сохраните онлайн.',
@@ -3460,7 +2554,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            th: wrapGenericLocale('th', {
+            th: th({
                 metaTitle: `ตัวดาวน์โหลด YouTube - วิดีโอ HD เร็วและ Playlist | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo เป็นตัวดาวน์โหลด YouTube ที่เร็วและเสถียรสำหรับวิดีโอสาธารณะ HD MP4 เสียง และ playlist ที่รองรับ วางลิงก์วิดีโอ YouTube หรือ playlist เพื่อบันทึกออนไลน์',
@@ -3509,7 +2603,7 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            vi: wrapGenericLocale('vi', {
+            vi: vi({
                 metaTitle: `Trình tải YouTube - Video HD nhanh và playlist | ${EN_BRAND}`,
                 metaDescription:
                     'FreeSaveVideo là trình tải YouTube nhanh và ổn định cho video công khai, HD MP4, âm thanh và playlist được hỗ trợ. Dán liên kết video YouTube hoặc playlist để lưu trực tuyến.',
@@ -3632,17 +2726,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'YouTube Shorts',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'youtube shorts downloader',
-                    'download youtube shorts',
-                    'shorts video download',
-                    'youtube audio download',
-                ],
-            }),
         },
     },
     {
@@ -3720,18 +2803,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Why does it fail sometimes?',
                         a: 'The video may be restricted or the link expired. Try another link or retry later.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Facebook',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'facebook video downloader',
-                    'download facebook video',
-                    'facebook video download',
-                    'fb video downloader',
-                    'save facebook video',
                 ],
             }),
         },
@@ -3812,17 +2883,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Instagram',
-                kind: 'video',
-                contentKey: 'reels_video_photo',
-                keywords: [
-                    'instagram video downloader',
-                    'download instagram video',
-                    'instagram reels downloader',
-                    'ins video download',
-                ],
-            }),
         },
     },
     {
@@ -3899,17 +2959,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Does it work with multi-media posts?',
                         a: 'It can parse available media from multi-media posts when supported.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'X (Twitter)',
-                kind: 'video',
-                contentKey: 'video_gif',
-                keywords: [
-                    'twitter video downloader',
-                    'x video downloader',
-                    'download twitter video',
-                    'twitter gif download',
                 ],
             }),
         },
@@ -3990,17 +3039,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Reddit',
-                kind: 'video',
-                contentKey: 'video_gif',
-                keywords: [
-                    'reddit video downloader',
-                    'download reddit video',
-                    'reddit gif download',
-                    'save reddit video',
-                ],
-            }),
         },
     },
     {
@@ -4079,17 +3117,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Pinterest',
-                kind: 'video',
-                contentKey: 'video_image_gif',
-                keywords: [
-                    'pinterest video downloader',
-                    'download pinterest video',
-                    'pinterest image download',
-                    'pinterest gif download',
-                ],
-            }),
         },
     },
     {
@@ -4166,17 +3193,6 @@ const landingPages: SeoLandingPage[] = [
                         q: 'Why does the link fail?',
                         a: 'The link may be expired or restricted. Try another link.',
                     },
-                ],
-            }),
-            ...buildGenericLocales({
-                platform: 'Snapchat',
-                kind: 'video',
-                contentKey: 'spotlight_story',
-                keywords: [
-                    'snapchat video downloader',
-                    'download snapchat video',
-                    'snapchat spotlight download',
-                    'snapchat story download',
                 ],
             }),
         },
@@ -4311,17 +3327,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'Vimeo',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'vimeo video downloader',
-                    'download vimeo video',
-                    'vimeo hd download',
-                    'save vimeo video',
-                ],
-            }),
         },
     },
     {
@@ -4400,17 +3405,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'SoundCloud',
-                kind: 'audio',
-                contentKey: 'audio',
-                keywords: [
-                    'soundcloud audio downloader',
-                    'download soundcloud',
-                    'soundcloud mp3 download',
-                    'save soundcloud audio',
-                ],
-            }),
         },
     },
     {
@@ -4433,13 +3427,6 @@ const landingPages: SeoLandingPage[] = [
             'A playlist or collection URL should be pasted as one URL; the collection parser creates its item queue.',
         ],
         locales: {
-            ...buildGenericWorkflowLocales(
-                {
-                    es: 'varios enlaces', fr: 'plusieurs liens', de: 'mehrere Links', ja: '複数リンク', ko: '여러 링크',
-                    ru: 'нескольких ссылок', th: 'หลายลิงก์', vi: 'nhiều liên kết', id: 'banyak tautan',
-                },
-                ['batch video downloader', 'bulk video downloader', 'download multiple videos'],
-            ),
             en: en({
                 metaTitle: `Batch Video Downloader for Multiple Links - ${EN_BRAND}`,
                 metaDescription:
@@ -4531,13 +3518,6 @@ const landingPages: SeoLandingPage[] = [
             'TikTok: /playlist/{name}-{playlistId} URLs and public video URLs whose metadata includes a Playlist ID.',
         ],
         locales: {
-            ...buildGenericWorkflowLocales(
-                {
-                    es: 'listas de reproducción', fr: 'playlists', de: 'Playlists', ja: 'プレイリスト', ko: '재생목록',
-                    ru: 'плейлистов', th: 'เพลย์ลิสต์', vi: 'danh sách phát', id: 'daftar putar',
-                },
-                ['playlist downloader', 'video playlist downloader', 'collection video downloader'],
-            ),
             en: en({
                 metaTitle: `Playlist Downloader for Public Video Collections - ${EN_BRAND}`,
                 metaDescription:
@@ -4711,18 +3691,6 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'YouTube Playlist',
-                kind: 'video',
-                contentKey: 'video',
-                keywords: [
-                    'youtube playlist downloader',
-                    'download youtube playlist',
-                    'youtube batch downloader',
-                    'save youtube playlist',
-                    'youtube playlist to mp4',
-                ],
-            }),
         },
     },
     {
@@ -4838,29 +3806,30 @@ const landingPages: SeoLandingPage[] = [
                     },
                 ],
             }),
-            ...buildGenericLocales({
-                platform: 'YouTube Playlist',
-                kind: 'audio',
-                contentKey: 'audio',
-                keywords: [
-                    'youtube playlist to mp3',
-                    'youtube playlist audio downloader',
-                    'download youtube playlist audio',
-                ],
-            }),
         },
     },
 ];
 
 export const seoLandingPages: SeoLandingPage[] = landingPages.map((page) => {
     const platform = socialPlatformForSlug(page.slug);
-    if (!platform && !isTiktokLanding(page.slug)) return page;
+    if (platform) {
+        return {
+            ...page,
+            locales: Object.fromEntries(Object.entries(localeWrappers).map(([lang, wrap]) =>
+                [lang, getSocialDownloadContent(platform, lang, page.locales[lang] ?? wrap({
+                    ...page.locales.en,
+                    metaKeywords: [],
+                    stepsTitle: platformHeadings[lang].steps,
+                    faqTitle: platformHeadings[lang].faq,
+                }))],
+            )),
+        };
+    }
+    if (!isTiktokLanding(page.slug)) return page;
     return {
         ...page,
         locales: Object.fromEntries(Object.entries(page.locales).map(([lang, content]) =>
-            [lang, platform
-                ? getSocialDownloadContent(platform, lang, content)
-                : { ...content, ...getTiktokLandingContent(page.slug, lang) }],
+            [lang, { ...content, ...getTiktokLandingContent(page.slug, lang) }],
         )),
     };
 });
@@ -4876,15 +3845,10 @@ export const getSeoLandingLocale = (
 ): SeoLandingLocaleContent => {
     const tiktokContent = getTiktokLandingContent(page.slug, lang);
     if (tiktokContent) return { ...(page.locales[lang] ?? page.locales.en), ...tiktokContent };
-    // These pages own their content in every locale. Do not reinsert generic
-    // capability paragraphs or language-specific template overrides.
+    // These pages own their content in every locale. Do not replace it
+    // with a language-specific override.
     if (socialPlatformForSlug(page.slug)) return page.locales[lang] ?? page.locales.en;
-    const priorityLocale = lang === 'de'
-        ? dePriorityLandingLocales[page.slug]
-        : lang === 'th'
-          ? thPriorityLandingLocales[page.slug]
-          : undefined;
-    const locale = priorityLocale ?? page.locales[lang] ?? page.locales.en;
-    const capabilities = getLandingCapabilityContent(page.slug, lang);
-    return capabilities ? { ...capabilities, ...locale } : locale;
+    const platformCopy = getPlatformLandingCopy(page.slug, lang);
+    if (platformCopy) return localeWrappers[lang](platformCopy);
+    return page.locales[lang] ?? page.locales.en;
 };

@@ -1,10 +1,10 @@
 {
     "title": "Pertanyaan yang Sering Diajukan (FAQ)",
-    "description": "Jawaban tentang unduhan, format, poin, dan pemecahan masalah bebas tanda air.",
+    "description": "Cara menyimpan video, di mana filenya, apa itu poin, dan solusi kalau link gagal.",
     "seo": {
-        "title": "FAQ | FreeSaveVideo - Pengunduh video bebas tanda air",
-        "description": "FreeSaveVideo FAQ untuk Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Kugou Music, Haokan, Toutiao, Amazon Live, NAVER, Xiaohongshu, Instagram, X(Twitter), unduhan Facebook. Pelajari tentang penyimpanan tanpa tanda air, pengunduhan batch, format, poin, dan pemecahan masalah. Ini juga mendukung video Saluran WeChat publik dan unduhan multi-video yang dapat dipilih dari artikel Akun Resmi WeChat.",
-        "keywords": "FAQ, Pengunduh Douyin, Pengunduh Bilibili, Pengunduh Kuaishou, Amazon Live, Pengunduh NAVER, unduhan naver.me, Pengunduh Xiaohongshu, Pengunduh TikTok, pengunduhan tanpa tanda air, pengunduhan batch, poin, Pengunduh video Haokan, Unduhan Haokan, Pengunduh video Toutiao, Pengunduhan video Toutiao, Pengunduh Toutiao MP4, Pengunduh NicoNico, pengunduhan nicovideo, Pengunduh video Sohu, Amazon Live pengunduh, pengunduhan tayangan ulang Amazon Live, pengunduhan amazon.com/live/video, pengunduhan video vdp amazon Pengunduh video Saluran WeChat, pengunduhan video Akun Resmi WeChat, pengunduhan video mp.weixin.qq.com"
+        "title": "Pertanyaan seputar download video | FreeSaveVideo",
+        "description": "Di mana filenya tersimpan, kenapa kualitasnya berbeda, cara mengunduh playlist, apa itu poin, dan solusi kalau unduhan gagal.",
+        "keywords": "download video gagal, video hasil download di mana, download playlist"
     },
     "toc": {
         "title": "Tautan cepat"
@@ -34,15 +34,15 @@
     "items": {
         "what_is": {
             "q": "Apa itu FreeSaveVideo?",
-            "a": "FreeSaveVideo adalah alat daring untuk menyimpan video, audio, gambar, dan GIF publik dari platform yang didukung.\nTempel tautan konten publik, pilih mode, lalu unduh berkas.\nMendukung YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter), Facebook, dan platform lainnya."
+            "a": "Situs untuk menyimpan video, musik, dan gambar publik dari situs lain ke HP atau komputer.\nTempel link, pilih video atau suaranya saja, lalu filenya bisa disimpan. Bisa untuk YouTube, TikTok, Instagram, Facebook, X, Pinterest, Reddit, dan banyak situs lain."
         },
         "how_to_use": {
-            "q": "Bagaimana cara mengunduh video (bebas tanda air)?",
-            "a": "1) Salin tautan berbagi\n2) Tempel di halaman beranda\n3) Pilih Otomatis / Audio / Diam\n4) Klik Parse/Unduh dan simpan."
+            "q": "Bagaimana cara download video?",
+            "a": "1) Salin link video dari aplikasi atau situsnya\n2) Tempel di kolom pada halaman utama FreeSaveVideo\n3) Pilih video, suaranya saja, atau video tanpa suara\n4) Tekan unduh dan simpan filenya"
         },
         "supported_platforms": {
-            "q": "Platform dan jenis tautan apa yang didukung?",
-            "a": "Platform yang ditampilkan dalam daftar layanan didukung, termasuk YouTube, Douyin/TikTok, Bilibili, Sohu Video, NicoNico, Kuaishou, Amazon Live, NAVER, Weibo, Xiaohongshu, Instagram, Threads, X(Twitter), dan Facebook. Analisis juga memakai teknologi berbasis yt-dlp yang mampu menangani lebih dari 100 layanan.\nKualitas, audio, dan berkas tambahan bergantung pada platform serta konten publik sumber. Video WeChat Channels publik dan pemilihan beberapa video dari artikel publik Akun Resmi WeChat juga didukung."
+            "q": "Situs dan link apa saja yang bisa dipakai?",
+            "a": "Semua situs ada di direktori unduhan, lengkap dengan contoh linknya.\nVideonya harus publik, artinya siapa pun bisa membukanya tanpa login. Video privat, berbayar, atau yang diproteksi tidak bisa disimpan. Video dari WeChat Channels dan artikel WeChat juga bisa."
         },
         "youtube_supported": {
             "q": "Apakah ini mendukung pengunduhan YouTube?",
@@ -53,24 +53,24 @@
             "a": "Ya, ini berfungsi di seluler/tablet/desktop.\nDi iOS, jika Anda dapat melihat pratinjau tetapi tidak dapat menyimpan, ikuti instruksi Pintasan Siri bawaan untuk menyimpan ke Foto/File dari lembar berbagi."
         },
         "watermark_free": {
-            "q": "Apakah video yang didownload akan memiliki watermark?",
-            "a": "Untuk platform yang menyediakan sumber bebas tanda air, kami mencoba mengembalikan file bersih secara default.\nJika tanda air dimasukkan ke dalam video atau platform mengubah aturannya, tanda air tersebut mungkin tidak dapat dihapus."
+            "q": "Apakah videonya ada watermark?",
+            "a": "Tergantung situsnya. Kalau situs itu punya versi tanpa watermark, versi itulah yang kamu dapat.\nLogo atau teks yang menyatu dengan gambar tetap ada."
         },
         "quality_options": {
-            "q": "Dapatkah saya mendownload kualitas HD/asli? Mengapa kualitasnya berbeda-beda?",
-            "a": "Kualitas tergantung pada apa yang disediakan oleh postingan asli dan batasan platform.\nJika tersedia beberapa opsi, pilih opsi yang lebih tinggi. Jika tidak, sumber tersebut mungkin tidak menawarkan alternatif lain."
+            "q": "Kenapa kualitasnya lebih rendah dari yang diharapkan?",
+            "a": "Yang bisa diunduh hanya kualitas yang disediakan situs untuk video itu. Kalau diunggah dalam 720p, versi 1080p memang tidak ada.\nKalau ada beberapa kualitas, kamu bisa memilih sebelum mengunduh."
         },
         "audio_only": {
             "q": "Dapatkah saya mengunduh video audio saja atau tanpa suara?",
             "a": "Ya. Pilih Audio untuk file audio saja, atau Dibisukan untuk menghapus trek audio.\nFormat yang didukung bervariasi berdasarkan platform (misalnya MP3/M4A/MP4)."
         },
         "batch_download": {
-            "q": "Bagaimana cara mengunduh banyak tautan sekaligus?",
-            "a": "Tempel beberapa link sekaligus (dipisahkan dengan spasi atau baris baru).\nKetika mode batch terdeteksi, Anda dapat memprosesnya bersama-sama dan melacak kemajuannya."
+            "q": "Bagaimana cara mengunduh beberapa video sekaligus?",
+            "a": "Tempel semua link di kolom, satu per baris. Setelah daftarnya muncul, centang video yang kamu mau lalu mulai.\nVideo diunduh satu per satu dan prosesnya terlihat di kanan atas."
         },
         "playlist_collection": {
-            "q": "Apakah Anda mendukung unduhan daftar putar/koleksi/serial?",
-            "a": "Ya. Untuk tautan yang didukung, aplikasi akan mencoba mendeteksi koleksi/episode/daftar putar dan menawarkan entri batch.\nJika gagal mendeteksi, tempelkan setiap tautan item ke mode batch."
+            "q": "Bisakah mengunduh satu playlist penuh?",
+            "a": "Bisa, untuk situs seperti YouTube, TikTok, Douyin, dan Bilibili. Tempel link playlist lalu pilih videonya.\nKalau daftarnya tidak muncul, tempel link tiap video, satu per baris."
         },
         "batch_save_location": {
             "q": "Kemana perginya video saya setelah diunduh?",
@@ -85,20 +85,20 @@
             "a": "Quark Browser saat ini diketahui kurang kompatibel dengan unduhan koleksi dan mungkin gagal menyimpan atau menjeda secara tidak terduga. Kami merekomendasikan penggunaan Chrome terbaru untuk keandalan yang lebih baik."
         },
         "need_login": {
-            "q": "Mengapa terkadang saya diminta untuk masuk?",
-            "a": "Situs resmi mewajibkan login sebelum mengunduh. Login digunakan untuk mencegah penyalahgunaan, mengendalikan akses, serta mengelola tugas batch dan poin."
+            "q": "Apakah perlu akun?",
+            "a": "Ya. Di freesavevideo.online kamu harus login sebelum mengunduh. Ini untuk mencegah penyalahgunaan serta mencatat poin dan unduhanmu.\nKami tidak pernah meminta kata sandi YouTube, TikTok, atau situs lain."
         },
         "points_how": {
-            "q": "Apa itu poin dan bagaimana cara penagihannya?",
-            "a": "Jika poin diaktifkan di situs ini, pengunduhan dapat menggunakan poin berdasarkan durasi media: sekitar 2 poin per menit (dibulatkan ke atas).\nKami memeriksa saldo Anda sebelum memulai. Jika tidak mencukupi, Anda akan diminta untuk membeli lebih banyak."
+            "q": "Apa itu poin?",
+            "a": "Unduhan dibayar dengan poin: sekitar 2 poin per menit video, dibulatkan ke atas.\nSaldo dicek sebelum unduhan dimulai, dan kamu diberi tahu kalau tidak cukup."
         },
         "points_buy": {
             "q": "Dimana saya bisa cek atau beli poin?",
             "a": "Buka halaman Akun untuk melihat saldo Anda saat ini dan opsi pembelian.\nSetelah pembayaran, saldo biasanya disegarkan secara otomatis."
         },
         "failed_parse": {
-            "q": "Parse gagal atau acara tidak didukung. Apa yang harus saya lakukan?",
-            "a": "Pastikan tautan dapat diakses publik (tidak bersifat pribadi, berbayar, atau memerlukan login).\nCoba salin ulang tautan yang dibagikan, segarkan halaman, ganti jaringan, atau coba lagi nanti (aturan platform sering berubah).\nJika masih gagal, gunakan “Laporkan masalah” di halaman beranda dan sertakan link dan pesan kesalahan."
+            "q": "Linknya tidak bisa dipakai. Harus bagaimana?",
+            "a": "Buka link itu di jendela penyamaran. Kalau videonya tidak bisa diputar di sana, berarti tidak publik dan tidak bisa disimpan.\nKalau bisa diputar, salin ulang link dari tombol bagikan dan coba lagi beberapa menit kemudian. Situs sering berubah, jadi link bisa gagal untuk sementara.\nMasih gagal? Laporkan masalahnya di halaman utama dan kirimkan linknya."
         },
         "slow_download": {
             "q": "Pengunduhan lambat atau terus gagal. Ada tip?",

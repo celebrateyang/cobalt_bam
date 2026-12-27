@@ -11,6 +11,7 @@ import {
     getDownloadSeoLanguages,
     getPreferredSeoLanguage,
 } from '$lib/seo/route-locales';
+import { loadPlatformCopy } from '$lib/seo/platform-copy';
 
 export const prerender = true;
 
@@ -30,6 +31,7 @@ export const load: PageLoad = async ({ params }) => {
         redirect(308, `/${lang}/download/${params.slug}`);
     }
 
+    await loadPlatformCopy(params.lang);
     const linkAudience = params.lang === 'zh' ? 'all' : 'international';
     const guide = guidePages.find((item) => item.landingSlug === params.slug);
     const relatedPages = getRelatedDownloadLinks(params.slug, 6, linkAudience, params.lang)

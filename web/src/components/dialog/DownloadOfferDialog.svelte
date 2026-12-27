@@ -7,7 +7,7 @@
     import { accountPath, fetchCurrentUserPointsProfile } from "$lib/points/ui";
     import { isAvailableOffer, OFFER_PROVIDER, SHARE_REWARD_POINTS, sortPassOffers } from "$lib/points/download-offer.mjs";
     import { trackTopupPrompt, trackShareRewardStep } from "$lib/analytics/commerce";
-    import { formatOfferEnd } from "$lib/membership/yearly-offer";
+    import { formatOfferEnd, originalYearlyPrice } from "$lib/membership/yearly-offer";
     import DialogContainer from "./DialogContainer.svelte";
     import ShareRewardPanel from "$components/points/ShareRewardPanel.svelte";
     import OfferIcon from "$components/points/OfferIcon.svelte";
@@ -159,11 +159,14 @@
                 {:else if selected !== "free"}
                     {#if selected === "membership"}
                     {#each passes as pass (pass.key)}
+                        {@const originalPrice = originalYearlyPrice(pass, $page.params.lang)}
                         <section class="plan offer-card recommended">
                             <div class="plan-heading"><h3>{$t("dialog.offer.pass_title", { days: pass.durationDays })}</h3>
                             <div class="plan-price">
                             {#if pass.offer}<span class="badge">{$t("auth.membership_new_year_offer")}</span>{/if}
+                            {#if originalPrice}<s class="note">{price({ ...pass, amountFen: originalPrice.amountFen })}</s>{/if}
                             <strong class="price">{price(pass)}</strong></div></div>
+                            {#if originalPrice}<p class="note">{$t("auth.membership_original_price", { price: price({ ...pass, amountFen: originalPrice.amountFen }), from: originalPrice.from, to: originalPrice.to })}</p>{/if}
                             {#if pass.offer}<p class="offer-until">{$t("auth.membership_offer_until", { date: formatOfferEnd(pass.offer.endsAt, $page.params.lang), price: price({ ...pass, amountFen: pass.offer.regularAmountFen }) })}</p>{/if}
                             <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if pass.durationDays === 365 && pass.limits?.monthlySuccessfulDownloads}{$t("auth.membership_monthly_limit", { limit: pass.limits.monthlySuccessfulDownloads })}{/if}</p>
                             <button class="offer-action offer-action--primary" disabled={busy} aria-busy={busyAction === "membership"} on:click={() => buy("membership", pass)}>

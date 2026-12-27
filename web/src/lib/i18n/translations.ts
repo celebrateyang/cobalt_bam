@@ -27,6 +27,8 @@ const languages: Record<string, string> = _languages;
 const config: Config<{
     value?: string;
     formats?: string;
+    from?: string;
+    to?: string;
     limit?: number;
     service?: string;
     count?: number;

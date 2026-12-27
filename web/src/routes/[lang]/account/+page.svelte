@@ -19,7 +19,7 @@
         signOut,
         signUp,
     } from "$lib/state/clerk";
-    import { formatOfferEnd } from "$lib/membership/yearly-offer";
+    import { formatOfferEnd, originalYearlyPrice } from "$lib/membership/yearly-offer";
     import { currentApiURL } from "$lib/api/api-url";
     import { fetchUserPoints } from "$lib/api/user-points";
     import {
@@ -2613,6 +2613,7 @@
                             {:else}
                                 <div class="products-grid membership-products-grid">
                                     {#each membershipProducts as product (product.key)}
+                                        {@const originalPrice = originalYearlyPrice(product, $page.params.lang)}
                                         {@const isYearlyProduct = product.key === "member_yearly" || product.key === "member_yearly_recurring" || product.key === "member_yearly_nowpayments_founder" || product.key === "member_yearly_buymeacoffee"}
                                         <div
                                             id={isYearlyProduct ? "yearly-membership" : undefined}
@@ -2643,6 +2644,9 @@
                                                             {$t("auth.membership_new_year_offer")}
                                                         </span>
                                                     {/if}
+                                                    {#if originalPrice}
+                                                        <s class="product-original-price">{formatAmount(originalPrice.amountFen, product.currency)}</s>
+                                                    {/if}
                                                     <div class="product-price">
                                                         {formatAmount(
                                                             product.amountFen,
@@ -2654,6 +2658,9 @@
 
                                             {#if product.offer}
                                                 <p class="subtext membership-offer-until">{offerUntilText(product)}</p>
+                                                {#if originalPrice}
+                                                    <p class="subtext membership-offer-until">{$t("auth.membership_original_price", { price: formatAmount(originalPrice.amountFen, product.currency), from: originalPrice.from, to: originalPrice.to })}</p>
+                                                {/if}
                                             {/if}
 
                                             <div class="membership-benefits">
@@ -3864,6 +3871,12 @@
         font-weight: 900;
         color: var(--secondary);
         letter-spacing: -0.02em;
+    }
+
+    .product-original-price {
+        color: var(--subtext);
+        font-size: 13px;
+        font-weight: 700;
     }
 
     .membership-promotion-label {

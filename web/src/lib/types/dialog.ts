@@ -61,6 +61,7 @@ type DownloadOfferDialog = Dialog & {
     currentPoints: number,
     requiredPoints: number,
     redirectPath?: string | null,
+    onLeave?: () => void,
 };
 
 type MobileLargeDownloadDialog = Dialog & {

@@ -309,7 +309,7 @@ const buildPublicMembershipProducts = (provider) => {
         amountFen: product.amountFen,
         currency: product.currency,
         billingType: "one_time",
-        ...(product.limits ? { limits: product.limits } : {}),
+        limits: MEMBER_DOWNLOAD_LIMITS,
         ...(product.offer ? { offer: product.offer } : {}),
         enabled: true,
     }));

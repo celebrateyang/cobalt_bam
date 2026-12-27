@@ -2407,6 +2407,32 @@
                             </div>
                         {/if}
 
+                        {#if selectedPaymentProvider === "buymeacoffee"}
+                            <details class="accordion bmc-seller">
+                                <summary class="accordion-summary">
+                                    <img
+                                        src="/account/bambooyang-buymeacoffee.png"
+                                        alt=""
+                                        width="36"
+                                        height="36"
+                                    />
+                                    <span class="bmc-seller-line">
+                                        <strong>Bamboo Yang</strong>
+                                        <span class="subtext">{$t("auth.bmc_terms")}</span>
+                                    </span>
+                                </summary>
+                                <div class="accordion-body">
+                                    <p class="subtext">{$t("auth.bmc_payment_destination")}</p>
+                                    <p class="subtext">{$t("auth.bmc_checkout_notice")}</p>
+                                    <p class="subtext">
+                                        {$t("auth.bmc_payment_methods")}
+                                        <button type="button" class="link-button" on:click={() => switchToCrypto("credit")}>{$t("auth.bmc_use_crypto")}</button>
+                                    </p>
+                                    <p class="subtext">{$t("auth.bmc_usage_example")}</p>
+                                </div>
+                            </details>
+                        {/if}
+
                         {#if creditProductsLoading}
                             <div class="subtext">{$t("auth.loading")}</div>
                         {:else if creditProductsErrorKey}
@@ -2495,38 +2521,6 @@
                         {#if selectedPaymentProvider === "buymeacoffee" && creditProducts.some((product) => product.points >= 35000)}
                             <button class="button elevated" aria-expanded={showMoreCreditPackages} on:click={() => showMoreCreditPackages = !showMoreCreditPackages}>{$t(showMoreCreditPackages ? "auth.fewer_packages" : "auth.more_packages")}</button>
                         {/if}
-
-                        <div class="topup-notes">
-                            {#if selectedPaymentProvider === "buymeacoffee"}
-                                <div class="bmc-seller-card">
-                                    <img
-                                        src="/account/bambooyang-buymeacoffee.png"
-                                        alt="Bamboo Yang"
-                                        width="80"
-                                        height="80"
-                                    />
-                                    <div class="bmc-seller-copy">
-                                        <strong>Bamboo Yang</strong>
-                                        <span class="subtext">FreeSaveVideo · Buy Me a Coffee</span>
-                                        <p class="subtext">{$t("auth.bmc_payment_destination")}</p>
-                                    </div>
-                                </div>
-                                <p class="subtext">{$t("auth.bmc_checkout_notice")}</p>
-                                <p class="subtext bmc-methods-note">
-                                    {$t("auth.bmc_payment_methods")}
-                                    <button type="button" class="link-button" on:click={() => switchToCrypto("credit")}>{$t("auth.bmc_use_crypto")}</button>
-                                </p>
-                                <p class="subtext">{$t("auth.bmc_terms")}</p>
-                                <p class="subtext">{$t("auth.bmc_usage_example")}</p>
-                            {/if}
-                            <p class="purchase-policy-notice">
-                                {#if isChinese}
-                                    购买即表示你同意<a href={`/${$page.params.lang}/about/terms`}>服务条款</a>和<a href={`/${$page.params.lang}/about/refund`}>退款政策</a>。积分购买及已生效会员不退款；订阅可随时取消，并从下一计费周期停止续费。
-                                {:else}
-                                    By purchasing, you agree to the <a href={`/${$page.params.lang}/about/terms`}>Terms of Service</a> and <a href={`/${$page.params.lang}/about/refund`}>Refund Policy</a>. Credit purchases and activated memberships are non-refundable. Subscriptions may be canceled for future billing.
-                                {/if}
-                            </p>
-                        </div>
                     </section>
 
                     <section class="card membership-card" bind:this={membershipSectionEl}>
@@ -2665,9 +2659,6 @@
 
                                             <div class="membership-benefits">
                                                 <span>{$t("auth.membership_benefit_no_points")}</span>
-                                                {#if isYearlyProduct && product.limits?.monthlySuccessfulDownloads}
-                                                    <span>{$t("auth.membership_monthly_limit", { limit: product.limits.monthlySuccessfulDownloads })}</span>
-                                                {/if}
                                                 {#if membershipProductHasEntitlement(product, "ai_video_studio")}
                                                     <span>{$t("auth.membership_benefit_ai_video")}</span>
                                                 {/if}
@@ -2726,6 +2717,14 @@
                                 <div class="subtext notice">{$t(purchaseNoticeKey)}</div>
                             {/if}
                     </section>
+
+                    <p class="purchase-policy-notice">
+                        {#if isChinese}
+                            购买即表示你同意<a href={`/${$page.params.lang}/about/terms`}>服务条款</a>和<a href={`/${$page.params.lang}/about/refund`}>退款政策</a>。积分购买及已生效会员不退款；订阅可随时取消，并从下一计费周期停止续费。
+                        {:else}
+                            By purchasing, you agree to the <a href={`/${$page.params.lang}/about/terms`}>Terms of Service</a> and <a href={`/${$page.params.lang}/about/refund`}>Refund Policy</a>. Credit purchases and activated memberships are non-refundable. Subscriptions may be canceled for future billing.
+                        {/if}
+                    </p>
                 {/if}
             </div>
         </div>
@@ -3808,6 +3807,7 @@
 
     .purchase-policy-notice {
         margin: 0;
+        padding: 0 18px;
         color: var(--subtext);
         font-size: 0.8rem;
         line-height: 1.5;
@@ -4096,45 +4096,33 @@
         gap: 10px;
     }
 
-    .topup-notes {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 8px;
-    }
-
-    .bmc-seller-card {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        padding: 16px;
-        border: 1px solid var(--surface-2);
-        border-radius: var(--border-radius);
-        background: var(--surface-1);
-    }
-
-    .bmc-seller-card > img {
-        width: 80px;
-        height: 80px;
+    .bmc-seller > .accordion-summary > img {
+        width: 36px;
+        height: 36px;
         flex: 0 0 auto;
         border-radius: 50%;
         object-fit: cover;
     }
 
-    .bmc-seller-copy {
+    .bmc-seller-line {
         display: flex;
-        flex-direction: column;
-        gap: 6px;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 10px;
         min-width: 0;
+        font-size: 14px;
     }
 
-    .bmc-seller-copy > strong {
-        font-size: 1.1rem;
-    }
-
-    .bmc-seller-copy .subtext {
+    .bmc-seller .subtext {
         margin: 0;
         padding: 0;
+        line-height: 1.5;
+    }
+
+    .bmc-seller > .accordion-body {
+        gap: 8px;
+        padding-inline-start: 48px;
     }
 
     .bmc-creator-identity > img {

@@ -275,9 +275,11 @@ export const showSingleDownloadOffer = (
   currentPoints: number,
   requiredPoints: number,
   redirectPath?: string | null,
+  // Closes a dialog underneath once the user leaves for checkout.
+  onLeave?: () => void,
 ) => {
   if (/^\/[^/]+\/discover(?:\/|$)/.test(get(page)?.url?.pathname || "")) {
-    showPointsInsufficientDialog(currentPoints, requiredPoints, null, redirectPath);
+    showPointsInsufficientDialog(currentPoints, requiredPoints, onLeave, redirectPath);
     return;
   }
   trackTopupPrompt("view", "single_download", currentPoints, requiredPoints);
@@ -287,5 +289,6 @@ export const showSingleDownloadOffer = (
     currentPoints,
     requiredPoints,
     redirectPath,
+    onLeave,
   });
 };

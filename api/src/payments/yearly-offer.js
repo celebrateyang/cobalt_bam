@@ -6,16 +6,6 @@ export const YEARLY_OFFER = Object.freeze({
     amountFen: Object.freeze({ CNY: 16800, USD: 1999 }),
 });
 
-// Yearly passes sold from this offer onwards; earlier buyers keep their limits.
-export const YEARLY_DOWNLOAD_LIMITS = Object.freeze({
-    dailySuccessfulDownloads: 300,
-    monthlySuccessfulDownloads: 2000,
-});
-const YEARLY_PLAN_KEYS = new Set(["member_yearly", "member_yearly_crypto"]);
-
-export const hasYearlyDownloadLimits = (planKey, periodStart) =>
-    YEARLY_PLAN_KEYS.has(planKey) && Number(periodStart) >= YEARLY_OFFER.startsAt;
-
 export const isYearlyOfferActive = (now = Date.now()) =>
     now >= YEARLY_OFFER.startsAt && now < YEARLY_OFFER.endsAt;
 

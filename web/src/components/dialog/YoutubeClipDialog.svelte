@@ -4,9 +4,12 @@
     import api from '$lib/api/api';
     import { buildSaveRequest } from '$lib/api/saving-handler';
     import type { CobaltSaveRequestBody } from '$lib/types/api';
-    import { autoSaveClip, downloadClip, releaseClipFile, type ClipProgress, type ClipResult } from '$lib/youtube-clip/clip-download';
+    import { autoSaveClip, downloadClip, releaseClipFile, type ClipProgress, type ClipResult, type PointsShortage } from '$lib/youtube-clip/clip-download';
     import { isAudioDownload, splitIntoEpisodes } from '$lib/youtube-clip/episodes';
     import { device } from '$lib/device';
+    import { page } from '$app/stores';
+    import { showSingleDownloadOffer } from '$lib/points/ui';
+    import { savePendingLaunchIntent } from '$lib/pwa/launch-intent';
     import MobileClipTip from './MobileClipTip.svelte';
     import YoutubeEpisodes from './YoutubeEpisodes.svelte';
     import DialogContainer from './DialogContainer.svelte';
@@ -54,6 +57,7 @@
         | 'full-processing' | 'full-ready' = 'editing';
     let errorKey = '';
     let clipFailed = false;
+    let shortage: PointsShortage | undefined;
     let controller: AbortController | undefined;
     let fileUrl = '';
     let storageName: string | undefined;
@@ -147,7 +151,7 @@
         } else if (result.state === 'settlement') {
             retrySettlement = result.retry; state = 'settlement';
         } else {
-            errorKey = result.errorKey; clipFailed = errorKey === 'failure'; state = 'failed';
+            errorKey = result.errorKey; clipFailed = errorKey === 'failure'; shortage = result.shortage; state = 'failed';
         }
     }
     async function run() {
@@ -190,6 +194,13 @@
         state = 'failed';
         errorKey = response?.status === 'error' && !['error.api.youtube.full360.unsupported', 'error.api.upstream.incomplete'].includes(response.error.code)
             ? 'failure' : 'full_unsupported';
+    }
+    // Same offer as other downloads. This dialog stays open underneath, so
+    // finished episodes remain available until the user leaves for checkout.
+    function getPoints({ current, required }: PointsShortage) {
+        savePendingLaunchIntent(sourceUrl, { autostart: true });
+        const { pathname, search, hash } = $page.url;
+        showSingleDownloadOffer(current, required, `${pathname}${search}${hash}`, cancel);
     }
     function backToEditing() {
         state = 'editing'; errorKey = ''; autoSaved = false;
@@ -272,7 +283,7 @@
                 </button>
             {:else if view === 'episodes'}
                 <YoutubeEpisodes {episodes} {sourceUrl} {audioFormat} {audioBitrate} audioOnly={clipMode === 'audio'}
-                    quality={clipQuality} bind:started={episodesStarted} />
+                    quality={clipQuality} onGetPoints={getPoints} bind:started={episodesStarted} />
             {:else}
             <section class="panel">
                 <div class="time-row">
@@ -412,7 +423,13 @@
             <section class="panel status">
                 <p class="alert" role="alert">{$t(`dialog.youtube_clip.${errorKey || 'failure'}`)}</p>
                 {#if clipFailed && largeOnPhone}<MobileClipTip {sourceUrl} failed />{/if}
-                <button type="button" class="primary" on:click={backToEditing}>{$t('dialog.youtube_clip.try_again')}</button>
+                {#if errorKey === 'points' && shortage}
+                    {@const missing = shortage}
+                    <button type="button" class="primary" on:click={() => getPoints(missing)}>{$t('button.buy_points')}</button>
+                    <button type="button" class="secondary" on:click={backToEditing}>{$t('dialog.youtube_clip.try_again')}</button>
+                {:else}
+                    <button type="button" class="primary" on:click={backToEditing}>{$t('dialog.youtube_clip.try_again')}</button>
+                {/if}
             </section>
         {/if}
 

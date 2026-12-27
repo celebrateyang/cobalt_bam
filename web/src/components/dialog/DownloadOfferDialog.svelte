@@ -17,6 +17,7 @@
     export let currentPoints: number;
     export let requiredPoints: number;
     export let redirectPath: string | null = null;
+    export let onLeave: (() => void) | undefined = undefined;
     type Offer = { key: string; points?: number; durationDays?: number; amountFen: number; currency: string; enabled?: boolean; billingType?: string;
         limits?: { dailySuccessfulDownloads?: number; monthlySuccessfulDownloads?: number };
         offer?: { endsAt: number; regularAmountFen: number } };
@@ -103,6 +104,7 @@
             target.searchParams.set("checkout_product", product.key);
             target.searchParams.set("checkout_kind", kind);
             await goto(`${target.pathname}${target.search}`);
+            onLeave?.();
             close();
         } catch { busyAction = null; purchaseError = $t("dialog.offer.load_failed"); }
     }
@@ -168,7 +170,7 @@
                             <strong class="price">{price(pass)}</strong></div></div>
                             {#if originalPrice}<p class="note">{$t("auth.membership_original_price", { price: price({ ...pass, amountFen: originalPrice.amountFen }), from: originalPrice.from, to: originalPrice.to })}</p>{/if}
                             {#if pass.offer}<p class="offer-until">{$t("auth.membership_offer_until", { date: formatOfferEnd(pass.offer.endsAt, $page.params.lang), price: price({ ...pass, amountFen: pass.offer.regularAmountFen }) })}</p>{/if}
-                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if pass.durationDays === 365 && pass.limits?.monthlySuccessfulDownloads}{$t("auth.membership_monthly_limit", { limit: pass.limits.monthlySuccessfulDownloads })}{/if}</p>
+                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if pass.limits?.monthlySuccessfulDownloads}{$t("auth.membership_monthly_limit", { limit: pass.limits.monthlySuccessfulDownloads })}{/if}</p>
                             <button class="offer-action offer-action--primary" disabled={busy} aria-busy={busyAction === "membership"} on:click={() => buy("membership", pass)}>
                                 {#if busyAction === "membership"}<span class="offer-spinner" aria-hidden="true"></span>{/if}
                                 <span>{busyAction === "membership" ? $t("dialog.offer.opening") : $t("dialog.offer.buy_pass", { days: pass.durationDays })}</span>

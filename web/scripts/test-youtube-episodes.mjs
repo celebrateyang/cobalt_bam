@@ -131,6 +131,16 @@ test("waits for a free server with a new queue id, then downloads", async () => 
     assert.equal(progress.filter(item => item.waiting).length, 2);
 });
 
+test("missing points report the balance and price for the purchase offer", async () => {
+    const error = context => ({ status: "error", error: { code: "error.api.points.insufficient", context } });
+    const known = fixture([error({ current: 2, required: 120 })]);
+    assert.deepEqual(plain(await known.run()), { state: "failed", errorKey: "points", shortage: { current: 2, required: 120 } });
+    assert.equal(known.log.requests.length, 1);
+    for (const context of [undefined, { current: null, required: 120 }]) {
+        assert.deepEqual(plain(await fixture([error(context)]).run()), { state: "failed", errorKey: "points" });
+    }
+});
+
 test("a failed transfer or an unexpected response releases the hold", async () => {
     // Three transfers fail: each reservation is released before the next request.
     const failed = fixture(["h1", "h2", "h3"].map(holdId => clipResponse({ points: { outcome: "held", holdId } })),

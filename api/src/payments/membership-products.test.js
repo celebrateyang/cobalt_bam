@@ -47,7 +47,7 @@ test("offers three NOWPayments one-time membership passes", () => {
             entitlements: ["member_download", "video_recording"],
             limits: {
                 dailySuccessfulDownloads: 300,
-                monthlySuccessfulDownloads: 2000,
+                monthlySuccessfulDownloads: 5000,
             },
         },
     ]);
@@ -104,7 +104,6 @@ test("offers regular membership prices without reselling the legacy 7-day plan",
             durationDays: 365,
             amountFen: 50000,
             currency: "CNY",
-            limits: { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 2000 },
         },
     ]);
     assert.equal(getWechatMembershipProductByKey("member_weekly"), undefined);

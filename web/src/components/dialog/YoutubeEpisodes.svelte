@@ -2,7 +2,7 @@
     import { onDestroy, tick } from 'svelte';
     import { t } from '$lib/i18n/translations';
     import type { CobaltSaveRequestBody } from '$lib/types/api';
-    import { autoSaveClip, downloadClip, releaseClipFile, type ClipOptions, type ClipResult } from '$lib/youtube-clip/clip-download';
+    import { autoSaveClip, downloadClip, releaseClipFile, type ClipOptions, type ClipResult, type PointsShortage } from '$lib/youtube-clip/clip-download';
     import { device } from '$lib/device';
     import MobileClipTip from './MobileClipTip.svelte';
     import { addFilenameSuffix, type EpisodeRange } from '$lib/youtube-clip/episodes';
@@ -15,6 +15,7 @@
     export let quality: ClipOptions['quality'];
     export let audioFormat: CobaltSaveRequestBody['audioFormat'] = undefined;
     export let audioBitrate: CobaltSaveRequestBody['audioBitrate'] = undefined;
+    export let onGetPoints: (shortage: PointsShortage) => void;
     // Set once downloading starts; type and quality then stay fixed.
     export let started = false;
 
@@ -29,6 +30,7 @@
         estimated?: number;
         speed: number;
         errorKey: string;
+        shortage?: PointsShortage;
         fileUrl: string;
         filename: string;
         storageName?: string;
@@ -91,7 +93,7 @@
         } else if (result.state === 'settlement') {
             item.status = 'settlement'; item.retry = result.retry;
         } else if (result.state === 'failed') {
-            item.status = 'failed'; item.errorKey = result.errorKey;
+            item.status = 'failed'; item.errorKey = result.errorKey; item.shortage = result.shortage;
             // The remaining episodes would fail for the same reason.
             if (result.errorKey === 'points') {
                 for (const other of items) if (other.status === 'pending') other.status = 'idle';
@@ -201,7 +203,13 @@
                         <p class="detail muted">{formatMB(item.received)}{item.estimated ? ` / ~${formatMB(item.estimated)}` : ''}{item.speed ? ` · ${formatMB(item.speed)}/s` : ''}</p>
                     {/if}
                 {:else if item.status === 'failed' || item.status === 'settlement'}
-                    <p class="detail alert" role="alert">{$t(`dialog.youtube_clip.${item.status === 'settlement' ? 'settlement' : item.errorKey}`)}</p>
+                    {@const shortage = item.status === 'failed' && item.errorKey === 'points' ? item.shortage : undefined}
+                    <div class="detail problem">
+                        <p class="alert" role="alert">{$t(`dialog.youtube_clip.${item.status === 'settlement' ? 'settlement' : item.errorKey}`)}</p>
+                        {#if shortage}
+                            <button type="button" class="link strong" on:click={() => onGetPoints(shortage)}>{$t('button.buy_points')} &rarr;</button>
+                        {/if}
+                    </div>
                 {/if}
             </li>
         {/each}
@@ -251,6 +259,7 @@
     .muted { color: var(--muted-strong, var(--gray)); font-size: 0.8rem; font-weight: 400; }
     .hint { color: var(--muted-strong, var(--gray)); font-size: 0.78rem; line-height: 1.45; }
     .detail { grid-column: 1 / -1; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+    .problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
     .alert { color: var(--red); }
     .link {
         font: inherit; font-size: 0.85rem; padding: 4px 0; border: none; box-shadow: none; background: transparent;

@@ -1,4 +1,4 @@
-import { YEARLY_DOWNLOAD_LIMITS, withYearlyOffer } from "./yearly-offer.js";
+import { withYearlyOffer } from "./yearly-offer.js";
 
 // Regular prices. Sell and display through the list/get helpers below, which
 // apply the current yearly offer.
@@ -23,7 +23,6 @@ export const WECHAT_MEMBERSHIP_PRODUCTS = Object.freeze([
         durationDays: 365,
         amountFen: 50000,
         currency: "CNY",
-        limits: YEARLY_DOWNLOAD_LIMITS,
     }),
 ]);
 
@@ -65,7 +64,7 @@ export const NOWPAYMENTS_MEMBERSHIP_PRODUCTS = Object.freeze([
         currency: "USD",
         billingType: "one_time",
         entitlements: NOWPAYMENTS_MEMBERSHIP_ENTITLEMENTS,
-        limits: YEARLY_DOWNLOAD_LIMITS,
+        limits: NOWPAYMENTS_MEMBERSHIP_LIMITS,
     }),
 ]);
 

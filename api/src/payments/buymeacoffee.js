@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { YEARLY_DOWNLOAD_LIMITS, matchYearlyPaidAmount, withYearlyOffer } from "./yearly-offer.js";
+import { matchYearlyPaidAmount, withYearlyOffer } from "./yearly-offer.js";
 
 const DEFAULT_PRODUCTS = Object.freeze([
   {
@@ -59,8 +59,7 @@ export const BUYMEACOFFEE_MEMBERSHIP_PRODUCTS = [
   key: `member_${period}_buymeacoffee`, kind: "membership",
   planKey: `member_${period}`, durationDays, amountFen, currency: "USD",
   billingType: "one_time", entitlements: ["member_download", "ai_video_studio", "video_recording", "random_chat"],
-  limits: durationDays === 365 ? YEARLY_DOWNLOAD_LIMITS
-    : { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 5000 },
+  limits: { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 5000 },
   productId: clean(process.env[`BUYMEACOFFEE_MEMBER_${durationDays}_ID`]) || productId,
   checkoutUrl: clean(process.env[`BUYMEACOFFEE_MEMBER_${durationDays}_URL`]) || `https://buymeacoffee.com/bambooyang/e/${productId}`,
   requiresExpansion: true,

@@ -48,10 +48,10 @@ test("Buy Me a Coffee accepts either yearly price and matches orders on the paid
     assert.equal(paid(threeDay.productId, 19.99, "2026-12-30T12:00:00").code, "AMOUNT_MISMATCH");
 });
 
-test("the lower monthly limit applies to new yearly passes only", () => {
-    const monthly = (plan, start) => getMembershipDownloadLimits(plan, start).monthlySuccessfulDownloads;
-    assert.equal(monthly("member_yearly", String(at("2026-12-28T00:00:00"))), 2000);
-    assert.equal(monthly("member_yearly_crypto", at("2026-12-28T00:00:00")), 2000);
-    assert.equal(monthly("member_yearly", at("2026-10-07T20:27:35")), 5000);
-    assert.equal(monthly("member_monthly", at("2026-12-28T00:00:00")), 5000);
+test("yearly passes have the same download limits as other memberships", () => {
+    const limits = { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 5000 };
+    for (const plan of ["member_yearly", "member_yearly_crypto", "member_monthly", "member_3day"]) {
+        assert.deepEqual(getMembershipDownloadLimits(plan), limits, plan);
+    }
+    for (const product of BUYMEACOFFEE_MEMBERSHIP_PRODUCTS) assert.deepEqual(product.limits, limits, product.key);
 });

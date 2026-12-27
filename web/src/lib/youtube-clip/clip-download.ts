@@ -33,9 +33,11 @@ export type ClipProgress = {
     speed: number;
 };
 export type ClipFile = { file: File; storageName?: string; height?: number; clipStart?: number; received: number };
+// Balance and price of a clip the user cannot afford yet.
+export type PointsShortage = { current: number; required: number };
 export type ClipResult =
     | ({ state: 'ready' } & ClipFile)
-    | { state: 'failed'; errorKey: 'failure' | 'unsupported' | 'busy' | 'points' }
+    | { state: 'failed'; errorKey: 'failure' | 'unsupported' | 'busy' | 'points'; shortage?: PointsShortage }
     | { state: 'cancelled' }
     // The points or membership outcome is unconfirmed; retry() asks again.
     | { state: 'settlement'; retry: () => Promise<ClipResult> };
@@ -161,8 +163,13 @@ export const downloadClip = async (
     if (!response || response.status === 'error') {
         if (signal.aborted) return { state: 'cancelled' };
         const code = response?.status === 'error' ? response.error.code : '';
-        return { state: 'failed', errorKey: code === 'error.api.youtube.clip.unsupported' ? 'unsupported'
-            : code === 'error.api.points.insufficient' ? 'points' : 'failure' };
+        if (code === 'error.api.points.insufficient') {
+            const context = response?.status === 'error' ? response.error.context : undefined;
+            const current = Number(context?.current ?? NaN), required = Number(context?.required ?? NaN);
+            return { state: 'failed', errorKey: 'points',
+                ...(Number.isFinite(current) && Number.isFinite(required) ? { shortage: { current, required } } : {}) };
+        }
+        return { state: 'failed', errorKey: code === 'error.api.youtube.clip.unsupported' ? 'unsupported' : 'failure' };
     }
 
     const { points } = response;

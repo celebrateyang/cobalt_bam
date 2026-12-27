@@ -169,7 +169,13 @@
 - Track GSC sitemap processing, indexed pages and search impressions/clicks over time. Report meaningful changes and actionable issues; avoid detailed attribution work unless requested. Sitemap pruning alone is not evidence of improved indexing or search traffic. Do not assume removed URLs are deindexed.
 - An older TikTok indexing experiment has its own tracking; this sitemap change is a concurrent change and can confound causal conclusions.
 
-### Index-focus policy (2026-11-30)
+### All languages indexable (2026-12-27, current policy)
+- User decision: the index-focus policy below is ended. Google still indexed only 4 URLs after four weeks, while the user reported ChatGPT referrals (which rely on Bing) at about a third of their former level. The noindex change is the suspected cause, not a proven one; the `/en` homepage also lost ChatGPT landings without a site change.
+- Every routed translation is `index,follow` with hreflang again. Only `publicNoindexPaths`, `/about/*` and `/support` stay noindex (`web/src/lib/seo/indexing.ts`).
+- The sitemap lists every public hub, landing, guide and learn page in every language it is routed in, replacing both the 2026-11-04 and 2026-11-30 selections. Do not trim it or noindex translations to help Google without the user asking.
+- Judge recovery by ChatGPT/Bing referrals over the following weeks; recrawling takes time.
+
+### Index-focus policy (2026-11-30, ended 2026-12-27, history only)
 - GSC on 2026-11-30: 4 indexed, 176 not indexed (98 discovered-not-crawled, 45 crawled-not-indexed, 21 stale soft 404). URL Inspection showed crawl/index allowed and self canonical, so the cause is Google's quality selection, not a technical block. Search traffic is brand-only; 87 external links, all to `/en`.
 - Policy (user-approved): non-English pages are `noindex,follow` (meta + `X-Robots-Tag`) and dropped from hreflang, except allowlisted hubs `/de/download`, `/es/download`, `/ja/download`. Pages with no English variant keep indexing. Source of truth: `indexableLocalizedPaths` / `shouldNoindexLocalizedPath` in `web/src/lib/seo/indexing.ts`.
 - The sitemap now lists only indexable URLs: the 5 hubs plus the English variants of the featured landing slugs (supersedes the 80-URL selection above).

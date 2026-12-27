@@ -320,11 +320,8 @@ test('focused landing pages have usable SSR, accurate schemas and deliberate loc
             assert.deepEqual(schema.find(item => item['@type'] === 'FAQPage').mainEntity.map(item => item.acceptedAnswer.text), content.faqs.map(item => item.a));
             assert.equal(
                 xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${config.slug}</loc>`),
-                (lang === 'en' && !['loom', 'tumblr'].includes(config.id))
-                    || (lang === 'zh' && ['cctv', 'kugou'].includes(config.id))
-                    || (lang === 'ru' && config.id === 'ok')
-                    || (lang === 'ja' && config.id === 'niconico'),
-                `${config.slug} must respect the index-focus sitemap selection`,
+                true,
+                `${config.slug} must list every routed language`,
             );
             const directory = await load('src/routes/[lang]/download/+page.ts').load({ params: { lang } });
             assert(directory.cards.some(item => item.slug === config.slug));
@@ -357,9 +354,8 @@ test('RUTUBE has dedicated localized pages and matching source, phone and FAQ gu
             assert(rendered.html.includes(escapeText(value)), `${lang}: ${value}`);
         }
         assert(rendered.head.includes(escapeText(content.metaTitle)), lang);
-        // Index focus: only the English variant is indexable and listed.
-        assert.equal(xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${slug}</loc>`), lang === 'en', lang);
-        assert.equal(xml.includes(`hreflang="${lang}" href="https://freesavevideo.online/${lang}/download/${slug}"`), lang === 'en', lang);
+        assert(xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${slug}</loc>`), lang);
+        assert(xml.includes(`hreflang="${lang}" href="https://freesavevideo.online/${lang}/download/${slug}"`), lang);
         if (lang !== 'en') assert.notEqual(content.lede, landing.locales.en.lede, lang);
     }
     setTestLocale('en');
@@ -376,7 +372,6 @@ test('Aparat has real English and Persian pages without inventing Persian app ro
     assert.equal(routing.isLangPrefixedPath(path), true);
     assert.deepEqual(indexing.getLocalizedRoute(path), { lang: 'fa', path: '/download/aparat-video-downloader' });
     assert.equal(indexing.getLocalizedRoute('/fa/download/youtube-download'), null);
-    // Aparat is an Iranian platform, so its Persian page keeps its own indexing.
     assert.equal(indexing.shouldNoindexLocalizedPath('/download/aparat-video-downloader', 'fa'), false);
     assert.equal(indexing.shouldNoindexLocalizedPath('/download/aparat-video-downloader', 'en'), false);
 });
@@ -537,8 +532,8 @@ test('Dailymotion landing is fully localized in every supported language with ac
     setTestLocale('en');
     const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
     for (const lang of supportedLanguages) {
-        assert.equal(xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${slug}</loc>`), lang === 'en', lang);
-        assert.equal(xml.includes(`hreflang="${lang}" href="https://freesavevideo.online/${lang}/download/${slug}"`), lang === 'en', lang);
+        assert(xml.includes(`<loc>https://freesavevideo.online/${lang}/download/${slug}</loc>`), lang);
+        assert(xml.includes(`hreflang="${lang}" href="https://freesavevideo.online/${lang}/download/${slug}"`), lang);
     }
 });
 
@@ -590,12 +585,12 @@ test('all directory, home and related links resolve in their advertised language
     }
     assert.deepEqual(routes.getDownloadSeoLanguages('youtube-playlist-to-mp3'), ['en', 'zh']);
     assert.deepEqual(routes.getDownloadSeoLanguages('batch-video-downloader'), ['en']);
-    // Chinese-platform pages are routed in every supported language (AI crawlers request them),
-    // while their Chinese pages stay indexable.
+    // Chinese-platform pages are routed in every supported language (AI crawlers request them)
+    // and every translation is indexable.
     assert.deepEqual(routes.getDownloadSeoLanguages('bilibili-video-download'), [...supportedLanguages]);
     assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/download/bilibili-video-download', 'zh'), false);
     assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/guide/douyin-download-guide', 'zh'), false);
-    assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/download/bilibili-video-download', 'ko'), true);
+    assert.equal(load('src/lib/seo/indexing.ts').shouldNoindexLocalizedPath('/download/bilibili-video-download', 'ko'), false);
     assert.deepEqual(routes.getDownloadSeoLanguages('does-not-exist'), []);
     const detail = load('src/routes/[lang]/download/[slug]/+page.ts');
     assert(detail.entries().some(item => item.lang === 'en' && item.slug === 'youtube-playlist-to-mp3'));
@@ -666,7 +661,7 @@ test('alternative articles replace the combined URL with independent indexable p
     for (const slug of ['cobalt-tools-alternative', 'savefrom-alternative', '9xbuddy-alternative', 'jdownloader-online-alternative']) {
         const article = getLearnPage(slug);
         assert(article);
-        assert(!sitemap.includes(`/en/learn/${slug}</loc>`));
+        assert(sitemap.includes(`/en/learn/${slug}</loc>`));
         const result = await route.load({ params: { lang: 'en', slug } });
         assert.equal(result.article, article);
         const rendered = articleComponent.render({ data: result });
@@ -1109,7 +1104,7 @@ test('TikTok sitemap dates track the edited pages without refreshing unrelated c
     const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
     const entries = [...xml.matchAll(/<url>(.*?)<\/url>/gs)].map(match => match[1]);
     const tiktokEntries = entries.filter(entry => /\/(download|guide)\/tiktok-/.test(entry));
-    assert.equal(tiktokEntries.length, 1, 'only the English TikTok landing is indexable');
+    assert(tiktokEntries.length > supportedLanguages.length, 'translated TikTok pages must be listed');
     for (const entry of tiktokEntries) assert(entry.includes(`<lastmod>${tiktokContentUpdatedAt}</lastmod>`));
     for (const entry of entries.filter(entry => !tiktokEntries.includes(entry))) {
         assert(!entry.includes(`<lastmod>${tiktokContentUpdatedAt}</lastmod>`));
@@ -1142,41 +1137,31 @@ test('Spanish, French and Vietnamese SEO titles retain native diacritics', () =>
     }
 });
 
-test('sitemap contains only indexed pages and the selected landing pages', async () => {
+test('sitemap lists every routed page in every language and nothing noindexed', async () => {
     const { shouldNoindexLocalizedPath } = load('src/lib/seo/indexing.ts');
-    const response = load('src/routes/sitemap.xml/+server.ts').GET();
-    const xml = await response.text();
-    assert(xml.includes('<loc>https://freesavevideo.online/en/download/google-drive-video-downloader</loc>'));
-    assert(!xml.includes('/zh/download/google-drive-video-downloader'));
-    const hubs = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/es/download', '/ja/download'];
-    for (const path of hubs) assert(xml.includes(`<loc>https://freesavevideo.online${path}</loc>`));
-    const slugs = ['suno-downloader', 'youtube-download', 'youtube-long-video-downloader', 'aparat-video-downloader', 'dailymotion-video-downloader', 'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader', 'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader', 'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download', 'pinterest-video-download', 'tiktok-no-watermark', 'wechat-channels-video-downloader', 'cctv-video-downloader', 'ok-ru-video-downloader', 'niconico-video-downloader', 'kugou-music-downloader', 'podcast-downloader'];
-    const expected = new Set(hubs);
-    for (const slug of slugs) expected.add(`/en/download/${slug}`);
-    // WeChat Channels is a Chinese-market platform, so its Chinese page stays indexable.
-    expected.add('/zh/download/wechat-channels-video-downloader');
-    expected.add('/zh/download/cctv-video-downloader');
-    // Market-specific platform pages: Kugou (zh), OK.ru (ru), Niconico (ja).
-    expected.add('/zh/download/kugou-music-downloader');
-    expected.add('/ru/download/ok-ru-video-downloader');
-    expected.add('/ja/download/niconico-video-downloader');
-    expected.add('/fa/download/aparat-video-downloader');
-    const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+    const { seoLandingSlugs } = load('src/lib/seo/landing-pages.ts');
+    const { guideSlugs } = load('src/lib/seo/guide-pages.ts');
+    const { learnSlugs } = load('src/lib/seo/learn-pages.ts');
+    const { getLearnSeoLanguages } = load('src/lib/seo/learn-locales.ts');
+    const xml = await load('src/routes/sitemap.xml/+server.ts').GET().text();
+    const expected = new Set(['/agents', '/en/clipboard', '/zh/clipboard']);
+    for (const lang of supportedLanguages) for (const page of ['', '/download', '/guide', '/faq', '/learn']) expected.add(`/${lang}${page}`);
+    for (const slug of learnSlugs) for (const lang of getLearnSeoLanguages(slug)) expected.add(`/${lang}/learn/${slug}`);
+    for (const slug of seoLandingSlugs) for (const lang of routes.getDownloadSeoLanguages(slug)) expected.add(`/${lang}/download/${slug}`);
+    for (const slug of guideSlugs) for (const lang of routes.getGuideSeoLanguages(slug)) expected.add(`/${lang}/guide/${slug}`);
+    const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => new URL(m[1]).pathname);
     assert.equal(new Set(locations).size, locations.length);
-    assert.deepEqual(new Set(locations.map(location => new URL(location).pathname)), expected);
-    for (const location of locations) {
-        const [, lang, ...path] = new URL(location).pathname.split('/');
-        assert(!shouldNoindexLocalizedPath('/' + path.join('/'), lang), location);
+    assert.deepEqual(new Set(locations), expected);
+    for (const location of locations.filter(item => item !== '/agents')) {
+        const [, lang, ...path] = location.split('/');
+        assert.equal(shouldNoindexLocalizedPath('/' + path.join('/'), lang), false, location);
     }
     const alternates = [...xml.matchAll(/<xhtml:link[^>]+href="([^"]+)"/g)].map(m => new URL(m[1]).pathname);
-    for (const path of alternates) assert(expected.has(path), `hreflang points at non-indexable ${path}`);
-    // Index-focus policy: translations noindex unless they are allowlisted hubs.
-    assert.equal(shouldNoindexLocalizedPath('/', 'zh'), true);
-    for (const lang of ['de', 'es', 'fr']) assert.equal(shouldNoindexLocalizedPath('/', lang), false, lang);
-    assert.equal(shouldNoindexLocalizedPath('/download/youtube-download', 'de'), true);
-    assert.equal(shouldNoindexLocalizedPath('/download', 'es'), false);
-    assert.equal(shouldNoindexLocalizedPath('/download', 'fr'), true);
-    assert.equal(shouldNoindexLocalizedPath('/', 'en'), false);
+    for (const path of alternates) assert(expected.has(path), `hreflang points at an unlisted page ${path}`);
+    // Private and trust pages stay out of the index in every language.
+    for (const lang of supportedLanguages) for (const path of ['/account', '/settings', '/console-manage-2025/users', '/about/privacy', '/support']) {
+        assert.equal(shouldNoindexLocalizedPath(path, lang), true, `${lang}${path}`);
+    }
     assert(!xml.includes('<lastmod>undefined</lastmod>'));
     assert(!xml.includes('2026-09-03'));
 });

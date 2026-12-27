@@ -2,7 +2,11 @@ import type { RequestHandler } from './$types';
 
 import env from '$lib/env';
 import { supportedSeoLanguages } from '$lib/seo/site';
-import { getDownloadSeoLanguages } from '$lib/seo/route-locales';
+import { seoLandingSlugs } from '$lib/seo/landing-pages';
+import { getGuidePage, guideSlugs } from '$lib/seo/guide-pages';
+import { getLearnPage, learnSlugs } from '$lib/seo/learn-pages';
+import { getLearnSeoLanguages } from '$lib/seo/learn-locales';
+import { getDownloadSeoLanguages, getGuideSeoLanguages } from '$lib/seo/route-locales';
 import { isTiktokLanding, tiktokContentUpdatedAt } from '$lib/seo/tiktok-content';
 import { getPlatformDownloadConfig } from '$lib/seo/platform-download-landings';
 import { shouldNoindexLocalizedPath } from '$lib/seo/indexing';
@@ -13,20 +17,13 @@ const lastModified = {
     site: '2026-09-06',
 };
 
-// Index-focus sitemap (2026-11-30): only URLs that stay indexable under
-// `shouldNoindexLocalizedPath` - English pages plus the localized hubs that
-// already earned impressions. Translated variants are noindex,follow.
-const hubPaths = ['/en', '/de', '/es', '/fr', '/en/download', '/de/download', '/es/download', '/ja/download'];
-// Dedicated pages reviewed in the November 2026 landing-page traffic analysis.
-const featuredLandingSlugs = [
-    'suno-downloader',
-    'youtube-download', 'youtube-long-video-downloader', 'aparat-video-downloader', 'dailymotion-video-downloader',
-    'google-drive-video-downloader', 'vk-video-downloader', 'rutube-video-downloader',
-    'streamable-video-downloader', 'threads-video-downloader', 'bluesky-video-downloader',
-    'twitch-clip-downloader', 'vimeo-video-download', 'reddit-video-download',
-    'pinterest-video-download', 'tiktok-no-watermark',
-    'wechat-channels-video-downloader', 'cctv-video-downloader',
-    'ok-ru-video-downloader', 'niconico-video-downloader', 'kugou-music-downloader', 'podcast-downloader',
+// List every public page in every language it is routed in. Bing (and ChatGPT
+// through it) relies on the translations, so do not trim this for Google alone.
+const hubPages = [
+    { path: '', changefreq: 'daily', priority: '1.0' },
+    { path: '/download', changefreq: 'weekly', priority: '0.8' },
+    { path: '/guide', changefreq: 'weekly', priority: '0.7' },
+    { path: '/faq', changefreq: 'weekly', priority: '0.7' },
 ];
 const priorityLandingLastModified = new Set([
     'youtube-download',
@@ -87,19 +84,33 @@ const urlEntry = (
 
 function generateSitemap(): string {
     const urls: string[] = [];
-    for (const path of hubPaths) {
-        const withoutLang = path.replace(/^\/[^/]+/, '') || '/';
-        const alternates = withoutLang === '/' ? '' : buildAlternateLinks(path);
-        urls.push(urlEntry(`${site}${path}`, lastModified.site, 'weekly', '0.8', alternates));
+    urls.push(urlEntry(`${site}/agents`, '2026-10-05', 'monthly', '0.7'));
+
+    for (const lang of ['en', 'zh']) {
+        const path = `/${lang}/clipboard`;
+        urls.push(urlEntry(`${site}${path}`, '2026-09-05', 'monthly', '0.8', buildAlternateLinks(path, ['en', 'zh'])));
     }
 
-    for (const slug of featuredLandingSlugs) {
+    for (const { path: page, changefreq, priority } of hubPages) {
+        for (const lang of languages) {
+            const path = `/${lang}${page}`;
+            urls.push(urlEntry(`${site}${path}`, lastModified.site, changefreq, priority, buildAlternateLinks(path)));
+        }
+    }
+
+    for (const slug of [undefined, ...learnSlugs]) {
+        const availableLanguages = getLearnSeoLanguages(slug);
+        const updatedAt = slug ? getLearnPage(slug)?.updatedAt : lastModified.site;
+        for (const lang of availableLanguages) {
+            const path = slug ? `/${lang}/learn/${slug}` : `/${lang}/learn`;
+            urls.push(urlEntry(`${site}${path}`, updatedAt, 'weekly', '0.8', buildAlternateLinks(path, availableLanguages)));
+        }
+    }
+
+    for (const slug of seoLandingSlugs) {
         const availableLanguages = getDownloadSeoLanguages(slug);
         const platformConfig = getPlatformDownloadConfig(slug);
-        const indexableLanguages = availableLanguages.filter(
-            (lang) => !shouldNoindexLocalizedPath(`/download/${slug}`, lang),
-        );
-        for (const lang of indexableLanguages) {
+        for (const lang of availableLanguages) {
             const path = `/${lang}/download/${slug}`;
             urls.push(
                 urlEntry(
@@ -119,6 +130,28 @@ function generateSitemap(): string {
                             : undefined,
                     'weekly',
                     '0.9',
+                    buildAlternateLinks(path, availableLanguages),
+                ),
+            );
+        }
+    }
+
+    for (const slug of guideSlugs) {
+        const guide = getGuidePage(slug);
+        if (!guide) continue;
+        const availableLanguages = getGuideSeoLanguages(slug);
+        for (const lang of availableLanguages) {
+            const path = `/${lang}/guide/${slug}`;
+            urls.push(
+                urlEntry(
+                    `${site}${path}`,
+                    isTiktokLanding(guide.landingSlug)
+                        ? tiktokContentUpdatedAt
+                        : ['youtube-download-guide', 'youtube-shorts-download-guide'].includes(slug) && ['en', 'zh'].includes(lang)
+                          ? '2026-09-06'
+                          : undefined,
+                    'monthly',
+                    '0.7',
                     buildAlternateLinks(path, availableLanguages),
                 ),
             );

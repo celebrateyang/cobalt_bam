@@ -15,6 +15,7 @@ const evaluate = (code, file) => {
     const require = name => {
         if (name === 'svelte/internal') return internal;
         if (name === '@sveltejs/kit') return { redirect: (status,location) => { throw { status,location }; } };
+        if (name === '$app/environment') return { building: false };
         if (name === '$lib/seo/language-routing') return {
             getPreferredLanguage: () => 'zh', getRequestCountry: () => 'CN',
             isLangPrefixedPath: path => /^\/(en|zh)(\/|$)/.test(path),

@@ -7,6 +7,7 @@ export const createUserPointsHandler = ({
     getUserByClerkId,
     getActiveMembershipForUser,
     startDownloadProtection,
+    hasPaidOrder = async () => false,
 }) => async (req, res) => {
     const fail = (status, code, message) => res.status(status).json({
         status: "error", error: { code, message },
@@ -29,12 +30,17 @@ export const createUserPointsHandler = ({
             if (!user) return fail(404, "USER_NOT_SYNCED", "User profile has not been synced yet");
             if (user.is_disabled) return fail(403, "ACCOUNT_DISABLED", "This account is not allowed to download.");
         }
-        const membership = await getActiveMembershipForUser(user.id);
+        const [membership, hasPaid] = await Promise.all([
+            getActiveMembershipForUser(user.id),
+            // Only orders the offers, so it must never fail a balance read.
+            hasPaidOrder(user.id).catch(() => false),
+        ]);
         return res.json({
             status: "success",
             data: { user: {
                 points: user.points,
                 membership,
+                has_paid: hasPaid,
                 referral_code: user.referral_code,
                 download_success_count: user.download_success_count,
                 download_protection_active: isDownloadProtected(user),

@@ -16,6 +16,7 @@ import {
     startDownloadProtection,
     getOrCreateClipboardPersonalProfile,
     getActiveMembershipForUser,
+    hasPaidOrder,
     getMembershipFeatureEligibility,
     getUserByClerkId,
     finalizePointsHold,
@@ -1567,7 +1568,7 @@ if (!isClerkApiConfigured) {
         });
 
         router.get("/points", createUserPointsHandler({
-            getAuth, getUserByClerkId, getActiveMembershipForUser,
+            getAuth, getUserByClerkId, getActiveMembershipForUser, hasPaidOrder,
         }));
 
         router.post("/download-protection/start", createUserPointsHandler({

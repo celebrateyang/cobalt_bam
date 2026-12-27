@@ -34,8 +34,8 @@ import {
     verifyWechatpaySignature,
 } from "../payments/wechatpay.js";
 import {
-    NOWPAYMENTS_MEMBERSHIP_PRODUCTS,
-    WECHAT_MEMBERSHIP_PRODUCTS,
+    listNowPaymentsMembershipProducts,
+    listWechatMembershipProducts,
     getMembershipProductDescription,
     getNowPaymentsMembershipProductByKey,
     getWechatMembershipProductByKey,
@@ -55,7 +55,7 @@ import {
 } from "../payments/nowpayments.js";
 import {
     BUYMEACOFFEE_CREDIT_PRODUCTS,
-    BUYMEACOFFEE_MEMBERSHIP_PRODUCTS,
+    listBuyMeACoffeeMembershipProducts,
     isBuyMeACoffeeProductAvailable,
     getBuyMeACoffeeProductByKey,
     isBuyMeACoffeeConfigured,
@@ -284,12 +284,12 @@ const buildPublicProducts = (provider) => {
 };
 
 const buildPublicMembershipProducts = (provider) => {
-    if (provider === "buymeacoffee") return BUYMEACOFFEE_MEMBERSHIP_PRODUCTS.map((product) => ({
+    if (provider === "buymeacoffee") return listBuyMeACoffeeMembershipProducts().map((product) => ({
         ...product, enabled: isBuyMeACoffeeConfigured() && isBuyMeACoffeeProductAvailable(product),
     }));
     if (provider === "nowpayments") {
         const enabled = isNowPaymentsConfigured();
-        return NOWPAYMENTS_MEMBERSHIP_PRODUCTS.map((product) => ({
+        return listNowPaymentsMembershipProducts().map((product) => ({
             key: product.key,
             planKey: product.planKey,
             durationDays: product.durationDays,
@@ -298,16 +298,19 @@ const buildPublicMembershipProducts = (provider) => {
             billingType: product.billingType,
             entitlements: product.entitlements,
             limits: product.limits,
+            ...(product.offer ? { offer: product.offer } : {}),
             enabled,
         }));
     }
-    return WECHAT_MEMBERSHIP_PRODUCTS.map((product) => ({
+    return listWechatMembershipProducts().map((product) => ({
         key: product.key,
         planKey: product.planKey,
         durationDays: product.durationDays,
         amountFen: product.amountFen,
         currency: product.currency,
         billingType: "one_time",
+        ...(product.limits ? { limits: product.limits } : {}),
+        ...(product.offer ? { offer: product.offer } : {}),
         enabled: true,
     }));
 };

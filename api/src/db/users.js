@@ -1,4 +1,5 @@
 import { getClient, query, initPool } from "./pg-client.js";
+import { YEARLY_DOWNLOAD_LIMITS, hasYearlyDownloadLimits } from "../payments/yearly-offer.js";
 import { env } from "../config.js";
 import { initFeedbackDatabase } from "./feedback.js";
 import { initReferralDatabase } from "./referrals.js";
@@ -2149,7 +2150,8 @@ export const MEMBERSHIP_PLAN_DOWNLOAD_LIMITS = Object.freeze({
     member_yearly_crypto: MEMBER_DOWNLOAD_LIMITS,
 });
 
-export const getMembershipDownloadLimits = (planKey) => {
+export const getMembershipDownloadLimits = (planKey, periodStart) => {
+    if (hasYearlyDownloadLimits(planKey, periodStart)) return YEARLY_DOWNLOAD_LIMITS;
     const configured = MEMBERSHIP_PLAN_DOWNLOAD_LIMITS[String(planKey || "")];
     return configured || MEMBER_DOWNLOAD_LIMITS;
 };
@@ -2174,7 +2176,7 @@ const startOfChinaMonth = (now = Date.now()) => {
 const normalizeMembershipRow = (row, usage = null) => {
     if (!row) return null;
 
-    const planLimits = getMembershipDownloadLimits(row.plan_key);
+    const planLimits = getMembershipDownloadLimits(row.plan_key, row.current_period_start);
     const limits = {
         dailySuccessfulDownloads: planLimits.dailySuccessfulDownloads,
         monthlySuccessfulDownloads: planLimits.monthlySuccessfulDownloads,
@@ -2246,6 +2248,15 @@ export const getActiveMembershipForUser = async (userId, now = Date.now()) => {
 
     const usage = await getMembershipUsageCounts(userId, now);
     return normalizeMembershipRow(row, usage);
+};
+
+export const hasPaidOrder = async (userId) => {
+    const result = await query(
+        `SELECT EXISTS (SELECT 1 FROM credit_orders WHERE user_id = $1 AND status = 'PAID')
+             OR EXISTS (SELECT 1 FROM membership_orders WHERE user_id = $1 AND status = 'PAID') AS paid;`,
+        [userId],
+    );
+    return result.rows[0]?.paid === true;
 };
 
 export const getMembershipFeatureEligibility = async (

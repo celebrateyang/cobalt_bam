@@ -41,13 +41,13 @@ test("offers three NOWPayments one-time membership passes", () => {
             key: "member_yearly_nowpayments_founder",
             planKey: "member_yearly_crypto",
             durationDays: 365,
-            amountFen: 1999,
+            amountFen: 2999,
             currency: "USD",
             billingType: "one_time",
             entitlements: ["member_download", "video_recording"],
             limits: {
                 dailySuccessfulDownloads: 300,
-                monthlySuccessfulDownloads: 5000,
+                monthlySuccessfulDownloads: 2000,
             },
         },
     ]);
@@ -62,8 +62,9 @@ test("offers three NOWPayments one-time membership passes", () => {
     assert.equal(
         getNowPaymentsMembershipProductByKey(
             "member_yearly_nowpayments_founder",
+            Date.parse("2027-01-11T00:00:00+08:00"),
         )?.amountFen,
-        1999,
+        2999,
     );
     assert.equal(
         getMembershipProductDescription("member_3day_nowpayments"),
@@ -101,8 +102,9 @@ test("offers regular membership prices without reselling the legacy 7-day plan",
             key: "member_yearly",
             planKey: "member_yearly",
             durationDays: 365,
-            amountFen: 50000,
+            amountFen: 29800,
             currency: "CNY",
+            limits: { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 2000 },
         },
     ]);
     assert.equal(getWechatMembershipProductByKey("member_weekly"), undefined);

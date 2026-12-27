@@ -59,7 +59,7 @@ test("explicit admin amount override preserves other payment checks", () => {
 test("membership prices follow the revised BMC catalog", () => {
   assert.deepEqual(
     BUYMEACOFFEE_MEMBERSHIP_PRODUCTS.map(({ durationDays, amountFen }) => [durationDays, amountFen]),
-    [[1, 100], [30, 799], [3, 199], [365, 5000]],
+    [[1, 100], [30, 799], [3, 199], [365, 2999]],
   );
 });
 

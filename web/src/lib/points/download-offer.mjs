@@ -35,6 +35,16 @@ export const selectPassOffer = (products) => products.find(product =>
     typeof product.limits?.dailySuccessfulDownloads === "number" && Number.isSafeInteger(product.limits.dailySuccessfulDownloads) &&
     product.limits.dailySuccessfulDownloads > 0);
 
+/**
+ * Shortest pass first; returning payers see a discounted pass first instead.
+ * @template {{durationDays?: number, offer?: unknown}} T
+ * @param {T[]} passes @param {boolean} hasPaid
+ * @returns {T[]}
+ */
+export const sortPassOffers = (passes, hasPaid) => [...passes].sort((a, b) =>
+    (hasPaid ? Number(Boolean(b.offer)) - Number(Boolean(a.offer)) : 0) ||
+    Number(a.durationDays) - Number(b.durationDays));
+
 /** @param {string | undefined} lang */
 export const shareWebsiteUrl = (lang) =>
     `https://freesavevideo.online/${encodeURIComponent(lang || "en")}/`;

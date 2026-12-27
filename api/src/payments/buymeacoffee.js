@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { YEARLY_DOWNLOAD_LIMITS, matchYearlyPaidAmount, withYearlyOffer } from "./yearly-offer.js";
 
 const DEFAULT_PRODUCTS = Object.freeze([
   {
@@ -53,16 +54,20 @@ export const BUYMEACOFFEE_CREDIT_PRODUCTS = DEFAULT_PRODUCTS.map((product) => ({
 
 export const BUYMEACOFFEE_MEMBERSHIP_PRODUCTS = [
   ["1day", 1, 100, "587018"],
-  ["monthly", 30, 799, "583009"], ["3day", 3, 199, "583007"], ["yearly", 365, 5000, "583011"],
+  ["monthly", 30, 799, "583009"], ["3day", 3, 199, "583007"], ["yearly", 365, 2999, "583011"],
 ].map(([period, durationDays, amountFen, productId]) => ({
   key: `member_${period}_buymeacoffee`, kind: "membership",
   planKey: `member_${period}`, durationDays, amountFen, currency: "USD",
   billingType: "one_time", entitlements: ["member_download", "ai_video_studio", "video_recording", "random_chat"],
-  limits: { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 5000 },
+  limits: durationDays === 365 ? YEARLY_DOWNLOAD_LIMITS
+    : { dailySuccessfulDownloads: 300, monthlySuccessfulDownloads: 5000 },
   productId: clean(process.env[`BUYMEACOFFEE_MEMBER_${durationDays}_ID`]) || productId,
   checkoutUrl: clean(process.env[`BUYMEACOFFEE_MEMBER_${durationDays}_URL`]) || `https://buymeacoffee.com/bambooyang/e/${productId}`,
   requiresExpansion: true,
 }));
+
+export const listBuyMeACoffeeMembershipProducts = (now = Date.now()) =>
+  BUYMEACOFFEE_MEMBERSHIP_PRODUCTS.map((product) => withYearlyOffer(product, now));
 
 export const isBuyMeACoffeeProductEnabled = (product) => {
   try {
@@ -80,8 +85,8 @@ export const isBuyMeACoffeeProductAvailable = (product) =>
 export const isBuyMeACoffeeConfigured = () =>
   Boolean(clean(process.env.BUYMEACOFFEE_WEBHOOK_SECRET));
 
-export const getBuyMeACoffeeProductByKey = (key) =>
-  [...BUYMEACOFFEE_CREDIT_PRODUCTS, ...BUYMEACOFFEE_MEMBERSHIP_PRODUCTS]
+export const getBuyMeACoffeeProductByKey = (key, now = Date.now()) =>
+  [...BUYMEACOFFEE_CREDIT_PRODUCTS, ...listBuyMeACoffeeMembershipProducts(now)]
     .find((product) => product.key === key && isBuyMeACoffeeProductEnabled(product)) || null;
 
 export const getBuyMeACoffeeProductById = (productId) =>
@@ -121,8 +126,9 @@ export const parseBuyMeACoffeePurchaseEvent = (payload, { allowAmountMismatch = 
   if (extras.length !== 1 || Number(extras[0]?.quantity) !== 1) {
     return { ok: false, code: "INVALID_PRODUCT_QUANTITY" };
   }
-  const product = getBuyMeACoffeeProductById(extras[0]?.id);
-  if (!product) return { ok: false, code: "UNKNOWN_PRODUCT" };
+  const listed = getBuyMeACoffeeProductById(extras[0]?.id);
+  if (!listed) return { ok: false, code: "UNKNOWN_PRODUCT" };
+  const paidAt = Number(data.created_at) > 0 ? Number(data.created_at) * 1000 : Date.now();
 
   const answers = Array.isArray(extras[0]?.question_answers)
     ? extras[0].question_answers
@@ -132,11 +138,14 @@ export const parseBuyMeACoffeePurchaseEvent = (payload, { allowAmountMismatch = 
     .filter((answer) => /^(cpt|mbr)_[A-Za-z0-9_-]{10,64}$/.test(answer)))];
   if (orderCodes.length > 1) return { ok: false, code: "AMBIGUOUS_ORDER_CODE" };
   const outTradeNo = orderCodes[0];
-  if (outTradeNo && !outTradeNo.startsWith(product.kind === "membership" ? "mbr_" : "cpt_")) {
+  if (outTradeNo && !outTradeNo.startsWith(listed.kind === "membership" ? "mbr_" : "cpt_")) {
     return { ok: false, code: "ORDER_KIND_MISMATCH" };
   }
 
   const amountFen = Math.round(Number(data.amount) * 100);
+  // Orders are matched on product.amountFen, so it must be the price paid.
+  const product = matchYearlyPaidAmount(listed, amountFen)
+    ? { ...listed, amountFen } : withYearlyOffer(listed, paidAt);
   const currency = clean(data.currency).toUpperCase();
   if (!Number.isSafeInteger(amountFen) || amountFen <= 0 || currency !== product.currency ||
       (!allowAmountMismatch && amountFen !== product.amountFen)) {
@@ -153,7 +162,6 @@ export const parseBuyMeACoffeePurchaseEvent = (payload, { allowAmountMismatch = 
     transactionId,
     supporterEmail: clean(data.supporter_email).toLowerCase(),
     amountFen,
-    paidAt:
-      Number(data.created_at) > 0 ? Number(data.created_at) * 1000 : Date.now(),
+    paidAt,
   };
 };

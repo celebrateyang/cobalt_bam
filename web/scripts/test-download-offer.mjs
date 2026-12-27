@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAvailableOffer, selectCreditOffer, selectPassOffer, shareWebsiteUrl, whatsappRewardUrl } from "../src/lib/points/download-offer.mjs";
+import { isAvailableOffer, selectCreditOffer, selectPassOffer, shareWebsiteUrl, sortPassOffers, whatsappRewardUrl } from "../src/lib/points/download-offer.mjs";
 
 test("availability respects the requested payment currency", () => {
     const product = { key: "points_100", points: 100, amountFen: 100, currency: "CNY", enabled: true };
@@ -32,4 +32,12 @@ test("public share URL contains only the locale; private claim message round-tri
     assert.equal(url.origin, "https://wa.me");
     assert.equal(url.searchParams.get("text"), message);
     assert.equal(shareWebsiteUrl("en").includes("example.com"), false);
+});
+
+test("returning payers see the discounted yearly pass first", () => {
+    const passes = [{ durationDays: 365, offer: { endsAt: 1 } }, { durationDays: 3 }, { durationDays: 30 }];
+    const days = hasPaid => sortPassOffers(passes, hasPaid).map(p => p.durationDays);
+    assert.deepEqual(days(false), [3, 30, 365]);
+    assert.deepEqual(days(true), [365, 3, 30]);
+    assert.deepEqual(sortPassOffers([{ durationDays: 365 }, { durationDays: 3 }], true).map(p => p.durationDays), [3, 365]);
 });

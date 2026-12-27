@@ -1,3 +1,7 @@
+import { YEARLY_DOWNLOAD_LIMITS, withYearlyOffer } from "./yearly-offer.js";
+
+// Regular prices. Sell and display through the list/get helpers below, which
+// apply the current yearly offer.
 export const WECHAT_MEMBERSHIP_PRODUCTS = Object.freeze([
     Object.freeze({
         key: "member_3day",
@@ -17,10 +21,9 @@ export const WECHAT_MEMBERSHIP_PRODUCTS = Object.freeze([
         key: "member_yearly",
         planKey: "member_yearly",
         durationDays: 365,
-        // Seasonal offer (disabled): restore this price alongside the account-page promo.
-        // amountFen: 29800,
-        amountFen: 50000,
+        amountFen: 29800,
         currency: "CNY",
+        limits: YEARLY_DOWNLOAD_LIMITS,
     }),
 ]);
 
@@ -58,19 +61,25 @@ export const NOWPAYMENTS_MEMBERSHIP_PRODUCTS = Object.freeze([
         key: "member_yearly_nowpayments_founder",
         planKey: "member_yearly_crypto",
         durationDays: 365,
-        amountFen: 1999,
+        amountFen: 2999,
         currency: "USD",
         billingType: "one_time",
         entitlements: NOWPAYMENTS_MEMBERSHIP_ENTITLEMENTS,
-        limits: NOWPAYMENTS_MEMBERSHIP_LIMITS,
+        limits: YEARLY_DOWNLOAD_LIMITS,
     }),
 ]);
 
-export const getWechatMembershipProductByKey = (key) =>
-    WECHAT_MEMBERSHIP_PRODUCTS.find((product) => product.key === key);
+export const listWechatMembershipProducts = (now = Date.now()) =>
+    WECHAT_MEMBERSHIP_PRODUCTS.map((product) => withYearlyOffer(product, now));
 
-export const getNowPaymentsMembershipProductByKey = (key) =>
-    NOWPAYMENTS_MEMBERSHIP_PRODUCTS.find((product) => product.key === key);
+export const listNowPaymentsMembershipProducts = (now = Date.now()) =>
+    NOWPAYMENTS_MEMBERSHIP_PRODUCTS.map((product) => withYearlyOffer(product, now));
+
+export const getWechatMembershipProductByKey = (key, now = Date.now()) =>
+    listWechatMembershipProducts(now).find((product) => product.key === key);
+
+export const getNowPaymentsMembershipProductByKey = (key, now = Date.now()) =>
+    listNowPaymentsMembershipProducts(now).find((product) => product.key === key);
 
 export const getMembershipProductDescription = (key) => {
     if (key === "member_3day") return "3-day membership";

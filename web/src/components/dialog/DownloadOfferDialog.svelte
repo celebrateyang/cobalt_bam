@@ -5,8 +5,9 @@
     import { t } from "$lib/i18n/translations";
     import { currentApiURL } from "$lib/api/api-url";
     import { accountPath, fetchCurrentUserPointsProfile } from "$lib/points/ui";
-    import { isAvailableOffer, OFFER_PROVIDER, SHARE_REWARD_POINTS } from "$lib/points/download-offer.mjs";
+    import { isAvailableOffer, OFFER_PROVIDER, SHARE_REWARD_POINTS, sortPassOffers } from "$lib/points/download-offer.mjs";
     import { trackTopupPrompt, trackShareRewardStep } from "$lib/analytics/commerce";
+    import { formatOfferEnd } from "$lib/membership/yearly-offer";
     import DialogContainer from "./DialogContainer.svelte";
     import ShareRewardPanel from "$components/points/ShareRewardPanel.svelte";
     import OfferIcon from "$components/points/OfferIcon.svelte";
@@ -17,7 +18,8 @@
     export let requiredPoints: number;
     export let redirectPath: string | null = null;
     type Offer = { key: string; points?: number; durationDays?: number; amountFen: number; currency: string; enabled?: boolean; billingType?: string;
-        limits?: { dailySuccessfulDownloads?: number } };
+        limits?: { dailySuccessfulDownloads?: number; monthlySuccessfulDownloads?: number };
+        offer?: { endsAt: number; regularAmountFen: number } };
     let credits: Offer[] = [];
     let passes: Offer[] = [];
     let selected: "membership" | "credit" | "free" = "membership";
@@ -83,7 +85,7 @@
         credits = creditResult.status === "fulfilled" ? creditResult.value.filter((p: Offer) => isAvailableOffer(p, currency) && !p.key.startsWith("points_test_") && Number(p.points) > 0).sort((a: Offer, b: Offer) => Number(a.points) - Number(b.points)) : [];
         // Do not offer an additional pass when membership state is unknown or active.
         passes = passResult.status === "fulfilled" && profile.status === "fulfilled" && profile.value && !profile.value.membershipActive
-            ? passResult.value.filter((p: Offer) => isAvailableOffer(p, currency) && Number(p.durationDays) > 0 && p.billingType === "one_time").sort((a: Offer, b: Offer) => Number(a.durationDays) - Number(b.durationDays)) : [];
+            ? sortPassOffers<Offer>(passResult.value.filter((p: Offer) => isAvailableOffer(p, currency) && Number(p.durationDays) > 0 && p.billingType === "one_time"), profile.value.hasPaid === true) : [];
         failed = creditResult.status === "rejected" || passResult.status === "rejected" || profile.status === "rejected" ||
             (profile.status === "fulfilled" && !profile.value);
         loading = false;
@@ -160,8 +162,10 @@
                         <section class="plan offer-card recommended">
                             <div class="plan-heading"><h3>{$t("dialog.offer.pass_title", { days: pass.durationDays })}</h3>
                             <div class="plan-price">
+                            {#if pass.offer}<span class="badge">{$t("auth.membership_new_year_offer")}</span>{/if}
                             <strong class="price">{price(pass)}</strong></div></div>
-                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if}</p>
+                            {#if pass.offer}<p class="offer-until">{$t("auth.membership_offer_until", { date: formatOfferEnd(pass.offer.endsAt, $page.params.lang), price: price({ ...pass, amountFen: pass.offer.regularAmountFen }) })}</p>{/if}
+                            <p>{$t("dialog.offer.pass_body", { days: pass.durationDays })} {#if pass.limits?.dailySuccessfulDownloads}{$t("dialog.offer.pass_limit", { count: pass.limits.dailySuccessfulDownloads })}{/if} {#if pass.durationDays === 365 && pass.limits?.monthlySuccessfulDownloads}{$t("auth.membership_monthly_limit", { limit: pass.limits.monthlySuccessfulDownloads })}{/if}</p>
                             <button class="offer-action offer-action--primary" disabled={busy} aria-busy={busyAction === "membership"} on:click={() => buy("membership", pass)}>
                                 {#if busyAction === "membership"}<span class="offer-spinner" aria-hidden="true"></span>{/if}
                                 <span>{busyAction === "membership" ? $t("dialog.offer.opening") : $t("dialog.offer.buy_pass", { days: pass.durationDays })}</span>
@@ -271,6 +275,7 @@
     h3, p { margin: 0; }
     h3 { font-size: 17px; line-height: 1.4; }
     p { font-size: 13px; line-height: 1.6; }
+    .offer-until { color: var(--offer-ink); font-weight: 700; }
     .balance, .note { color: var(--subtext); }
     .credit-benefit { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--accent-strong) 30%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--accent) 10%, var(--background)); color: var(--offer-ink); font-weight: 700; }
     .credit-benefit-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 20%, var(--background)); }

@@ -18,6 +18,7 @@ export type PointsHelpSection =
   | "contact";
 
 export type CurrentUserPointsProfile = {
+  hasPaid?: boolean;
   points: number | null;
   membershipActive: boolean;
   membership: {
@@ -129,6 +130,7 @@ export const fetchCurrentUserPointsProfile =
     return {
       points: typeof user?.points === "number" ? user.points : null,
       membershipActive: user?.membership?.active === true,
+      hasPaid: user?.has_paid === true,
       membership: user?.membership ?? null,
       downloadSuccessCount: Number(user?.download_success_count ?? 0) || 0,
       downloadProtectionActive: user?.download_protection_active === true,

@@ -19,6 +19,7 @@
         signOut,
         signUp,
     } from "$lib/state/clerk";
+    import { formatOfferEnd } from "$lib/membership/yearly-offer";
     import { currentApiURL } from "$lib/api/api-url";
     import { fetchUserPoints } from "$lib/api/user-points";
     import {
@@ -101,6 +102,7 @@
         enabled?: boolean;
         entitlements?: string[];
         limits?: MembershipLimits;
+        offer?: { endsAt: number; regularAmountFen: number };
     };
 
     type MembershipOrder = {
@@ -656,34 +658,23 @@
         }
         if (product.durationDays === 365) {
             const perMonth = `${formatAmount(Math.round(product.amountFen / 12), product.currency)} / ${$t("auth.membership_month_short")}`;
-            return $t("auth.membership_yearly_subtitle", { price: perMonth });
+            return $t(product.offer ? "auth.membership_yearly_promo_subtitle" : "auth.membership_yearly_subtitle", { price: perMonth });
         }
         const perMonth =
             product.key === "member_yearly"
                 ? `${formatAmount(Math.round(product.amountFen / 12), product.currency)} / ${$t("auth.membership_month_short")}`
                 : `${formatAmount(product.amountFen, product.currency)} / ${$t("auth.membership_month_short")}`;
-        /* Seasonal offer (disabled): restore with the API promotional price.
-        if (
-            selectedPaymentProvider === "wechat" &&
-            product.key === "member_yearly"
-        ) {
-            return $t("auth.membership_yearly_promo_subtitle", {
-                price: perMonth,
-            });
-        }
-        */
         return product.key === "member_yearly"
             ? $t("auth.membership_yearly_subtitle", { price: perMonth })
             : $t("auth.membership_monthly_subtitle");
     };
 
-    /* Seasonal offer helper (disabled).
-    const formatMembershipOriginalYearlySubtitle = () => {
-        const perMonth = `${formatAmount(Math.round(50000 / 12), "CNY")} / ${$t("auth.membership_month_short")}`;
-        return $t("auth.membership_yearly_subtitle", { price: perMonth });
-    };
-
-    */
+    const offerUntilText = (product: MembershipProduct) => product.offer
+        ? $t("auth.membership_offer_until", {
+            date: formatOfferEnd(product.offer.endsAt, $page.params.lang),
+            price: formatAmount(product.offer.regularAmountFen, product.currency),
+        })
+        : "";
 
     const membershipProductHasEntitlement = (
         product: MembershipProduct,
@@ -696,6 +687,7 @@
     let displayedCreditProducts: CreditProduct[] = [];
     let membershipProducts: MembershipProduct[] = [];
     let publicMembershipLimits: MembershipLimits | null = null;
+    $: yearlyOfferProduct = membershipProducts.find((product) => product.offer && product.enabled !== false) ?? null;
     let creditProductsLoading = false;
     let membershipProductsLoading = false;
     let creditProductsErrorKey = "";
@@ -2372,6 +2364,13 @@
                         </details>
                     </section>
 
+                    {#if yearlyOfferProduct}
+                        <button type="button" class="yearly-offer-banner" on:click={() => scrollToRequestedAccountSection("membership", "yearly")}>
+                            <strong>{$t("auth.membership_new_year_offer")}: {$t("auth.membership_yearly")} {formatAmount(yearlyOfferProduct.amountFen, yearlyOfferProduct.currency)}</strong>
+                            <span>{offerUntilText(yearlyOfferProduct)}</span>
+                        </button>
+                    {/if}
+
                     <section class="card topup-card" bind:this={topupSectionEl}>
                         <div class="topup-header">
                             <div class="topup-title">
@@ -2625,13 +2624,6 @@
                                                     <div class="product-points">
                                                         {membershipPlanLabel(product.planKey)}
                                                     </div>
-                                                    <!-- Seasonal offer (disabled): restore with the API promotional price.
-                                                    {#if selectedPaymentProvider === "wechat" && product.key === "member_yearly"}
-                                                        <div class="subtext product-subtitle product-subtitle-original">
-                                                            {formatMembershipOriginalYearlySubtitle()}
-                                                        </div>
-                                                    {/if}
-                                                    -->
                                                     <div class="subtext product-subtitle">
                                                         {formatMembershipProductSubtitle(product)}
                                                     </div>
@@ -2646,18 +2638,11 @@
                                                             {$t("auth.badge_recommended")}
                                                         </span>
                                                     {/if}
-                                                    <!-- Seasonal offer (disabled): rename auth.membership_teacher_day_offer for the next campaign.
-                                                    {#if selectedPaymentProvider === "wechat" && product.key === "member_yearly"}
+                                                    {#if product.offer}
                                                         <span class="membership-promotion-label">
-                                                            {$t("auth.membership_teacher_day_offer")}
+                                                            {$t("auth.membership_new_year_offer")}
                                                         </span>
                                                     {/if}
-                                                    {#if selectedPaymentProvider === "wechat" && product.key === "member_yearly"}
-                                                        <div class="product-original-price">
-                                                            {formatAmount(50000, "CNY")}
-                                                        </div>
-                                                    {/if}
-                                                    -->
                                                     <div class="product-price">
                                                         {formatAmount(
                                                             product.amountFen,
@@ -2667,8 +2652,15 @@
                                                 </div>
                                             </div>
 
+                                            {#if product.offer}
+                                                <p class="subtext membership-offer-until">{offerUntilText(product)}</p>
+                                            {/if}
+
                                             <div class="membership-benefits">
                                                 <span>{$t("auth.membership_benefit_no_points")}</span>
+                                                {#if isYearlyProduct && product.limits?.monthlySuccessfulDownloads}
+                                                    <span>{$t("auth.membership_monthly_limit", { limit: product.limits.monthlySuccessfulDownloads })}</span>
+                                                {/if}
                                                 {#if membershipProductHasEntitlement(product, "ai_video_studio")}
                                                     <span>{$t("auth.membership_benefit_ai_video")}</span>
                                                 {/if}
@@ -3874,15 +3866,6 @@
         letter-spacing: -0.02em;
     }
 
-    /* Seasonal offer styles (disabled).
-    .product-original-price {
-        color: var(--subtext);
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1;
-        text-decoration: line-through;
-    }
-
     .membership-promotion-label {
         color: var(--red);
         font-size: 12px;
@@ -3891,18 +3874,41 @@
         text-align: right;
     }
 
-    */
+    .membership-offer-until {
+        padding: 0;
+        font-weight: 700;
+    }
+
+    .yearly-offer-banner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        width: 100%;
+        padding: 14px 16px;
+        border: 1px solid var(--red);
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--red) 8%, var(--button));
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .yearly-offer-banner strong {
+        font-size: 16px;
+    }
+
+    .yearly-offer-banner span {
+        color: var(--subtext);
+        font-size: 13px;
+        line-height: 1.4;
+    }
 
     .product-subtitle {
         padding: 0;
         opacity: 0.85;
     }
 
-    /* Seasonal offer style (disabled).
-    .product-subtitle-original {
-        text-decoration: line-through;
-    }
-    */
 
     .product-left {
         display: flex;

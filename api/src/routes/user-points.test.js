@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createUserPointsHandler } from "./user-points.js";
 
-const fixture = ({ userId = "clerk_user", user = null, startDownloadProtection } = {}) => {
+const fixture = ({ userId = "clerk_user", user = null, startDownloadProtection, hasPaidOrder } = {}) => {
     const reads = [];
     const membership = { active: true };
     const handler = createUserPointsHandler({
@@ -10,6 +10,7 @@ const fixture = ({ userId = "clerk_user", user = null, startDownloadProtection }
         getUserByClerkId: async id => { reads.push(id); return user; },
         getActiveMembershipForUser: async id => { reads.push(id); return membership; },
         startDownloadProtection,
+        ...(hasPaidOrder ? { hasPaidOrder } : {}),
     });
     const res = {
         statusCode: 200, headers: {},
@@ -29,6 +30,15 @@ test("reads current balance for authenticated identity without changing the user
     assert.equal(f.res.body.data.user.membership, f.membership);
     assert.equal(f.res.body.data.user.referral_code, "abc");
     assert.equal(f.res.headers["Cache-Control"], "no-store");
+});
+
+test("paid history is reported and never breaks a balance read", async () => {
+    const user = { id: 17, points: 5 };
+    const read = async hasPaidOrder => { const f = fixture({ user, hasPaidOrder }); await f.handler({}, f.res); return f.res; };
+    assert.equal((await read(async id => id === 17)).body.data.user.has_paid, true);
+    const failed = await read(async () => { throw new Error("offline"); });
+    assert.equal(failed.statusCode, 200);
+    assert.equal(failed.body.data.user.has_paid, false);
 });
 
 test("explicit download action activates before reading membership and returns real zero balance", async () => {

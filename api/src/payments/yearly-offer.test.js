@@ -10,10 +10,10 @@ const bmcYearly = (now) => listBuyMeACoffeeMembershipProducts(now).find((p) => p
 
 test("yearly prices switch exactly at Beijing midnight on both ends", () => {
     for (const [time, cny, usd] of [
-        ["2026-12-26T23:59:59.999", 29800, 2999],
+        ["2026-12-26T23:59:59.999", 50000, 2999],
         ["2026-12-27T00:00:00", 16800, 1999],
         ["2027-01-10T23:59:59.999", 16800, 1999],
-        ["2027-01-11T00:00:00", 29800, 2999],
+        ["2027-01-11T00:00:00", 50000, 2999],
     ]) {
         const now = at(time);
         const wechat = getWechatMembershipProductByKey("member_yearly", now);
@@ -21,7 +21,7 @@ test("yearly prices switch exactly at Beijing midnight on both ends", () => {
         assert.equal(getNowPaymentsMembershipProductByKey("member_yearly_nowpayments_founder", now).amountFen, usd, time);
         assert.equal(bmcYearly(now).amountFen, usd, time);
         assert.deepEqual(wechat.offer, cny === 16800
-            ? { endsAt: YEARLY_OFFER.endsAt, regularAmountFen: 29800 } : undefined);
+            ? { endsAt: YEARLY_OFFER.endsAt, regularAmountFen: 50000 } : undefined);
     }
 });
 

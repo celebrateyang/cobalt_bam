@@ -50,7 +50,7 @@ const landings: Record<string, Record<Lang, Content>> = {
         },
         zh: {
             metaTitle: 'TikTok 无水印视频下载 | FreeSaveVideo',
-            metaDescription: '粘贴 TikTok 分享链接，保存没有跳动水印的 MP4；图集帖子可以挑图片保存。能否去水印要看 TikTok 有没有干净的版本。',
+            metaDescription: '粘贴 TikTok 分享链接，保存没有跳动水印的 MP4；图集帖子可以挑图片保存。支持单条视频、图集和 vm.tiktok.com、vt.tiktok.com 短链接。能否去水印要看 TikTok 有没有干净的版本。',
             h1: 'TikTok 无水印视频下载',
             lede: '粘贴 TikTok 链接，保存没有跳动标志的视频。如果是图集，就直接保存图片。',
             heroTags: ['视频', '图集', '分享短链接'],
@@ -96,7 +96,7 @@ const landings: Record<string, Record<Lang, Content>> = {
         },
         zh: {
             metaTitle: 'TikTok 播放列表批量下载 | FreeSaveVideo',
-            metaDescription: '打开公开的 TikTok 播放列表，勾选想要的视频一次下完。没有播放列表时，也可以每行粘贴一个视频链接。',
+            metaDescription: '打开公开的 TikTok 播放列表，勾选想要的视频一次下完，每个视频一个文件、用原标题命名，哪个失败了只重下那一个。没有播放列表时，也可以每行粘贴一个视频链接批量下载。',
             h1: 'TikTok 播放列表批量下载',
             lede: '粘贴公开的 TikTok 播放列表链接，勾选要保存的视频，不用一条条复制。',
             heroTags: ['公开播放列表', '多个链接', '想下哪个勾哪个'],
@@ -141,7 +141,7 @@ const landings: Record<string, Record<Lang, Content>> = {
         },
         zh: {
             metaTitle: 'TikTok 音频下载：保存音乐和原声 | FreeSaveVideo',
-            metaDescription: '只保存 TikTok 视频里的音乐或人声。粘贴视频链接，选择音频，就能得到声音文件，一般是 M4A 或 MP3。',
+            metaDescription: 'TikTok 音频下载：只保存 TikTok 视频里的音乐或人声。粘贴视频链接，开始前选择音频，就能得到声音文件，一般是 M4A 或 MP3。要用视频的链接，音乐页面的链接不行。',
             h1: 'TikTok 音频下载',
             lede: '粘贴 TikTok 视频链接，切换到音频，只留下声音。',
             heroTags: ['音乐', '人声', 'M4A 或 MP3'],
@@ -194,7 +194,7 @@ const guides: Record<string, Record<Lang, GuideContent>> = {
         },
         zh: {
             metaTitle: '手机和电脑怎么保存 TikTok 视频',
-            metaDescription: '下载的 TikTok 视频在 iPhone、安卓和电脑上存在哪里，怎么放进相册，保存失败时该怎么办。',
+            metaDescription: '下载的 TikTok 视频在 iPhone、安卓和电脑上存在哪里，怎么放进相册，保存失败时该怎么办。也说明昨天能用的链接今天为什么打不开，以及扩展提示开始下载后怎么确认文件已经存好。',
             lede: '下载完找不到 TikTok 视频，或者能播放却存不下来？看看文件在哪里，再试试下面的办法。',
             stepsTitle: '下载没完成时',
             steps: ['用浏览器无痕窗口打开这条 TikTok。如果放不出来，说明它不是公开的。', '从分享按钮重新复制链接，旧的视频文件地址过一段时间会失效。', '视频出来了却保存不了，就照弹窗里的提示做。', '重试之前先看浏览器的下载记录，文件可能已经在里面了。'],
@@ -215,7 +215,7 @@ const guides: Record<string, Record<Lang, GuideContent>> = {
     'tiktok-collection-download': {
         en: {
             metaTitle: 'How to Download Several TikToks at Once',
-            metaDescription: 'Find the playlists on a TikTok profile, download the videos together and sort out the ones that fail or are missing.',
+            metaDescription: 'Find the playlists on a TikTok profile, download the videos together and sort out the ones that fail or are missing. No playlist? Paste links one per line.',
             lede: 'A creator’s series is easier to save as a playlist than video by video. This is how to find it, and what to do if there is none.',
             stepsTitle: 'When some videos are missing',
             steps: [
@@ -238,7 +238,7 @@ const guides: Record<string, Record<Lang, GuideContent>> = {
         },
         zh: {
             metaTitle: '怎么一次下载多个 TikTok 视频',
-            metaDescription: '在 TikTok 主页找到播放列表，把视频一起下载，并处理失败和缺少的条目。',
+            metaDescription: '在 TikTok 主页找到播放列表，把视频一起下载，并处理失败和缺少的条目。主页没有播放列表时，可以把视频链接逐行粘贴进来；视频会按列表的顺序下载。',
             lede: '作者的系列视频，用播放列表保存比一条条下载省事。下面说明在哪里能找到，没有播放列表又该怎么办。',
             stepsTitle: '少了几个视频怎么办',
             steps: ['对照 TikTok 里的播放列表，看看少了哪些。', '用无痕窗口打开缺少的视频。放不出来，就是私密、已删除或有地区限制。', '能播放的话，单独粘贴它的链接。', '只重试失败的那几个，已经下好的不用再下。'],
@@ -281,7 +281,7 @@ const guides: Record<string, Record<Lang, GuideContent>> = {
         },
         zh: {
             metaTitle: '怎么保存 TikTok 里的声音并设成铃声',
-            metaDescription: '把 TikTok 里的音乐或原声存下来，了解为什么比整首歌短，以及怎么设成手机铃声或放进剪辑软件。',
+            metaDescription: '把 TikTok 里的音乐或原声存下来，了解为什么比整首歌短、有人在说话时怎么挑视频，以及怎么设成安卓或 iPhone 的手机铃声、放进剪辑软件。',
             lede: '想把 TikTok 里的声音做成铃声、放进视频，或者只是想听？下面说明怎么挑视频，存下来之后又怎么用。',
             stepsTitle: '声音和想的不一样',
             steps: ['下载下来是视频？先切换到“音频”，再粘贴一次链接。', '比想象的短？找一条用了同一个声音、时间更长的 TikTok。', '有人在说话？在 TikTok 点开声音页面，挑一条没有人声的视频。', '旧设备放不出来？先把 M4A 转成 MP3。'],

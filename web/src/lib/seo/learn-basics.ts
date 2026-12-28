@@ -236,7 +236,7 @@ export const basicLearnPages: LearnPage[] = [
         slug: 'video-download-errors-explained',
         title: 'Why a video download fails and how to fix it',
         description:
-            'No result, no sound, low quality or a file you cannot find: the usual causes and what to try first.',
+            'No result, no sound, low quality or a file you cannot find: the usual causes of a failed video download and what to try first before you paste the link again.',
         updatedAt,
         readingTime: '5 min read',
         category: 'Troubleshooting',
@@ -535,7 +535,7 @@ export const basicLearnPages: LearnPage[] = [
         slug: 'extract-audio-from-short-videos',
         title: 'How to get the sound from a TikTok, Reel or Short',
         description:
-            'Save the music or voice from a short video as MP3, find the full song, and turn the clip into a ringtone.',
+            'Save the music or voice from a TikTok, Reel or YouTube Short as MP3, find the full song it comes from, and turn the clip into a ringtone on Android or iPhone.',
         updatedAt,
         readingTime: '4 min read',
         category: 'Audio extraction',

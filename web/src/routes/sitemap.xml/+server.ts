@@ -12,6 +12,9 @@ import { shouldNoindexLocalizedPath } from '$lib/seo/indexing';
 
 const site = env.HOST ? `https://${env.HOST}` : 'https://freesavevideo.online';
 const languages = [...supportedSeoLanguages];
+// These dates are only the starting point for URLs seen for the first time.
+// After the build, scripts/update-sitemap-lastmod.mjs replaces every <lastmod>
+// with the date that page's content last changed (stored in seo-lastmod.json).
 const lastModified = {
     site: '2026-12-27',
     // Landing and guide copy was rewritten in every language on this date.

@@ -1,6 +1,6 @@
 {
   "ui": {
-    "home": "首页", "learn": "使用指南", "updated": "更新于", "quick": "快速解答", "toc": "本页目录", "compare": "功能一览", "faq": "常见问题", "sources": "资料来源与核实说明", "more": "继续探索", "all": "全部指南", "read": "阅读指南", "open": "打开下载工具", "paste": "粘贴公开视频链接", "continue": "继续", "hint": "将链接带入 FreeSaveVideo，继续选择下载方式。", "how": "查看操作步骤", "note": "没有弹窗广告，无需点击广告，保存步骤清楚。", "formats": "可用格式取决于视频源", "choose": "选择", "save": "保存", "permission": "请只保存你拥有或获准下载的公开视频。", "hubTitle": "公开视频下载与浏览器媒体工具使用指南", "hubDesc": "了解 Cobalt.tools 和 SaveFrom 的替代方案，以及视频、音频、播放列表的保存方法与限制。", "directory": "下载工具目录", "guides": "平台指南", "minutes": "约 5 分钟", "category": "下载工具对比", "needs": "需求", "workflow": "FreeSaveVideo 操作方式", "video": "视频", "audio": "音频", "playlist": "播放列表"
+    "home": "首页", "learn": "使用指南", "updated": "更新于", "quick": "快速解答", "toc": "本页目录", "compare": "功能一览", "faq": "常见问题", "sources": "资料来源与核实说明", "more": "继续探索", "all": "全部指南", "read": "阅读指南", "open": "打开下载工具", "paste": "粘贴公开视频链接", "continue": "继续", "hint": "将链接带入 FreeSaveVideo，继续选择下载方式。", "how": "查看操作步骤", "note": "没有弹窗广告，无需点击广告，保存步骤清楚。", "formats": "可用格式取决于视频源", "choose": "选择", "save": "保存", "permission": "请只保存你拥有或获准下载的公开视频。", "hubTitle": "公开视频下载与浏览器媒体工具使用指南", "hubDesc": "对比 Cobalt.tools 和 SaveFrom 的替代方案，了解在浏览器里保存公开视频、音频和播放列表的方法与限制，以及 FreeSaveVideo 的操作步骤和可用格式。", "directory": "下载工具目录", "guides": "平台指南", "minutes": "约 5 分钟", "category": "下载工具对比", "needs": "需求", "workflow": "FreeSaveVideo 操作方式", "video": "视频", "audio": "音频", "playlist": "播放列表"
   },
   "capability": {
     "video": "支持公开 YouTube 视频和 Shorts；可选画质取决于源文件，高画质视频与音频可能需要合并。",

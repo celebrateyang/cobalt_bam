@@ -76,7 +76,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a Douyin video',
-            d: 'Copy the right Douyin link, avoid search and “jingxuan” pages, and save the video as MP4.',
+            d: 'Copy the right Douyin link in the app or on desktop, avoid search and “jingxuan” feed pages, and save the video as MP4. Also why friends-only videos fail.',
             p: [
                 ['The link that works', 'In the app, tap Share, then Copy link. You get a block of text with a v.douyin.com address inside; you can paste the whole block. On desktop, open the video so the address contains /video/ followed by a number.'],
                 ['The link that does not', 'If the address contains “search” or “jingxuan”, you copied a feed page. Click through to the video first, then copy again. Friends-only and deleted videos cannot be read.'],
@@ -85,7 +85,7 @@ const copy: PlatformCopySet = {
     },
     dya: {
         h: 'Douyin to MP3: Save the Sound of a Video',
-        d: 'Get the music or voice from a Douyin video as an audio file. Switch to audio mode, paste the video link and save.',
+        d: 'Get the music or voice from a Douyin video as an audio file. Switch to audio mode, paste the video’s share link and save the full sound of the clip.',
         l: 'Heard a song or a line on Douyin you want to keep? Paste the video link and save only the sound.',
         s: ['Set the download mode to audio first.', 'Paste the share link of the video that has the sound you want.', 'Save the audio file.'],
         u: 'Links to a video: v.douyin.com or douyin.com/video/…. A link to a Douyin music page does not work, so open a video that uses the track.',
@@ -96,7 +96,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to save the audio from a Douyin video',
-            d: 'Keep only the sound of a Douyin video: choose audio mode first, then paste the video link.',
+            d: 'Keep only the sound of a Douyin video: choose audio mode first, paste the video link rather than the song page, and see why music and voice stay mixed.',
             p: [
                 ['Set audio mode before you paste', 'The audio is taken from the video you link to, so you need the video’s share link, not the page of the song. Switch to audio in the settings, then start the download.'],
                 ['What the file will sound like', 'The result can never be better than the upload. If music and speech were mixed together in the video, they stay mixed in the audio file. A video muted for copyright reasons gives you silence.'],
@@ -116,7 +116,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a Douyin collection',
-            d: 'Turn a Douyin mix (合集) into a checklist, pick the episodes you need and download them as separate tasks.',
+            d: 'Turn a Douyin mix (合集) into a checklist from any episode, pick the ones you need, test one for quality and download the rest as separate tasks.',
             p: [
                 ['Start from any episode', 'You can paste the collection link, or the link of one video that belongs to it. If Douyin publishes the collection details with that video, the rest of the list is loaded for you.'],
                 ['Before you download fifty episodes', 'Untick what you do not need and try one episode first to check the quality. Each video is its own task, so a failed episode can be retried without starting over.'],
@@ -158,7 +158,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a free iQIYI video',
-            d: 'Which iQIYI pages can be saved, why the file has no player ads and why VIP titles do not work.',
+            d: 'Which iQIYI pages can be saved, how to check in a private window that a video is free, why the file has no player ads and why VIP titles do not work.',
             p: [
                 ['Check that the video is free', 'Open the page in a private browser window. If the whole video plays without logging in, copy the iqiyi.com/v_….html address. If you only get a preview, it is a VIP title and cannot be downloaded.'],
                 ['Why saving takes a moment', 'iQIYI delivers the programme in small pieces. They are joined into one MP4 on our server, and the ads shown by the player are left out. Longer programmes take longer.'],
@@ -167,7 +167,7 @@ const copy: PlatformCopySet = {
     },
     hk: {
         h: 'Haokan Video Downloader',
-        d: 'Save videos from Haokan (好看视频), Baidu’s video site, as MP4. Paste a haokan.baidu.com link that contains a vid number.',
+        d: 'Save videos from Haokan (好看视频), Baidu’s video site, as MP4 with sound in the best quality available. Paste a haokan.baidu.com link that contains a vid number.',
         l: 'Paste the link to a Haokan video and save it to your phone or computer as an MP4.',
         s: ['Open the video on Haokan and copy the address.', 'Check that it contains vid= followed by numbers, then paste it here.', 'Save the MP4.'],
         u: 'haokan.baidu.com/v?vid=… pages, including ones you reach from Baidu search. The search results page itself does not work.',
@@ -178,7 +178,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a Haokan video',
-            d: 'Find the vid number in a Baidu Haokan link and save the video as MP4.',
+            d: 'Find the vid number in a Baidu Haokan link, save the video as MP4, and see why the home page, search results and removed videos return nothing.',
             p: [
                 ['Look for “vid=” in the address', 'A Haokan video page looks like haokan.baidu.com/v?vid=123…. Without that number there is no single video to fetch, which is why the home page, Baidu search results and app download pages fail.'],
                 ['The video opens but nothing is returned', 'The uploader may have taken it down, or the page may be cached. Reload it, make sure it still plays, and copy the address again.'],
@@ -198,7 +198,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a Kuaishou video',
-            d: 'Copy a Kuaishou share link on your phone, save the video and find the file afterwards.',
+            d: 'Copy a Kuaishou share link on your phone, paste the whole share text, save the video as MP4 and find the file afterwards in Downloads or the Files app.',
             p: [
                 ['Copying from the app', 'Tap the share arrow and choose Copy link. Kuaishou adds a sentence around the link. You do not have to clean it up; paste everything.'],
                 ['Finding the video on your phone', 'Android browsers put it in Downloads. On iPhone, open the Files app, then use Share and Save Video to move it to Photos.'],
@@ -207,7 +207,7 @@ const copy: PlatformCopySet = {
     },
     nv: {
         h: 'NAVER Video Downloader',
-        d: 'Save NAVER Shorts and NAVER Clip (네이버) videos as MP4. Paste a naver.me, m.naver.com or clip.naver.com link.',
+        d: 'Save NAVER Shorts and NAVER Clip (네이버) videos as MP4 with sound. Paste a naver.me short link, a Shorts link with a mediaId or a clip.naver.com page.',
         l: 'Paste a link from NAVER Shorts or NAVER Clip and save the video as an MP4.',
         s: ['Open the clip and use its share button to copy the link.', 'Paste the naver.me or clip.naver.com link here.', 'Save the MP4.'],
         u: 'naver.me short links, m.naver.com/shorts links that contain a mediaId, and clip.naver.com pages. The Shorts start page alone does not name a video.',
@@ -218,7 +218,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a NAVER video',
-            d: 'Copy a naver.me, NAVER Shorts or NAVER Clip link and save the video as MP4.',
+            d: 'Copy a naver.me, NAVER Shorts or NAVER Clip link and save the video as MP4. Learn why a Shorts link needs a mediaId and what to copy from a NAVER blog.',
             p: [
                 ['A Shorts link needs a mediaId', 'The address m.naver.com/shorts on its own is just the feed. Open one video, tap Share and copy that link. It will either be a naver.me address or contain mediaId=.'],
                 ['Clips inside a blog', 'Clips published on NAVER Blog can be saved from the clip’s own link. A link to the blog post is not always enough, so open the clip first.'],
@@ -227,7 +227,7 @@ const copy: PlatformCopySet = {
     },
     xhs: {
         h: 'Xiaohongshu (RedNote) Video and Photo Downloader',
-        d: 'Save videos, photo sets and live photos from public Xiaohongshu / RedNote posts. Works with xhslink.com share links.',
+        d: 'Save videos, photo sets and live photos from public Xiaohongshu / RedNote posts as MP4 and JPG. Paste an xhslink.com share link and pick the photos you want.',
         l: 'Paste a link to a Xiaohongshu (RedNote) post. A video post gives you an MP4; a photo post lets you choose the pictures you want.',
         s: ['Open the post in Xiaohongshu or RedNote, tap Share and copy the link.', 'Paste the whole share text here. The xhslink.com link inside it is recognised.', 'Save the video, or tick the photos you want from the set.'],
         u: 'Works with xhslink.com, xiaohongshu.com/explore/… and rednote.com links. If the address contains xsec_token, keep it: Xiaohongshu often refuses the page without it.',
@@ -238,7 +238,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to save Xiaohongshu (RedNote) videos and photos',
-            d: 'Get a share link that works outside the app, and save the video or the full photo set from a Xiaohongshu post.',
+            d: 'Get a fresh share link that works outside the app, save the video or the full photo set from a Xiaohongshu post, and see why some posts give only photos.',
             p: [
                 ['Use the Share button every time', 'Links from Xiaohongshu carry a token that expires. An old link in a chat may open the app but fail here. Open the post again and copy a new link.'],
                 ['Video post or photo post?', 'Some posts look like a video but are a slideshow with music. In that case you will see pictures instead of an MP4. That is what the author uploaded.'],
@@ -267,7 +267,7 @@ const copy: PlatformCopySet = {
     },
     igr: {
         h: 'Instagram Reels Downloader',
-        d: 'Save a public Instagram Reel as an MP4 with its original sound. Paste the Reel link, no Instagram account needed.',
+        d: 'Save a public Instagram Reel as a vertical MP4 with its original sound, or keep only the audio. Paste the Reel link, no Instagram account needed.',
         l: 'Paste a Reel link and save the clip with its sound as an MP4 file.',
         s: ['Open the Reel, tap the paper-plane icon and choose Copy link.', 'Paste the link here.', 'Save the MP4. To keep only the music or voice, switch to audio before you start.'],
         u: 'Both instagram.com/reel/… and the /share/reel/… links from the app work.',
@@ -279,7 +279,7 @@ const copy: PlatformCopySet = {
     },
     yts: {
         h: 'YouTube Shorts Downloader',
-        d: 'Save a YouTube Short as a vertical MP4 or keep only its audio. Works with /shorts/ and youtu.be links.',
+        d: 'Save a YouTube Short as a vertical MP4 with sound, or keep only its audio. Works with /shorts/, youtu.be and watch links, and you can choose the quality.',
         l: 'Paste a Shorts link, choose video or audio, and save the file.',
         s: ['On the Short, tap Share and then Copy link.', 'Paste it here and choose the quality, or audio only.', 'Save the file when it is ready.'],
         u: 'youtube.com/shorts/… links work, and so do youtu.be and watch links to the same video.',
@@ -291,7 +291,7 @@ const copy: PlatformCopySet = {
     },
     fb: {
         h: 'Facebook Video Downloader',
-        d: 'Save public Facebook videos, Reels and fb.watch links as MP4, in HD when Facebook has it. No Facebook login needed.',
+        d: 'Save public Facebook videos, Reels and fb.watch links as MP4, in HD when Facebook has it. Paste the share link on your phone or computer. No Facebook login needed.',
         l: 'Paste the link of a public Facebook video or Reel and save it as an MP4.',
         s: ['Open the video on Facebook, tap Share and choose Copy link.', 'Paste the link here. fb.watch short links work too.', 'Save the MP4.'],
         u: 'Videos on pages and profiles, Reels, and fb.watch or facebook.com/share/… links work as long as the video is set to Public (the globe icon).',
@@ -302,7 +302,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a Facebook video',
-            d: 'Check whether a Facebook video is public, copy its link from the app or a computer, and save it as MP4.',
+            d: 'Check whether a Facebook video is public by its globe icon, copy a /videos/, /reel/ or /share/ link from the app or a computer, and save it as MP4.',
             p: [
                 ['Look for the globe icon', 'It sits next to the date of the post and means “Public”. A small group of people or a padlock means the video is limited, and the link will not work here even if you can watch it yourself.'],
                 ['Getting the link on a computer', 'Click the date of the post or open the video full screen. The address should contain /videos/, /reel/ or /share/. A link that just says facebook.com is your news feed.'],
@@ -322,7 +322,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a video from X (Twitter)',
-            d: 'Copy the link of a post on X, choose between several clips in one post, and save videos or GIFs.',
+            d: 'Copy the link of the original post on X, choose between several clips in one post, and save videos or GIFs. Also why GIFs from X have no sound.',
             p: [
                 ['Copy the post, not the video’s web page', 'Use the share icon under the post. If someone quoted the video, open the original post first. The link of the quote post can lead to the wrong media.'],
                 ['GIFs have no sound', 'X turns uploaded GIFs into short looping videos without an audio track. A silent file is therefore normal. If a real video has lost its sound, download it again.'],
@@ -331,7 +331,7 @@ const copy: PlatformCopySet = {
     },
     pin: { g: {
         t: 'How to download a Pinterest video',
-        d: 'Tell a video Pin from an image Pin, copy the Pin link and save the MP4, picture or GIF.',
+        d: 'Tell a video Pin from an image Pin by its play button, copy the Pin or pin.it link and save the MP4, picture or GIF. Board links cannot be saved in one go.',
         p: [
             ['Does the Pin really contain a video?', 'Look for a play button or a running time in the corner. Many Pins that link to a video site are only a still image. In that case, open the original site and copy the link from there.'],
             ['Pin links and board links', 'Open the Pin and use Share, then Copy link. pin.it short links are fine. A board holds many Pins, so its link cannot be downloaded in one go.'],
@@ -339,7 +339,7 @@ const copy: PlatformCopySet = {
     } },
     rd: { g: {
         t: 'How to download a Reddit video with sound',
-        d: 'Why Reddit videos so often end up silent, and how to save one with picture and sound together.',
+        d: 'Why Reddit videos so often end up silent, how to save one with picture and sound joined by pasting the post link, and what to do if the clip has no sound.',
         p: [
             ['Why the sound goes missing', 'Reddit stores the picture and the sound as two separate files. If you save the v.redd.it video directly, you get only the picture. Paste the link of the post instead, and both files are joined.'],
             ['Still silent?', 'Check whether the post itself has a speaker icon. Many clips on Reddit were uploaded without sound. Videos embedded from YouTube or other sites need the link from that site.'],
@@ -347,7 +347,7 @@ const copy: PlatformCopySet = {
     } },
     sn: {
         h: 'Snapchat Spotlight and Story Downloader',
-        d: 'Save Snapchat Spotlight videos and public Stories as MP4 or JPG. Paste the share link, no Snapchat account needed.',
+        d: 'Save Snapchat Spotlight videos and public Stories as MP4 or JPG. Paste a Spotlight, public profile or t.snapchat.com link. No Snapchat account needed.',
         l: 'Paste a Spotlight link or a public Story link from Snapchat and save the clips you want.',
         s: ['In Snapchat, tap Share on the Spotlight or public Story and copy the link.', 'Paste it here.', 'A Spotlight gives you one video. For a Story, choose the Snaps you want.'],
         u: 'Spotlight links, public profiles with a Story (snapchat.com/add/…) and t.snapchat.com short links work.',
@@ -358,7 +358,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download Snapchat Spotlight videos and public Stories',
-            d: 'What can and cannot be saved from Snapchat, and how to copy a Spotlight or Story link.',
+            d: 'What can and cannot be saved from Snapchat, how to copy a Spotlight or public Story link, and why it is best to save a Story on the day you see it.',
             p: [
                 ['Public or private?', 'Spotlight videos and Stories on a public profile can be opened by anyone in a browser. Everything else on Snapchat stays between friends and cannot be downloaded here.'],
                 ['Be quick with Stories', 'A Story link points to whatever is live at that moment. If you want a certain Snap, save it the same day. Spotlight videos usually stay online longer.'],
@@ -367,7 +367,7 @@ const copy: PlatformCopySet = {
     },
     vm: { g: {
         t: 'How to download a Vimeo video',
-        d: 'Copy a Vimeo or player.vimeo.com link, keep the code of unlisted videos and see which videos cannot be saved.',
+        d: 'Copy a Vimeo or player.vimeo.com link, keep the code of unlisted videos, and see why embedded, password-protected or paid videos cannot be saved.',
         p: [
             ['Unlisted videos have a longer link', 'The link of an unlisted Vimeo video has a second code after the number, such as vimeo.com/123456789/abcdef. Copy all of it. Without the code Vimeo acts as if the video did not exist.'],
             ['Videos embedded on another site', 'Some owners allow playback only on their own website. Such a video plays there but fails here. Videos that need a password, a purchase or a login cannot be saved either.'],
@@ -386,7 +386,7 @@ const copy: PlatformCopySet = {
         ],
         g: {
             t: 'How to download a SoundCloud track',
-            d: 'Copy the link of a single SoundCloud track, use a secret link correctly and save the audio.',
+            d: 'Copy the link of a single SoundCloud track, paste a secret link with its full s- code and save the audio. First check for the artist’s own download button.',
             p: [
                 ['Check for the artist’s own download button', 'Some artists offer the original file under More, Download file. If you see that option, use it: the original usually sounds better than any stream.'],
                 ['Secret links', 'An artist can share an unpublished track with a link that ends in s- and a code. Paste the complete link. If the code is cut off, SoundCloud reports that the track does not exist.'],
@@ -436,7 +436,7 @@ const copy: PlatformCopySet = {
     },
     ytl: {
         h: 'YouTube Playlist Downloader',
-        d: 'Paste a public YouTube playlist, tick the videos you want and save them as MP4 or audio without copying every link.',
+        d: 'Paste a public or unlisted YouTube playlist, tick the videos you want and save them as MP4 or audio in one go, without copying every link.',
         l: 'Paste the link of a public playlist and choose which videos to save.',
         s: ['Open the playlist on YouTube and copy the address. It has list= in it.', 'Paste it here and look through the videos.', 'Tick the ones you want, choose video or audio, and start.'],
         u: 'youtube.com/playlist?list=… and videos opened from a playlist (watch?v=…&list=…). A channel page is not a playlist, and automatic mixes change for every viewer, so neither works.',
@@ -449,7 +449,7 @@ const copy: PlatformCopySet = {
     },
     sp: {
         h: 'SOOP (AfreecaTV) Video Downloader',
-        d: 'Save public SOOP replays and Catch clips as MP4. Links from the time when SOOP was called AfreecaTV work too.',
+        d: 'Save public SOOP replays and Catch clips as MP4, with long broadcasts split into parts you can pick. Links from the time when SOOP was called AfreecaTV work too.',
         l: 'Paste the link of a SOOP replay or Catch clip and save it as MP4. SOOP is the new name of AfreecaTV, and most old links still work.',
         s: ['Open the replay or the Catch clip and copy the address from the browser.', 'Paste it here. Long broadcasts come in several parts, so tick the ones you want.', 'Wait until the file is ready and save the MP4.'],
         u: 'vod.sooplive.com/player/… for replays and /player/…/catch for clips. Older links on vod.afreecatv.com and vod.sooplive.co.kr are recognised as well.',

@@ -61,7 +61,7 @@
     "remaining": "Left",
     "pasteFail": "Please paste the link manually.",
     "title": "Video timestamp generator",
-    "intro": "Paste a share link or enter a duration to create timestamps for comments. Free, no sign-in required.",
+    "intro": "Paste a YouTube, Douyin, Kuaishou or Bilibili link to read the duration and chapters, or enter a duration, and get timestamps ready for comments. Free, no sign-in.",
     "url": "Video link or share text (optional)",
     "fetch": "Get duration",
     "failure": "Could not read the duration. Enter it manually.",

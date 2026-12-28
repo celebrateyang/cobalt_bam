@@ -30,10 +30,10 @@
     const localCopy = extraCopy[data.lang];
     const pageTitle = isZh ? '下载指南' : isTh ? 'คู่มือดาวน์โหลดวิดีโอ' : localCopy?.title ?? 'Download Guides';
     const pageDesc = isZh
-        ? '为常见平台提供下载步骤与常见问题，一步一步完成。'
+        ? '抖音、B站、小红书、快手、TikTok、YouTube 等常见平台的下载指南：复制哪种链接能用、下载的文件存在哪里、失败了怎么办，一步一步教你保存公开的视频、图片和音频。'
         : isTh
           ? 'คำแนะนำทีละขั้นตอนสำหรับดาวน์โหลดเนื้อหาสาธารณะจากแพลตฟอร์มยอดนิยม พร้อมข้อจำกัดและวิธีแก้ปัญหาที่พบบ่อย'
-          : localCopy?.desc ?? 'Step-by-step download guides for popular platforms.';
+          : localCopy?.desc ?? 'Step-by-step download guides for TikTok, YouTube, Instagram, Douyin, Bilibili and more: which links work, where your files are saved and how to fix common problems.';
     const featuredDownloads = getHubDownloadLinks(
         6,
         data.lang === 'en' ? 'international' : 'all',

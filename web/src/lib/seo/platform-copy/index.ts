@@ -84,7 +84,7 @@ export const getPlatformLandingCopy = (landingSlug: string, lang: string) => {
     if (!copy?.h || !copy.d || !copy.l || !copy.s || !copy.u || !copy.r) return null;
     const ui = platformHeadings[lang];
     return {
-        metaTitle: `${copy.h} | FreeSaveVideo`,
+        metaTitle: `${copy.t ?? copy.h} | FreeSaveVideo`,
         metaDescription: copy.d,
         metaKeywords: [copy.h],
         h1: copy.h,

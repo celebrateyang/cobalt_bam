@@ -203,6 +203,22 @@ const crossLinkEntries: CrossLinkEntry[] = [
         downloadSlug: 'douyin-mp3-download',
         guideSlug: 'douyin-mp3-download-guide',
     },
+    {
+        platform: 'Xiaohongshu Images',
+        downloadSlug: 'xiaohongshu-image-download',
+    },
+    {
+        platform: 'Video download sites',
+        downloadSlug: 'video-download-sites',
+    },
+    {
+        platform: 'Video from link',
+        downloadSlug: 'download-video-from-link',
+    },
+    {
+        platform: 'Video downloader for PC',
+        downloadSlug: 'video-downloader-for-pc',
+    },
 ];
 
 const entryByDownloadSlug = new Map(
@@ -301,6 +317,8 @@ const englishOnlyDownloadSlugs = new Set([
     'google-drive-video-downloader',
     'batch-video-downloader',
     'playlist-downloader',
+    'download-video-from-link',
+    'video-downloader-for-pc',
 ]);
 
 const strategicDownloadPriority: Map<string, number> = new Map(
@@ -369,6 +387,10 @@ export const isDownloadAvailableInLanguage = (slug: string, lang: string): boole
 export const topicalRelatedDownloadSlugs: Record<string, string[]> = {
     ...Object.fromEntries(platformDownloadConfigs.map(item => [item.slug, platformDownloadConfigs.filter(other => other.id !== item.id).map(other => other.slug)])),
     'wechat-channels-video-downloader': ['wechat-video-download', 'douyin-no-watermark', 'xiaohongshu-video-download', 'kuaishou-no-watermark', 'bilibili-video-download', 'tiktok-no-watermark'],
+    'xiaohongshu-image-download': ['xiaohongshu-video-download', 'douyin-no-watermark', 'weibo-video-download', 'kuaishou-no-watermark', 'bilibili-video-download', 'wechat-channels-video-downloader'],
+    'video-download-sites': ['douyin-no-watermark', 'bilibili-video-download', 'xiaohongshu-video-download', 'wechat-channels-video-downloader', 'kuaishou-no-watermark', 'youtube-download'],
+    'download-video-from-link': ['youtube-download', 'tiktok-no-watermark', 'instagram-video-download', 'facebook-video-download', 'video-downloader-for-pc', 'batch-video-downloader'],
+    'video-downloader-for-pc': ['youtube-download', 'batch-video-downloader', 'playlist-downloader', 'tiktok-no-watermark', 'bilibili-video-download', 'download-video-from-link'],
     'wechat-video-download': ['wechat-channels-video-downloader', 'douyin-no-watermark', 'xiaohongshu-video-download', 'bilibili-video-download'],
     'ok-ru-video-downloader': ['vk-video-downloader', 'rutube-video-downloader', 'dailymotion-video-downloader', 'youtube-download'],
     'niconico-video-downloader': ['bilibili-video-download', 'youtube-download', 'dailymotion-video-downloader', 'twitch-clip-downloader'],
@@ -506,6 +528,7 @@ export const topicalRelatedDownloadSlugs: Record<string, string[]> = {
         'youtube-download',
     ],
     'xiaohongshu-video-download': [
+        'xiaohongshu-image-download',
         'douyin-no-watermark',
         'kuaishou-no-watermark',
         'weibo-video-download',

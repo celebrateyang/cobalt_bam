@@ -10,6 +10,7 @@ import { getSocialDownloadContent, socialPlatformForSlug } from '$lib/seo/social
 import { getTiktokLandingContent, isTiktokLanding } from '$lib/seo/tiktok-content';
 import { getPlatformLandingCopy, platformHeadings } from '$lib/seo/platform-copy';
 import { platformDownloadLandings } from '$lib/seo/platform-download-landings';
+import { keywordLandingPages } from '$lib/seo/keyword-landings';
 
 export type SeoLandingFaqItem = {
     q: string;
@@ -133,6 +134,7 @@ const localeWrappers: Record<string, (page: Omit<SeoLandingLocaleContent, 'discl
 
 const landingPages: SeoLandingPage[] = [
     ...platformDownloadLandings,
+    ...keywordLandingPages,
     googleDriveLanding,
     aparatLanding,
     dailymotionLanding,

@@ -31,8 +31,6 @@ export const load: PageLoad = async ({ params }) => {
             return {
                 slug,
                 h1: locale.h1,
-                lede: locale.lede,
-                keywords: locale.metaKeywords.slice(0, 3),
                 guideSlug: guide?.slug ?? null,
             };
         })

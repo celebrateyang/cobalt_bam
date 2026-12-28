@@ -33,8 +33,6 @@
         cards: Array<{
             slug: string;
             h1: string;
-            lede: string;
-            keywords: string[];
             guideSlug: string | null;
         }>;
     };
@@ -123,19 +121,17 @@
 
         <section class="extended" aria-labelledby="additional-heading">
             <div class="section-heading"><div><h2 id="additional-heading">{ui.additional}</h2><p>{ui.additionalNote}</p></div></div>
-            <div class="platform-grid compact">
-                {#each (needle ? additional : additional.slice(0, 48)) as item (item.id)}
-                    <a class="platform" href={`/${data.lang}/`}><PlatformMark name={item.name} logo={item.logo} color={item.color} /><span class="platform-name">{item.name}</span><span class="arrow" aria-hidden="true">↗</span></a>
-                {/each}
-            </div>
+            <!-- Plain names: these sites have no page of their own, so ~1,000
+                 links to the home page only bloated the HTML for crawlers. -->
+            <ul class="site-names">
+                {#each (needle ? additional : additional.slice(0, 48)) as item (item.id)}<li>{item.name}</li>{/each}
+            </ul>
             {#if !needle && additional.length > 48}
                 <details class="all-platforms">
                     <summary>{ui.more} <span aria-hidden="true">＋</span></summary>
-                    <div class="platform-grid compact">
-                        {#each additional.slice(48) as item (item.id)}
-                            <a class="platform" href={`/${data.lang}/`}><PlatformMark name={item.name} logo={item.logo} color={item.color} /><span class="platform-name">{item.name}</span></a>
-                        {/each}
-                    </div>
+                    <ul class="site-names">
+                        {#each additional.slice(48) as item (item.id)}<li>{item.name}</li>{/each}
+                    </ul>
                 </details>
             {/if}
         </section>
@@ -193,8 +189,8 @@
     .platform-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
     .arrow { margin-left: auto; opacity: .35; font-size: 14px; }
     .extended { margin-top: 42px; padding-top: 32px; border-top: 1px solid var(--button-stroke); }
-    .compact .platform { padding: 12px; }
-    .compact .platform-name { font-size: 13px; font-weight: 500; }
+    .site-names { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .site-names li { padding: 6px 12px; border: 1px solid var(--button-stroke); border-radius: 999px; background: var(--background); font-size: 13px; overflow-wrap: anywhere; }
     summary { cursor: pointer; font-size: 14px; font-weight: 600; }
     .all-platforms { margin-top: 20px; }
     .all-platforms > summary { width: fit-content; margin: 0 auto; padding: 12px 22px; border: 1px solid var(--button-stroke); border-radius: 10px; color: var(--accent); }

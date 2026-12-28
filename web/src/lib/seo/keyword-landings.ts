@@ -59,7 +59,6 @@ export const keywordLandingPages: SeoLandingPage[] = [
                             '保存下来有没有水印：要看平台是否提供无水印版本。作者自己加在画面里的文字和标志，哪个网站都去不掉。',
                             '要不要装软件：网页版的打开就能用，适合偶尔下载；经常批量下载的话，再看它能不能处理合集和多个链接。',
                             '会不会要你的账号密码：正常的下载网站只需要视频链接。要你输入抖音、B站等平台密码的网站，不要用。',
-                            '收费方式写没写清楚：FreeSaveVideo 下载前需要登录，下载会按视频时长扣积分，开始前会先检查余额并提示。',
                         ],
                     },
                     {
@@ -78,10 +77,6 @@ export const keywordLandingPages: SeoLandingPage[] = [
                     {
                         q: '支持哪些网站？',
                         a: '抖音、B站、小红书、视频号、快手、微博、YouTube、TikTok、Instagram 等常用网站都有专门支持，下载目录里列出了全部 1100 多个网站。能不能下载还要看具体链接是否公开。',
-                    },
-                    {
-                        q: '需要登录吗？要花钱吗？',
-                        a: '下载前需要登录。下载会用掉积分，大约每分钟视频 2 积分，可以在账号页面查看和购买积分，也可以在“领积分”页面通过活动获得。',
                     },
                     {
                         q: '手机上能用吗？',
@@ -168,7 +163,7 @@ export const keywordLandingPages: SeoLandingPage[] = [
                     },
                     {
                         q: '需要登录小红书吗？',
-                        a: '不需要登录小红书，也不会要你的小红书密码，只要笔记是公开的。在 FreeSaveVideo 下载前需要登录 FreeSaveVideo 账号。',
+                        a: '不需要登录小红书，也不会要你的小红书密码，只要笔记是公开的。',
                     },
                     {
                         q: '保存下来的图片能拿去商用吗？',
@@ -246,10 +241,6 @@ export const keywordLandingPages: SeoLandingPage[] = [
                         a: 'No. Everything runs in your browser. An optional FreeSaveVideo extension for Chrome and Edge can make some sites more reliable on a computer.',
                     },
                     {
-                        q: 'Do I need an account?',
-                        a: 'Yes. You sign in to FreeSaveVideo before downloading, and downloads use points based on video length. Your balance is checked before a download starts.',
-                    },
-                    {
                         q: 'Why does my link not work?',
                         a: 'The video may be private, deleted or region-locked, or the share link may have expired. Copy a fresh link from the Share button and try again after a few minutes.',
                     },
@@ -316,10 +307,6 @@ export const keywordLandingPages: SeoLandingPage[] = [
                     {
                         q: 'Can I download many videos at once on my PC?',
                         a: 'Yes. Paste one link per line. The queue downloads them in order, shows failures separately, and lets you retry only those.',
-                    },
-                    {
-                        q: 'Do I need an account?',
-                        a: 'Yes. You sign in before downloading, and downloads use points based on video length. Your balance is checked before a download starts.',
                     },
                     {
                         q: 'Can it save private or paid videos?',

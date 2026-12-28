@@ -144,6 +144,7 @@ const readableDownloadErrors = new Map([
     ["error.api.bilibili.cdn.not_media", "This Bilibili CDN URL did not return audio or video. Ask the user to paste the original Bilibili video page URL."],
     ["error.api.youtube.login", "YouTube could not be processed because the upstream node may need refreshed YouTube cookies or account tokens. Ask the user to try again later."],
     ["error.api.content.video.age", "This YouTube video is age-restricted and requires a signed-in, age-verified YouTube account. The download was not processed and no points were charged."],
+    ["error.api.content.video.members", "This YouTube video is only available to paying members of its channel and cannot be downloaded. Ask the user to submit a public video. No points were charged."],
     ["error.api.youtube.link.unsupported", "YouTube channel pages are not supported. Ask the user to submit a specific video URL or playlist URL."],
     ["error.api.member.limit.exceeded", "The membership download limit has been reached."],
     ["error.api.membership.limit.exceeded", "The membership download limit has been reached."],

@@ -34,6 +34,7 @@
     "api.content.video.live": "该视频当前正在直播，因此我无法下载。请等直播结束后再试！",
     "api.content.video.private": "该视频是私密的，因此我无法访问。请更改其可见性或尝试其他视频！",
     "api.content.video.age": "该 YouTube 视频设有年龄限制，需要登录 YouTube 并完成年龄验证后才能访问。当前暂时无法下载此视频，请尝试其他无年龄限制的视频。本次失败不会扣除积分。",
+    "api.content.video.members": "该 YouTube 视频仅限频道会员观看，因此无法下载。请尝试其他公开视频。本次失败不会扣除积分。",
     "api.sooplive.age": "该 SOOP 视频设有年龄限制，需要登录 SOOP 并完成年龄验证后才能访问。当前暂时无法下载此视频，请尝试其他无年龄限制的视频。本次失败不会扣除积分。",
     "api.content.video.region": "该视频受地区限制，不允许在下载服务器所在的国家或地区播放，因此暂时无法下载。这并不表示您的链接有误。",
     "api.youtube.disabled": "YouTube 下载服务暂时不可用，请稍后重试。",

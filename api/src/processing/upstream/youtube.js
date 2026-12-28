@@ -122,6 +122,8 @@ export const requestYoutubeUpstream = async ({ payload, ...options }) => {
         return failures.find(isLengthAnswer)
             // Waiting for a busy node is more useful than another node's failure.
             || failures.find((result) => result?.body?.error?.code === "error.api.youtube.clip.busy")
+            // Nodes are updated separately: a specific reason beats a generic failure.
+            || failures.find((result) => result?.body?.error?.code === "error.api.content.video.members")
             || failures.find((result) => result && !result.upstreamFailure)
             || failures.find(Boolean);
     } finally {

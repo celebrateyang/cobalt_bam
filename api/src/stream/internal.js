@@ -9,6 +9,7 @@ import {
     invalidateYoutubeMediaInfo,
     setYoutubeMediaInfo,
 } from "./youtube-media-info-cache.js";
+import { getSourcePin, setSourcePin } from "./tunnel-source-pin.js";
 import { handleHlsPlaylist, isHlsResponse, probeInternalHLSTunnel } from "./internal-hls.js";
 import {
     classifyBilibiliStreamRoute,
@@ -128,6 +129,16 @@ const normalizeCandidateUrls = (streamInfo) => {
 
     return unique;
 };
+
+// Stop trying further candidates after this long, so the browser gets an answer.
+const CANDIDATE_FALLBACK_BUDGET_MS = 10_000;
+
+const startsAtFirstByte = (rangeHeader) =>
+    rangeHeader === "none" || /^bytes=0-/i.test(rangeHeader);
+
+const getResponseTotal = (status, contentRange, contentLength) =>
+    parseContentRangeTotal(contentRange)
+    || (status === 200 ? parseBigIntHeaderValue(contentLength) : 0n);
 
 const safeDestroyBody = (body) => {
     safeDestroyStream(body);
@@ -556,8 +567,17 @@ async function handleGenericStream(streamInfo, res) {
             bytes: bytes || 0,
         });
     };
+    // Candidates of other services can be different files. See tunnel-source-pin.js.
+    const pinsSource = streamInfo.service !== "bilibili"
+        && streamInfo.isHLS !== true
+        && !!streamInfo.originUrl
+        && streamInfo.urlCandidates?.length > 1;
+    const pin = pinsSource ? getSourcePin(streamInfo.originUrl) : null;
+    if (pin) streamInfo.url = pin.url;
+    let transplanted = false;
+
     let candidateUrls =
-        streamInfo.service === "bilibili"
+        streamInfo.service === "bilibili" || pinsSource
             ? normalizeCandidateUrls(streamInfo)
             : [streamInfo.url];
     if (!candidateUrls.length) {
@@ -581,6 +601,10 @@ async function handleGenericStream(streamInfo, res) {
     };
 
     const switchToNextCandidate = (attempt, detail) => {
+        if (pinsSource && Date.now() - startedAt > CANDIDATE_FALLBACK_BUDGET_MS) {
+            return false;
+        }
+
         if (candidateIndex + 1 >= candidateUrls.length) {
             return false;
         }
@@ -604,6 +628,8 @@ async function handleGenericStream(streamInfo, res) {
     const rangeHeader = String(rawHeaders.range || rawHeaders.Range || "none");
     const requestedRange = rangeHeader !== "none";
     const requestedSpan = parseRangeSpanBytes(rangeHeader);
+    // A download that already has bytes may only continue with the same file.
+    const requiredSource = startsAtFirstByte(rangeHeader) ? null : pin;
 
     tunnelDebugLog(
         `[ITUNNEL] id=${internalId} service=${streamInfo.service} reason=prepare target=${getTargetForLog(streamInfo.url)} range=${rangeHeader} requested_span=${requestedSpan ?? "n/a"} max_attempts=${maxAttempts} candidates=${candidateUrls.length}`,
@@ -667,12 +693,32 @@ async function handleGenericStream(streamInfo, res) {
                 }
             }
 
+            const responseTotal = getResponseTotal(status, contentRangeHeader, contentLengthHeader);
+            const isMedia = status === 200 || status === 206;
+            const isDifferentFile = requiredSource && !transplanted && (
+                isMedia
+                    ? (responseTotal && requiredSource.total
+                        ? responseTotal !== requiredSource.total
+                        : streamInfo.url !== requiredSource.url)
+                    : status === 416 && streamInfo.url !== requiredSource.url
+            );
+
+            if (isDifferentFile) {
+                safeDestroyBody(fileResponse.body);
+                if (attempt < maxAttempts && switchToNextCandidate(attempt, "different_file")) continue;
+                return failWithStatus(
+                    502,
+                    "source_file_changed",
+                    ` range=${rangeHeader} expected_total=${requiredSource.total} total=${responseTotal} target=${target}`,
+                );
+            }
+
             const canRetryStatus =
                 attempt < maxAttempts &&
                 transplantRetryableStatuses.has(status);
             const canRetryWithCandidate =
                 canRetryStatus &&
-                streamInfo.service === "bilibili" &&
+                (streamInfo.service === "bilibili" || (pinsSource && status !== 416)) &&
                 switchToNextCandidate(attempt, `status_${status}`);
 
             if (canRetryWithCandidate) {
@@ -704,8 +750,13 @@ async function handleGenericStream(streamInfo, res) {
 
                 reportBilibiliStream(attemptRoute, "error", elapsedMs, 0);
                 await streamInfo.transplant(streamInfo.dispatcher);
+                transplanted = true;
                 refreshCandidateState();
                 continue;
+            }
+
+            if (pinsSource && isMedia) {
+                setSourcePin(streamInfo.originUrl, { url: streamInfo.url, total: responseTotal });
             }
 
             res.status(status);
@@ -797,7 +848,7 @@ async function handleGenericStream(streamInfo, res) {
 
             const canRetryWithCandidate =
                 attempt < maxAttempts &&
-                streamInfo.service === "bilibili" &&
+                (streamInfo.service === "bilibili" || (pinsSource && !res.headersSent)) &&
                 switchToNextCandidate(attempt, "request_failed");
 
             if (canRetryWithCandidate) {
@@ -826,6 +877,7 @@ async function handleGenericStream(streamInfo, res) {
                         0,
                     );
                     await streamInfo.transplant(streamInfo.dispatcher);
+                    transplanted = true;
                     refreshCandidateState();
                     continue;
                 } catch {

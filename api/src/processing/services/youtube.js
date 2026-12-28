@@ -253,6 +253,9 @@ export const parseYtDlpError = (stderrText = "") => {
         return "content.video.region";
     }
 
+    if (/\bchannel['\u2019]s members\b|members-only content|join this channel to get access/.test(stderr)) {
+        return "content.video.members";
+    }
     if (stderr.includes("private video")) return "content.video.private";
     if (stderr.includes("sign in to confirm your age") || stderr.includes("age-restricted")) {
         return "content.video.age";

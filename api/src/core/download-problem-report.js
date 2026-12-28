@@ -17,6 +17,17 @@ const INVALID_LINK_CODES = new Set([
     "error.api.link.invalid",
 ]);
 
+// These answers open a dialog that continues the download another way (episodes,
+// browser handoff), so they are not failures by themselves.
+const GUIDED_CODES = new Set([
+    "error.api.youtube.long_video",
+    "error.api.xinpianchang.browser_required",
+    "error.api.magnific.browser_required",
+]);
+
+// The platform or the author does not let us download this content.
+const CONTENT_RESTRICTED = /^error\.api\.content\.(?:(?:video|post)\.(?:age|live|members|private|region|unavailable)|paid|platform_restricted|region)$/;
+
 const FAILURE_CLASSES = new Set(["browser_failed", "expired", "api_failed", "unconfirmed"]);
 const SUCCESS_CLASSES = new Set(["processed", "delivered"]);
 
@@ -42,13 +53,16 @@ const onlyEverQueued = (attempt) => {
 };
 
 // One of: processed, delivered, browser_failed, expired, cancelled, in_progress,
-// queued_abandoned, unconfirmed, points_insufficient, too_long, invalid_link, api_failed.
+// queued_abandoned, unconfirmed, points_insufficient, too_long, invalid_link, guided,
+// content_restricted, api_failed.
 export const classifyAttempt = (attempt, now = Date.now()) => {
     if (attempt.status !== "success") {
         const code = attempt.error_code || "";
         if (code === "error.api.points.insufficient") return "points_insufficient";
         if (code === "error.api.content.too_long") return "too_long";
         if (INVALID_LINK_CODES.has(code)) return "invalid_link";
+        if (GUIDED_CODES.has(code)) return "guided";
+        if (CONTENT_RESTRICTED.test(code)) return "content_restricted";
         return "api_failed";
     }
     const state = attempt.metadata?.browserOutcome?.state;
@@ -124,7 +138,8 @@ const categorizeUser = (user, groups) => {
 
 const emptyYoutubeStats = () => ({
     attempts: 0, succeeded: 0, failed: 0, inProgress: 0, cancelled: 0,
-    pointsInsufficient: 0, tooLong: 0, invalidLink: 0, queuedAbandoned: 0, successRate: null, topErrors: [],
+    pointsInsufficient: 0, tooLong: 0, invalidLink: 0, queuedAbandoned: 0,
+    guided: 0, contentRestricted: 0, successRate: null, topErrors: [],
 });
 
 export const buildYoutubeStats = (attempts, now = Date.now()) => {
@@ -145,6 +160,8 @@ export const buildYoutubeStats = (attempts, now = Date.now()) => {
         else if (cls === "too_long") stats.tooLong += 1;
         else if (cls === "invalid_link") stats.invalidLink += 1;
         else if (cls === "queued_abandoned") stats.queuedAbandoned += 1;
+        else if (cls === "guided") stats.guided += 1;
+        else if (cls === "content_restricted") stats.contentRestricted += 1;
     }
     const settled = stats.succeeded + stats.failed;
     stats.successRate = settled ? Math.round((stats.succeeded / settled) * 1000) / 1000 : null;

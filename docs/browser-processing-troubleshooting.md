@@ -68,6 +68,12 @@ current window without saving; `--dry-run` prints it from a pod).
   `api/src/core/download-problem-report.js`) from the browser outcome, the
   linked hold and the API error code. Invalid links, length limits,
   cancellations and in-progress downloads are not counted as failures.
+- Since 2026-12-28 two more classes are not failures: `guided` (the answer opens
+  a dialog that continues another way: YouTube videos over an hour, Xinpianchang
+  and Magnific browser handoff) and `content_restricted` (age, region, live,
+  private, members-only, paid or unavailable content). Saved reports are not
+  recalculated: rates from 2026-12-24 to the deploy are too low because the
+  long-video prompt was counted as a failure.
 - Categories: `download_failed` (no successful download at all and at least one
   browser failure, expiry, unconfirmed attempt or unexpected API error — a
   single failure is enough), `repeated_failure` (some success, but one link
@@ -84,6 +90,18 @@ current window without saving; `--dry-run` prints it from a pod).
 - YouTube success rate covers all users' attempts submitted in the window:
   succeeded / (succeeded + failed). Attempts recorded before 2026-12-04 have no
   hold link, so some appear as `unconfirmed` failures.
+
+## One source file per tunnel (2026-12-28)
+
+`urlCandidates` are mirrors of one file only for Bilibili. For Douyin and other
+services they can be different encodings with different sizes. Every `/tunnel`
+range request used to pick a random candidate, so the browser saw the total size
+change (`resume_mismatch_reset`) and restarted from byte 0, or got a 416. The
+tunnel now starts from the selected URL and remembers the file that answered
+(`api/src/stream/tunnel-source-pin.js`, in memory, per API process). If that URL
+fails halfway, only a candidate with the same total size may replace it;
+otherwise the range fails. A request from byte 0 may choose another candidate.
+Bilibili keeps its random spread.
 
 ## YouTube URL refresh per chunk (2026-12-12)
 

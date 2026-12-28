@@ -112,6 +112,8 @@ test("does not guess regional restrictions from ambiguous YouTube failures", () 
         ["Video unavailable", "content.video.unavailable"],
         ["This video is unavailable", "content.video.unavailable"],
         ["Private video", "content.video.private"],
+        ["ERROR: [youtube] rw7xGeckL1w: This video is available to this channel's members on level: Gold (or any higher level). Join this channel to get access to members-only content and other exclusive perks.", "content.video.members"],
+        ["ERROR: [youtube] x: Join this channel to get access to members-only content like this video, and other exclusive perks.", "content.video.members"],
         ["Sign in to confirm your age", "content.video.age"],
         ["Sign in to confirm you're not a bot", "youtube.login"],
         ["HTTP Error 403: Forbidden", "fetch.fail"],

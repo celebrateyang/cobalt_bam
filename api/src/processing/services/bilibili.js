@@ -252,18 +252,28 @@ const setComVideoId = (url, id, avParameter = 'aid') => {
     url.searchParams.set(av ? avParameter : 'bvid', av ? av[1] : id);
 };
 
-const fetchComVideoMeta = async (id) => {
+// -404: no such video (deleted or wrong id); 62002: hidden by Bilibili;
+// 62012: visible to its uploader only. Retrying or another node cannot help.
+export const getBilibiliVideoError = (code) => {
+    if (code === -404 || code === 62002) return "content.video.unavailable";
+    if (code === 62012) return "content.video.private";
+    return null;
+};
+
+const fetchComVideo = async (id) => {
     const url = new URL("https://api.bilibili.com/x/web-interface/view");
     setComVideoId(url, id);
 
     const payload = await fetchBilibiliApi(url);
 
     if (payload?.code !== 0 || !payload?.data) {
-        return null;
+        return { meta: null, error: getBilibiliVideoError(payload?.code) };
     }
 
-    return payload.data;
+    return { meta: payload.data, error: null };
 };
+
+const fetchComVideoMeta = async (id) => (await fetchComVideo(id)).meta;
 
 export async function bilibiliChapterMetadata({ comId, comShortLink, partId }) {
     if (comShortLink) {
@@ -364,9 +374,11 @@ async function com_download(
     preferProgressiveMp4 = false,
     forceProgressiveMp4 = false,
 ) {
-    const meta = preloadedMeta || await fetchComVideoMeta(id);
+    const { meta, error } = preloadedMeta
+        ? { meta: preloadedMeta }
+        : await fetchComVideo(id);
     if (!meta) {
-        return { error: "fetch.fail" };
+        return { error: error || "fetch.fail" };
     }
 
     const selectedPage = getComSelectedPage(meta, partId);
@@ -624,9 +636,11 @@ export default async function({ comId, tvId, comShortLink, partId, epId, filenam
         if (durationOnly) partId ??= patternMatch?.partId;
     }
 
-    const preloadedMeta = comId && (!filenameTitle || preferProgressiveMp4)
-        ? await fetchComVideoMeta(comId).catch(() => null)
+    const preloaded = comId && (!filenameTitle || preferProgressiveMp4)
+        ? await fetchComVideo(comId).catch(() => null)
         : null;
+    if (preloaded?.error) return { error: preloaded.error };
+    const preloadedMeta = preloaded?.meta ?? null;
     if (durationOnly && preloadedMeta) {
         const duration = getComDurationSeconds(preloadedMeta, partId);
         if (duration > 0) return { duration };

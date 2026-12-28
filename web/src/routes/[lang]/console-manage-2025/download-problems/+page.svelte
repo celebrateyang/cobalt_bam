@@ -56,6 +56,8 @@
             tooLong: number;
             invalidLink: number;
             queuedAbandoned?: number;
+            guided?: number;
+            contentRestricted?: number;
             successRate: number | null;
             topErrors: { code: string; count: number }[];
         };
@@ -257,7 +259,9 @@
                 {/each}
                 | points blocked {selected.youtube.pointsInsufficient}, too long {selected.youtube.tooLong},
                 invalid link {selected.youtube.invalidLink}, cancelled {selected.youtube.cancelled},
-                left while queued {selected.youtube.queuedAbandoned ?? 0}
+                left while queued {selected.youtube.queuedAbandoned ?? 0},
+                guided to another flow {selected.youtube.guided ?? 0},
+                restricted content {selected.youtube.contentRestricted ?? 0}
             </div>
         {/if}
 

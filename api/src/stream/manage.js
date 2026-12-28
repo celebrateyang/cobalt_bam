@@ -42,9 +42,12 @@ const normalizeUrlCandidateList = (primaryUrl, rawCandidates) => {
     return unique;
 };
 
-const pickRandomCandidateUrl = (primaryUrl, rawCandidates) => {
+// Only Bilibili candidates are mirrors of one file, so only they may be spread
+// at random. Other services list different encodings: start from the selected
+// URL and let stream/internal.js fall back without changing the file.
+const pickCandidateUrl = (service, primaryUrl, rawCandidates) => {
     const candidates = normalizeUrlCandidateList(primaryUrl, rawCandidates);
-    if (candidates.length <= 1) {
+    if (candidates.length <= 1 || service !== 'bilibili') {
         return {
             url: primaryUrl,
             candidates,
@@ -631,7 +634,7 @@ function wrapStream(streamInfo) {
         // For other types, use internal streams as before
         if (typeof url === 'string') {
             const stored = resolveStoredUrl(streamInfo.service, url, streamInfo.urlCandidates);
-            const selected = pickRandomCandidateUrl(stored.url, stored.candidates);
+            const selected = pickCandidateUrl(streamInfo.service, stored.url, stored.candidates);
             streamInfo.urls = createInternalStream(selected.url, {
                 ...streamInfo,
                 urlCandidates: selected.candidates,
@@ -647,7 +650,7 @@ function wrapStream(streamInfo) {
                         ? streamInfo.urlCandidates[idx]
                         : undefined,
                 );
-                const selected = pickRandomCandidateUrl(stored.url, stored.candidates);
+                const selected = pickCandidateUrl(streamInfo.service, stored.url, stored.candidates);
                 streamInfo.urls[idx] = createInternalStream(
                     selected.url,
                     {

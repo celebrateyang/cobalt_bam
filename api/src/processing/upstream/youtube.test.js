@@ -358,3 +358,16 @@ test("YouTube API entry races three nodes while retaining duration checks", asyn
     await new Promise((resolve) => setImmediate(resolve));
     assert.ok(getUpstreamNodes().every((node) => node.inFlight === 0));
 });
+
+test("a members-only answer beats a generic failure, but never a usable download", async t => {
+    setup(t, 3);
+    const fail = code => Response.json({ status: "error", error: { code } }, { status: 400 });
+    let count = 0;
+    globalThis.fetch = async () => fail(["error.api.fetch.fail", "error.api.fetch.fail", "error.api.content.video.members"][count++ % 3]);
+    const request = { payload, returnFailureResponse: true };
+    assert.equal((await requestYoutubeUpstream(request)).body.error.code, "error.api.content.video.members");
+    count = 0;
+    const usable = { status: "tunnel", url: "https://node.example/tunnel?id=1" };
+    globalThis.fetch = async () => count++ === 0 ? fail("error.api.content.video.members") : Response.json(usable);
+    assert.equal((await requestYoutubeUpstream(request)).body.status, "tunnel");
+});

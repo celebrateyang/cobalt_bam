@@ -41,6 +41,14 @@ test("attempts are classified from browser outcome, hold settlement and API erro
         [{ status: "failed", error_code: "error.api.content.too_long" }, "too_long"],
         [{ status: "failed", error_code: "error.api.youtube.link.unsupported" }, "invalid_link"],
         [{ status: "failed", error_code: "error.api.fetch.fail" }, "api_failed"],
+        [{ status: "failed", error_code: "error.api.youtube.long_video" }, "guided"],
+        [{ status: "failed", error_code: "error.api.xinpianchang.browser_required" }, "guided"],
+        [{ status: "failed", error_code: "error.api.magnific.browser_required" }, "guided"],
+        ...["video.age", "video.unavailable", "video.live", "video.region", "video.private", "video.members",
+            "post.age", "post.private", "post.unavailable", "platform_restricted", "paid", "region"]
+            .map((code) => [{ status: "failed", error_code: `error.api.content.${code}` }, "content_restricted"]),
+        [{ status: "failed", error_code: "error.api.youtube.login" }, "api_failed"],
+        [{ status: "failed", error_code: "error.api.content.video.unknown" }, "api_failed"],
     ];
     for (const [fields, expected] of cases) assert.equal(classifyAttempt(attempt(fields), now), expected, JSON.stringify(fields));
 });
@@ -129,6 +137,29 @@ test("youtube success rate counts settled downloads only", () => {
     assert.equal(stats.pointsInsufficient, 1);
     assert.equal(stats.successRate, 0.75);
     assert.deepEqual(stats.topErrors, [{ code: "queue.fetch.crashed", count: 1 }]);
+});
+
+test("guided prompts and restricted content are counted apart from failures", () => {
+    const attempts = [
+        attempt({ metadata: { browserOutcome: { state: "processed" } } }),
+        attempt({ status: "failed", error_code: "error.api.fetch.fail" }),
+        attempt({ status: "failed", error_code: "error.api.youtube.long_video" }),
+        attempt({ status: "failed", error_code: "error.api.youtube.long_video" }),
+        attempt({ status: "failed", error_code: "error.api.content.video.members" }),
+    ];
+    const stats = buildYoutubeStats(attempts, now);
+    assert.equal(stats.attempts, 5);
+    assert.equal(stats.failed, 1);
+    assert.equal(stats.guided, 2);
+    assert.equal(stats.contentRestricted, 1);
+    assert.equal(stats.successRate, 0.5);
+    assert.deepEqual(stats.topErrors, [{ code: "error.api.fetch.fail", count: 1 }]);
+
+    const report = buildDownloadProblemReport({
+        users: [user()], attempts: attempts.slice(2), windowAttempts: [], windowStart: 0, windowEnd: now, now,
+    });
+    assert.equal(report.users.length, 0);
+    assert.equal(report.cohort.withAttempts, 1);
 });
 
 test("replayed queue tasks count once and tasks left in the queue are not failures", () => {

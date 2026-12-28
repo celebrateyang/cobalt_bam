@@ -38,6 +38,7 @@
     "api.content.video.live": "este video está actualmente en vivo, así que aún no puedo descargarlo. ¡espera a que el stream en vivo termine e intenta de nuevo!",
     "api.content.video.private": "este video es privado, así que no puedo acceder a él. ¡cambia su visibilidad o intenta otro!",
     "api.content.video.age": "este video de YouTube tiene restricción de edad y exige iniciar sesión en YouTube para confirmar la edad. ahora mismo no podemos descargarlo; prueba con un video sin restricción de edad. no se descontaron puntos por este intento fallido.",
+    "api.content.video.members": "este video de YouTube es solo para miembros de pago del canal, así que no podemos descargarlo. prueba con un video público. no se descontaron puntos por este intento fallido.",
     "api.sooplive.age": "este video de SOOP tiene restricción de edad y exige iniciar sesión en SOOP para confirmar la edad. ahora mismo no podemos descargarlo; prueba con un video sin restricción de edad. no se descontaron puntos por este intento fallido.",
     "api.content.video.region": "este video está restringido en el país o región del servidor de descarga, por lo que no podemos descargarlo ahora. esto no significa que tu enlace sea incorrecto.",
     "api.youtube.disabled": "Este vídeo de YouTube no está disponible para descargar en este momento. Comprueba que sea público y vuelve a intentarlo más tarde.",

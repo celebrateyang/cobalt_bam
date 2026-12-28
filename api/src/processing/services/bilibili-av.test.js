@@ -55,3 +55,27 @@ for (const id of ['av488102331', 'AV972033666', 'BV1ZvS4YqE4R']) {
         });
     }
 }
+
+test('a deleted or hidden video is reported as such without further attempts', async () => {
+    const original = globalThis.fetch;
+    const upstreams = env.upstreamURLs;
+    try {
+        for (const [code, error] of [[-404, 'content.video.unavailable'], [62002, 'content.video.unavailable'],
+            [62012, 'content.video.private'], [-500, 'fetch.fail']]) {
+            // With a title (batch items) the metadata is only read by the local extractor.
+            for (const filenameTitle of [undefined, 'Known title']) {
+                env.upstreamURLs = filenameTitle || code === -500 ? [] : ['https://node.example/'];
+                const calls = [];
+                globalThis.fetch = async input => {
+                    calls.push(new URL(input));
+                    return Response.json({ code, message: 'x' });
+                };
+                assert.deepEqual(await bilibili({ comId: 'BV1rW4y147FE', filenameTitle }), { error });
+                assert.ok(!calls.some(url => url.hostname === 'node.example' || url.pathname.endsWith('/playurl')));
+            }
+        }
+    } finally {
+        globalThis.fetch = original;
+        env.upstreamURLs = upstreams;
+    }
+});

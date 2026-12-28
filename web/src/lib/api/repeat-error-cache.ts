@@ -14,6 +14,7 @@ export const CACHED_CONTENT_ERRORS = new Set([
     "error.api.content.video.unavailable",
     "error.api.content.video.private",
     "error.api.content.video.age",
+    "error.api.content.video.members",
     "error.api.content.video.region",
     "error.api.content.post.unavailable",
     "error.api.content.post.private",

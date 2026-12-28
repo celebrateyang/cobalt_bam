@@ -185,7 +185,7 @@ export const keywordLandingPages: SeoLandingPage[] = [
             en: en({
                 metaTitle: 'Download Video from Link: Paste a URL, Save MP4 or MP3 | FreeSaveVideo',
                 metaDescription:
-                    'Download a video from a link in your browser: paste a public video URL from YouTube, TikTok, Instagram, Facebook, X and other supported sites, pick video or audio, and save the file. No app to install.',
+                    'Download a video from a link in your browser. Paste a public URL from YouTube, TikTok, Instagram, Facebook or X, pick video or audio, and save the file.',
                 metaKeywords: [
                     'download video from link',
                     'download video from url',
@@ -254,7 +254,7 @@ export const keywordLandingPages: SeoLandingPage[] = [
             en: en({
                 metaTitle: 'Video Downloader for PC: No Install, Works in Chrome and Edge | FreeSaveVideo',
                 metaDescription:
-                    'A video downloader for PC that runs in your browser on Windows 10, Windows 11 and Mac. Paste links from YouTube, TikTok, Instagram and more, queue many at once, and save straight to a folder in Chrome or Edge.',
+                    'A video downloader for PC that runs in your browser on Windows and Mac. Paste many links at once and save them straight to a folder in Chrome or Edge.',
                 metaKeywords: [
                     'video downloader for pc',
                     'video downloader for windows',

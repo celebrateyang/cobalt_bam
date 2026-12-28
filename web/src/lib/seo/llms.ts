@@ -22,8 +22,10 @@ export const buildLlmsFullText = (): string => {
         .map((slug) => {
             const landing = getSeoLandingPage(slug);
             if (!landing) return null;
-            const locale = getSeoLandingLocale(landing, 'en');
-            return `- ${locale.h1}: ${serviceUrl(slug)} -- ${locale.metaDescription}`;
+            // Some pages exist only in Chinese; list them under their own URL.
+            const lang = landing.locales.en ? 'en' : Object.keys(landing.locales)[0];
+            const locale = getSeoLandingLocale(landing, lang);
+            return `- ${locale.h1}: ${serviceUrl(slug, lang)} -- ${locale.metaDescription}`;
         })
         .filter((line): line is string => Boolean(line));
 

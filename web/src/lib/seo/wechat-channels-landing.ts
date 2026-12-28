@@ -65,9 +65,9 @@ export type WechatChannelsUi = {
 };
 
 const zhContent: SeoLandingLocaleContent = {
-    metaTitle: '微信视频号视频下载 - 在线保存视频号原画 MP4，无需安装 | FreeSaveVideo',
+    metaTitle: '视频号视频下载 - 微信视频号链接解析，原画 MP4 | FreeSaveVideo',
     metaDescription:
-        '在线下载微信视频号视频：复制视频号分享链接（weixin.qq.com/sph/...），粘贴到 FreeSaveVideo 即可保存为 MP4，优先原画画质，浏览器直接从腾讯 CDN 下载，手机电脑都能用。',
+        '在线解析微信视频号视频：复制视频号分享链接（weixin.qq.com/sph/...），粘贴进来就能提取并保存为 MP4，优先原画画质，浏览器直接从腾讯 CDN 下载，手机电脑都能用。',
     metaKeywords: [
         '视频号视频下载',
         '微信视频号下载',
@@ -80,7 +80,7 @@ const zhContent: SeoLandingLocaleContent = {
         'WeChat Channels video downloader',
     ],
     h1: '微信视频号视频下载',
-    lede: '复制视频号的分享链接，粘贴到下方输入框，几秒内解析出可保存的 MP4。默认优先原画，视频由你的浏览器直接从腾讯 CDN 下载，不经过我们的服务器中转。',
+    lede: '复制视频号的分享链接，粘贴到下方输入框，几秒内解析并提取出可保存的 MP4。默认优先原画，视频由你的浏览器直接从腾讯 CDN 下载，不经过我们的服务器中转。',
     quickAnswer:
         '下载微信视频号视频的方法：在微信中打开视频号视频，点右上角「…」选择「复制链接」，得到形如 https://weixin.qq.com/sph/xxxx 的分享链接；把链接粘贴到 FreeSaveVideo 视频号下载页并点击解析，即可保存为 MP4 文件。仅支持公开可访问的视频，优先提供原画，其次 H.264，最后 H.265 编码版本。',
     reviewedAt: WECHAT_CHANNELS_REVIEWED_AT,

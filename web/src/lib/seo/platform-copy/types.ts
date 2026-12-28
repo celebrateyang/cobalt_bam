@@ -1,7 +1,8 @@
 /** Copy for one platform, written separately for each language. */
 export type PlatformCopy = {
     /** Landing page. Omitted when that language already has its own dedicated landing page. */
-    h?: string; // H1 and title
+    h?: string; // H1, and the title unless t is set
+    t?: string; // title, when it should say more than the H1
     d?: string; // meta description
     l?: string; // lede
     s?: string[]; // steps

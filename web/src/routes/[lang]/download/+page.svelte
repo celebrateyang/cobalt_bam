@@ -190,7 +190,7 @@
     .arrow { margin-left: auto; opacity: .35; font-size: 14px; }
     .extended { margin-top: 42px; padding-top: 32px; border-top: 1px solid var(--button-stroke); }
     .site-names { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .site-names li { padding: 6px 12px; border: 1px solid var(--button-stroke); border-radius: 999px; background: var(--background); font-size: 13px; overflow-wrap: anywhere; }
+    .site-names :global(li) { padding: 6px 12px; border: 1px solid var(--button-stroke); border-radius: 999px; background: var(--background); font-size: 13px; overflow-wrap: anywhere; }
     summary { cursor: pointer; font-size: 14px; font-weight: 600; }
     .all-platforms { margin-top: 20px; }
     .all-platforms > summary { width: fit-content; margin: 0 auto; padding: 12px 22px; border: 1px solid var(--button-stroke); border-radius: 10px; color: var(--accent); }

@@ -151,6 +151,7 @@ type FeedbackDialog = Dialog & {
     type: "feedback",
     title?: string,
     initialVideoUrl?: string,
+    initialPhenomenon?: string,
 };
 
 type XinpianchangDownloadDialog = Dialog & {

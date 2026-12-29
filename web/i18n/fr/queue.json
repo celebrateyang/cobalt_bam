@@ -27,6 +27,9 @@
     "save_started": "Enregistrement démarré",
     "network_stalled_waiting": "Le réseau est temporairement lent. Le téléchargement attend toujours les données et reprendra automatiquement.",
     "connection_suspect": "Le serveur de téléchargement envoie des données, mais ton navigateur ne reçoit rien. Essaie de changer de réseau (Wi-Fi ou données mobiles), de désactiver le VPN, le proxy ou le logiciel de sécurité, ou d'utiliser un autre navigateur.",
+    "slow_network": "Ta connexion à ce site est lente (téléchargement à environ {{ value }}). Le téléchargement peut être très long ou échouer en cours de route. Essaie un réseau plus rapide ou désactive ton VPN ou proxy.",
+    "slow_network_feedback": "Ta connexion fonctionne bien ? Dis-le-nous",
+    "slow_network_report": "La page indique que ma connexion est lente (téléchargement à environ {{ value }}), mais mon réseau fonctionne normalement.",
     "eta": {
         "minutes": "environ {{ value }} min restantes",
         "under_minute": "moins d'une minute restante"

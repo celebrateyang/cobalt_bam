@@ -11,12 +11,13 @@
     export let id: string;
     export let title = "";
     export let initialVideoUrl = "";
+    export let initialPhenomenon = "";
     export let dismissable = true;
 
     let close: () => void;
 
     let videoUrl = initialVideoUrl;
-    let phenomenon = "";
+    let phenomenon = initialPhenomenon;
     let suggestion = "";
     let loading = false;
     let error = "";

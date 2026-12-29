@@ -15,6 +15,8 @@
     import { hasFetchResumeStateForTask } from "$lib/state/task-manager/fetch-resume";
     import { canRetryOriginalAudio } from "$lib/task-manager/retry-request";
     import { describeRemaining, estimateRemainingMs } from "$lib/task-manager/eta";
+    import { slowNetworkItems } from "$lib/task-manager/slow-network";
+    import { createDialog } from "$lib/state/dialogs";
 
     import type { CobaltQueueItem, UUID } from "$lib/types/queue";
     import type { CobaltCurrentTasks } from "$lib/types/task-manager";
@@ -244,6 +246,22 @@
             $currentTasks[worker.workerId]?.progress?.connectionSuspect === true
         ));
 
+    $: slowSpeed = (info.state === "running" || info.state === "error") && !retrying
+        ? $slowNetworkItems[id]
+        : undefined;
+    $: slowSpeedText = slowSpeed === undefined
+        ? ""
+        : `${Math.max(1, Math.round(slowSpeed / 1024))} KB/s`;
+
+    // Opens in place even when signed out: leaving for the sign-in page could
+    // interrupt the download, and the dialog also lists other contact options.
+    const reportSlowNetwork = () => createDialog({
+        id: "feedback",
+        type: "feedback",
+        initialVideoUrl: info.originalRequest?.url ?? "",
+        initialPhenomenon: $t("queue.slow_network_report", { value: slowSpeedText }),
+    });
+
     $: MediaTypeIcon = itemIcons[info.mediaType];
 
     const getPointsSummary = (points?: CobaltQueueItem["points"]) => {
@@ -319,6 +337,13 @@
         {#if showConnectionSuspectNotice}
             <div class="network-stalled-notice" role="status" aria-live="polite">
                 {$t("queue.connection_suspect")}
+            </div>
+        {:else if slowSpeedText}
+            <div class="network-stalled-notice">
+                <span>{$t("queue.slow_network", { value: slowSpeedText })}</span>
+                <button class="slow-network-feedback" on:click={reportSlowNetwork}>
+                    {$t("queue.slow_network_feedback")}
+                </button>
             </div>
         {:else if showNetworkStalledNotice}
             <div class="network-stalled-notice" role="status" aria-live="polite">
@@ -545,6 +570,22 @@
         color: var(--gray);
         font-size: 12px;
         line-height: 1.4;
+    }
+
+    .slow-network-feedback {
+        display: block;
+        margin-top: 4px;
+        padding: 4px 0;
+        border: none;
+        background: none;
+        box-shadow: none;
+        color: var(--secondary);
+        font: inherit;
+        font-weight: 600;
+        text-align: start;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
     }
 
     .file-status.error:not(.retrying) {

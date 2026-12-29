@@ -36,6 +36,7 @@
         "test:tunnel-retry": "node --test ./scripts/test-tunnel-auto-retry.mjs",
         "test:duplicate-download": "node --test ./scripts/test-duplicate-download.mjs",
         "test:eta-leave-guard": "node --test ./scripts/test-eta-leave-guard.mjs",
+        "test:slow-network": "node --test ./scripts/test-slow-network.mjs",
         "test:clerk-router": "node --test ./scripts/test-clerk-router.mjs",
         "test:fetch-streaming": "node --test ./scripts/test-fetch-streaming.mjs",
         "test:fetch-resume-stall": "node --test ./scripts/test-fetch-resume-stall.mjs",

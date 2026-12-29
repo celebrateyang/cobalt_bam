@@ -15,6 +15,7 @@ import { offerReferralGift } from "$lib/state/referral-gift";
 import { ensureDownloadWakeLock } from "$lib/task-manager/download-wake-lock";
 import { ensureDownloadLifecycleReporting } from "$lib/task-manager/download-lifecycle";
 import { ensureLeaveGuard } from "$lib/task-manager/leave-guard";
+import { ensureSlowNetworkCheck } from "$lib/task-manager/slow-network";
 import { claimExpiredTunnelRetry } from "$lib/task-manager/auto-retry";
 
 import type { CobaltQueue, CobaltQueueItem, CobaltQueueItemRunning, UUID } from "$lib/types/queue";
@@ -304,6 +305,7 @@ export function addItem(item: CobaltQueueItem) {
     ensureDownloadWakeLock(queue);
     ensureDownloadLifecycleReporting(queue);
     ensureLeaveGuard(queue);
+    ensureSlowNetworkCheck(queue);
     schedule();
 }
 

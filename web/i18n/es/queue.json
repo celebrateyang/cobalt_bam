@@ -27,6 +27,9 @@
     "save_started": "Guardado iniciado",
     "network_stalled_waiting": "La red está temporalmente lenta. La descarga sigue esperando datos y continuará automáticamente.",
     "connection_suspect": "El servidor de descarga está enviando datos, pero tu navegador no recibe nada. Prueba a cambiar de red (Wi-Fi o datos móviles), desactivar la VPN, el proxy o el software de seguridad, o usar otro navegador.",
+    "slow_network": "Tu conexión con este sitio es lenta (descarga a unos {{ value }}). La descarga puede tardar mucho o fallar a mitad. Prueba con una red más rápida o desactiva la VPN o el proxy.",
+    "slow_network_feedback": "¿Tu conexión funciona bien? Cuéntanoslo",
+    "slow_network_report": "La página indica que mi conexión es lenta (descarga a unos {{ value }}), pero mi red funciona con normalidad.",
     "eta": {
         "minutes": "quedan unos {{ value }} min",
         "under_minute": "queda menos de un minuto"

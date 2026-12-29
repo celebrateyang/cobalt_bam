@@ -27,6 +27,9 @@
     "save_started": "Speichern gestartet",
     "network_stalled_waiting": "Das Netzwerk ist vorübergehend langsam. Der Download wartet weiter auf Daten und wird automatisch fortgesetzt.",
     "connection_suspect": "Der Download-Server sendet Daten, aber dein Browser empfängt nichts. Wechsle das Netzwerk (WLAN oder mobile Daten), deaktiviere VPN, Proxy oder Sicherheitssoftware oder nutze einen anderen Browser.",
+    "slow_network": "Deine Verbindung zu dieser Website ist langsam (Download mit etwa {{ value }}). Der Download kann lange dauern oder zwischendurch abbrechen. Nutze ein schnelleres Netzwerk oder schalte VPN oder Proxy aus.",
+    "slow_network_feedback": "Deine Verbindung ist in Ordnung? Sag uns Bescheid",
+    "slow_network_report": "Die Seite meldet eine langsame Verbindung (Download mit etwa {{ value }}), aber mein Netzwerk funktioniert normal.",
     "eta": {
         "minutes": "noch etwa {{ value }} Min.",
         "under_minute": "noch weniger als eine Minute"

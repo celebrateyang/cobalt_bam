@@ -27,6 +27,9 @@
     "save_started": "Simpan dimulai",
     "network_stalled_waiting": "Jaringan untuk sementara lambat. Pengunduhan masih menunggu data dan akan dilanjutkan secara otomatis ketika koneksi pulih.",
     "connection_suspect": "Server unduhan sedang mengirim data, tetapi browser kamu tidak menerimanya. Coba ganti jaringan (Wi-Fi atau data seluler), matikan VPN, proxy, atau perangkat lunak keamanan, atau gunakan browser lain.",
+    "slow_network": "Koneksi kamu ke situs ini lambat (kecepatan unduh sekitar {{ value }}). Unduhan bisa memakan waktu lama atau gagal di tengah jalan. Coba jaringan yang lebih cepat, atau matikan VPN atau proxy.",
+    "slow_network_feedback": "Koneksimu baik-baik saja? Beri tahu kami",
+    "slow_network_report": "Halaman ini menyebut koneksi saya lambat (kecepatan unduh sekitar {{ value }}), padahal jaringan saya normal.",
     "eta": {
         "minutes": "sekitar {{ value }} menit lagi",
         "under_minute": "kurang dari satu menit lagi"

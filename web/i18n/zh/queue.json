@@ -28,6 +28,9 @@
     "save_started": "已发起保存",
     "network_stalled_waiting": "网络暂时波动，下载仍在后台等待数据；连接恢复后会自动继续。",
     "connection_suspect": "下载服务器已经在发送数据，但你的浏览器一直没有收到。请尝试切换网络（Wi-Fi 或移动数据）、关闭 VPN、代理或安全软件，或换一个浏览器。",
+    "slow_network": "检测到你的网络到本站的连接较慢（下载速度约 {{ value }}），下载可能需要很久，甚至中途失败。建议换用更快的网络，或关闭 VPN、代理后再试。",
+    "slow_network_feedback": "网速没问题？告诉我们",
+    "slow_network_report": "页面提示我的网速较慢（下载速度约 {{ value }}），但我的网络是正常的。",
     "eta": {
         "minutes": "预计还需约 {{ value }} 分钟",
         "under_minute": "预计不到 1 分钟"

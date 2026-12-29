@@ -27,6 +27,9 @@
     "save_started": "Save started",
     "network_stalled_waiting": "The network is temporarily slow. The download is still waiting for data and will continue automatically when the connection recovers.",
     "connection_suspect": "The download server is sending data, but your browser isn't receiving any. Try switching networks (Wi-Fi or mobile data), turning off VPN, proxy or security software, or using another browser.",
+    "slow_network": "Your connection to this site is slow (downloading at about {{ value }}). The download may take a long time or fail partway. Try a faster network, or turn off your VPN or proxy.",
+    "slow_network_feedback": "Is your connection fine? Tell us",
+    "slow_network_report": "The page says my connection is slow (downloading at about {{ value }}), but my network is working normally.",
     "eta": {
         "minutes": "about {{ value }} min left",
         "under_minute": "less than a minute left"

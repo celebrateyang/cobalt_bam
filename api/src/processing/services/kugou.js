@@ -57,12 +57,13 @@ const parseEmbeddedSongInfo = (html) => {
     }
 }
 
-const getSongInfoFromApi = async (hash) => {
+const getSongInfoFromApi = async (hash, signal) => {
     const url = new URL("https://m.kugou.com/app/i/getSongInfo.php");
     url.searchParams.set("cmd", "playInfo");
     url.searchParams.set("hash", hash);
 
     return fetch(url, {
+        signal,
         headers: {
             "User-Agent": genericUserAgent,
             "Referer": "https://m.kugou.com/",
@@ -99,7 +100,9 @@ const getDuration = (info) => {
 }
 
 export default async function({ id }) {
+    const signal = AbortSignal.timeout(6500);
     const page = await fetch(`https://m.kugou.com/mixsong/${id}.html`, {
+        signal,
         headers: {
             "User-Agent": genericUserAgent,
         },
@@ -113,7 +116,7 @@ export default async function({ id }) {
     const hash = info?.hash || page.match(/"hash"\s*:\s*"([A-Fa-f0-9]{32})"/)?.[1];
 
     if ((!info || !getPlayableUrl(info)) && hash) {
-        info = await getSongInfoFromApi(hash);
+        info = await getSongInfoFromApi(hash, signal);
     }
 
     const file = getPlayableUrl(info);

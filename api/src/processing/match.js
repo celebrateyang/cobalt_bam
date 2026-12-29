@@ -717,6 +717,17 @@ export default async function({ host, patternMatch, params, authType, durationOn
                 break;
 
             case "kugou":
+                // Leave room for local fallback within the client's 30s timeout.
+                if (!isUpstreamServer && !durationOnly) {
+                    const upstream = await requestUpstreamCobalt(params, {
+                        timeoutMs: 8000,
+                        bodyTimeoutMs: 2000,
+                        maxAttempts: 2,
+                        returnFailureResponse: false,
+                    });
+                    // The pool can still return a 503 on a non-retryable timeout.
+                    if (upstream && upstream.status !== 503) return upstream;
+                }
                 r = await kugou(patternMatch);
                 break;
 

@@ -138,6 +138,15 @@ test("routes Tencent Video to the domestic upstream first", () => {
     );
 });
 
+test("prefers CN upstreams for Kugou mixsong requests", () => {
+    for (const host of ["www.kugou.com", "m.kugou.com", "kugou.com"]) {
+        assert.deepEqual(resolveRegionPlan({ service: host, targetHost: host, path: "/" }), {
+            name: "cn-first",
+            groups: [["cn"], ["global"]],
+        });
+    }
+});
+
 test("routes SOOP and legacy domains only to the home session upstream", () => {
     for (const host of ["vod.sooplive.com", "vod.sooplive.co.kr", "vod.afreecatv.com"]) {
         assert.deepEqual(resolveRegionPlan({ service: host, targetHost: host, path: "/" }), {

@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "Video Downloader for TikTok & Instagram - FreeSaveVideo",
+        "description": "Store and browser display name. Chrome allows at most 75 characters."
+    },
+    "extensionDescription": {
+        "message": "Download public videos from TikTok, Instagram, Douyin and Bilibili. Preview and save in one click.",
+        "description": "Store short description. Chrome allows at most 132 characters."
+    }
+}

@@ -1,8 +1,9 @@
 {
     "manifest_version": 3,
-    "name": "FreeSaveVideo Downloader",
-    "version": "0.1.14",
-    "description": "Detect media on the current page and open supported public links in FreeSaveVideo.",
+    "default_locale": "en",
+    "name": "__MSG_extensionName__",
+    "version": "0.1.15",
+    "description": "__MSG_extensionDescription__",
     "action": {
         "default_popup": "popup/index.html",
         "default_title": "FreeSaveVideo"

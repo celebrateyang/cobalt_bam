@@ -69,6 +69,10 @@ export type DetectedMedia = {
     filename?: string;
     score?: number;
     requiresPageContext?: boolean;
+    // Other addresses of the same file.
+    backupUrls?: string[];
+    // Separate sound file to merge into this video, with its other addresses.
+    audioUrls?: string[];
 };
 
 export type AdapterResult = {

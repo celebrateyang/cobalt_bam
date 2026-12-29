@@ -1,6 +1,7 @@
 import type { AdapterStatus, DetectedMedia, PageScanResult } from '../shared/messages';
 import { buildDownloadFilename } from '../downloader/filename';
 import { isXinpianchangMedia } from '../adapters/xinpianchang';
+import { isBilibiliMediaUrl } from '../downloader/bilibili-job';
 import './styles.css';
 
 type State =
@@ -217,7 +218,7 @@ const downloadUrl = async (item: DetectedMedia, filename?: string) => {
             throw new Error(response?.error || 'Extension download failed.');
         }
     } catch (error) {
-        if (isXinpianchangMedia(item.url)) throw error;
+        if (isXinpianchangMedia(item.url) || isBilibiliMediaUrl(item.url)) throw error;
         await sendPageDownload(item, filename);
     }
 };

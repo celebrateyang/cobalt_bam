@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "抖音、B站视频下载器 - FreeSaveVideo",
+        "description": "Store and browser display name. Chrome allows at most 75 characters."
+    },
+    "extensionDescription": {
+        "message": "下载抖音、B站、TikTok 和 Instagram 的公开视频，支持预览，一键保存。",
+        "description": "Store short description. Chrome allows at most 132 characters."
+    }
+}

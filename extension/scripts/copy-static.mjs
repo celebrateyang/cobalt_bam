@@ -121,6 +121,7 @@ const writePng = async (file, size) => {
 
 await fs.mkdir(path.join(dist, 'icons'), { recursive: true });
 await fs.copyFile(path.join(root, 'manifest.json'), path.join(dist, 'manifest.json'));
+await fs.cp(path.join(root, '_locales'), path.join(dist, '_locales'), { recursive: true });
 
 for (const page of ['popup', 'download']) {
     await fs.mkdir(path.join(dist, page), { recursive: true });

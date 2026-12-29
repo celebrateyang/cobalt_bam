@@ -3,6 +3,8 @@ import type { XinpianchangJob } from '../downloader/xinpianchang-job';
 import type { AmazonJob } from '../downloader/amazon-job';
 import type { TikTokJob } from '../downloader/tiktok-job';
 import { fetchTikTokBlob } from '../downloader/tiktok-fetch';
+import type { BilibiliJob } from '../downloader/bilibili-job';
+import { fetchBilibiliBlob } from '../downloader/bilibili-fetch';
 import AmazonWorker from '../downloader/amazon-worker?worker';
 import { downloadAmazonMp4 } from '@freesavevideo/amazon-direct/runner';
 import './style.css';
@@ -14,12 +16,13 @@ const controller = new AbortController();
 let blobUrl: string | undefined;
 let downloadId: number | undefined;
 let terminal = false;
+let audioOnly = false;
 const release = () => { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = undefined; };
 const finish = (state: string, error?: string) => {
     if (terminal) return;
     terminal = true;
     release();
-    status.textContent = state === 'complete' ? 'Video saved successfully.' : `Download failed: ${error || 'Download interrupted.'}`;
+    status.textContent = state === 'complete' ? audioOnly ? 'Audio saved successfully.' : 'Video saved successfully.' : `Download failed: ${error || 'Download interrupted.'}`;
     button.textContent = 'Close';
 };
 chrome.downloads.onChanged.addListener(delta => {
@@ -37,14 +40,21 @@ window.addEventListener('pagehide', () => { controller.abort(); release(); });
 
 async function run() {
     const key = location.hash.slice(1);
-    if (!/^(?:xpc|amazon|tiktok)-job-[a-f0-9-]{36}$/.test(key)) throw new Error('Invalid download task.');
+    if (!/^(?:xpc|amazon|tiktok|bilibili)-job-[a-f0-9-]{36}$/.test(key)) throw new Error('Invalid download task.');
     const data = await chrome.storage.session.get(key);
     await chrome.storage.session.remove(key);
-    const job = data[key] as XinpianchangJob | AmazonJob | TikTokJob | undefined;
+    const job = data[key] as XinpianchangJob | AmazonJob | TikTokJob | BilibiliJob | undefined;
     if (!job || Date.now() - job.createdAt > 300000) throw new Error('This download task expired. Start it again from the extension.');
     document.querySelector('#filename')!.textContent = job.filename.split('/').pop() || 'Video';
-    status.textContent = 'Downloading video...';
-    const blob = key.startsWith('tiktok-job-')
+    audioOnly = /\.m4a$/i.test(job.filename);
+    status.textContent = audioOnly ? 'Downloading audio...' : 'Downloading video...';
+    const blob = 'tracks' in job
+        ? await fetchBilibiliBlob(job, controller.signal, ({ bytes, total, merging }) => {
+            const size = `${(bytes / 1048576).toFixed(1)} MB${total ? ` / ${(total / 1048576).toFixed(1)} MB` : ''}`;
+            status.textContent = merging ? 'Preparing the file...' : `Downloading: ${size}`;
+            if (total) { progress.max = total; progress.value = bytes; }
+        })
+        : key.startsWith('tiktok-job-')
         ? await fetchTikTokBlob(job.url, controller.signal)
         : key.startsWith('amazon-job-')
         ? await downloadAmazonMp4(() => new AmazonWorker(), job.url, controller.signal, state => {
@@ -58,7 +68,7 @@ async function run() {
     controller.signal.throwIfAborted();
     // Chrome saves verified local bytes, never making a second CDN request.
     blobUrl = URL.createObjectURL(blob);
-    status.textContent = 'Saving MP4 file...';
+    status.textContent = audioOnly ? 'Saving audio file...' : 'Saving MP4 file...';
     downloadId = await chrome.downloads.download({ url: blobUrl, filename: job.filename, saveAs: false });
     if (controller.signal.aborted) {
         await chrome.downloads.cancel(downloadId).catch(() => {});

@@ -6,10 +6,15 @@ import { openXinpianchangDownload } from './xinpianchang-job';
 import { isAmazonMediaUrl } from '@freesavevideo/amazon-direct/hls';
 import { openAmazonDownload } from './amazon-job';
 import { isTikTokMediaUrl, openTikTokDownload } from './tiktok-job';
+import { isBilibiliMediaUrl, openBilibiliDownload } from './bilibili-job';
 
 export type DownloadRequest = { url: string; filename?: string; media?: DetectedMedia };
 
 export const downloadWithChrome = async ({ url, filename, media }: DownloadRequest) => {
+    if (isBilibiliMediaUrl(url)) {
+        await openBilibiliDownload(url, filename, media);
+        return;
+    }
     if (isTikTokMediaUrl(url) && (media?.kind === 'video' || /\.mp4$/i.test(filename || ''))) {
         await openTikTokDownload(url, filename);
         return;

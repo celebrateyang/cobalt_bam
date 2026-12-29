@@ -51,11 +51,7 @@ In Chrome:
 
 ## Store notes
 
-The Chrome Web Store listing must not claim YouTube download support. Use a description such as:
-
-```text
-Detect media on the current page and open supported public links in FreeSaveVideo.
-```
+The Chrome Web Store listing must not claim YouTube download support. The store name and short description come from `_locales/<lang>/messages.json` (`extensionName`, `extensionDescription`). Chrome and Edge use the same package, so an edit there changes both stores after the next upload.
 
 Privacy disclosure should state that the extension scans the current page DOM for media URLs, stores only local settings, and sends URLs to FreeSaveVideo only after the user clicks an open action.
 

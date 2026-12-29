@@ -68,7 +68,7 @@ import {
     createDownloadAttempt,
     DOWNLOAD_ATTEMPT_STATUS,
 } from "../db/download-attempts.js";
-import { isBrowserQueuedDownload } from "./browser-queue.js";
+import { isBrowserQueuedDownload, publicDownloadResponse } from "./browser-queue.js";
 
 // 社交媒体路由
 import socialMediaRouter from "../routes/social-media.js";
@@ -1327,9 +1327,9 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                     );
                     return res
                         .status(replayStatus)
-                        .json(req.personalAgent ? { ...claim.responseBody, points: {
+                        .json(req.personalAgent ? { ...publicDownloadResponse(claim.responseBody), points: {
                             ...claim.responseBody?.points, outcome: 'idempotency_replay',
-                        }, downloadRequestId: requestId } : { ...claim.responseBody, downloadRequestId: requestId });
+                        }, downloadRequestId: requestId } : { ...publicDownloadResponse(claim.responseBody), downloadRequestId: requestId });
                 }
                 if (!claim.ok) {
                     return failDownload(getIdempotencyErrorCode(claim.code), null, {
@@ -1626,6 +1626,10 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
                         });
                     }
                 } else if (shouldDeferPointsCharge) {
+                    if (!isBatchRequest && normalizedRequest.confirmDirectPoints &&
+                        resultBodyStatus === "redirect" && !result.body.youtubeAutoQuality) {
+                        result.body.pendingDirect = true;
+                    }
                     pointsOutcome = "hold";
                     const holdExpiresAt =
                         Date.now() + (normalizedRequest.youtubeClip
@@ -1848,7 +1852,7 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
             }
 
             if (isDownloadSuccess && result?.body) result.body.downloadRequestId = requestId;
-            res.status(result.status).json(result.body);
+            res.status(result.status).json(publicDownloadResponse(result.body));
         } catch (error) {
             // console.log(`[DOWNLOAD REQUEST] Processing failed for URL: ${normalizedRequest.url}, Error: ${error.message}`);
             if (membershipReservation?.usageEvent?.id) {

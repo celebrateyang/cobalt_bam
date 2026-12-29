@@ -66,6 +66,7 @@ export const apiSchema = z.object({
     // Explicit product action: download only the submitted Bilibili video/page
     // through a single progressive MP4 URL instead of the browser merge queue.
     bilibiliDirectBridge: z.boolean().default(false),
+    confirmDirectPoints: z.boolean().optional(),
 
     // Stable browser queue identity used to make points holds idempotent
     // across network retries and manual queue resumes.

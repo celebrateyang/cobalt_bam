@@ -1,6 +1,26 @@
+// Match the single-file preview and TikTok dialogs in saving-handler.ts.
+// Older clients do not know how to settle a hold for these redirects.
+const previewServices = new Set([
+    "amazon", "youporn", "aparat", "deeplearningai", "suno", "magnific",
+    "bilibili", "bilibili_cdn", "douyin", "tencent_video", "twitter",
+    "wechat_channels", "xiaohongshu", "tiktok",
+]);
+
+// A hold is reversible. Only the authenticated finalize response may deliver
+// the media URLs, including when the original POST is replayed by queue ID.
+export const publicDownloadResponse = body => {
+    if (!body?.pendingDirect) return body;
+    const { status, service, filename, points, downloadRequestId } = body;
+    return { status, service, filename, points, downloadRequestId, url: "", pendingDirect: true };
+};
+
 export const isBrowserQueuedDownload = ({ request, response }) => {
     const bodyStatus = response?.status ?? "unknown";
     const service = response?.service ?? null;
+
+    if (request?.confirmDirectPoints === true && !request.batch && request.queueId &&
+        bodyStatus === "redirect" && previewServices.has(service) &&
+        typeof response.directUrl === "string" && response.directUrl.length > 0) return true;
 
     if (bodyStatus === "local-processing") return true;
     // The clip dialog downloads the server clip itself and settles the hold

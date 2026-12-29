@@ -22,6 +22,7 @@ const fixture = (path, { userId = "authenticated_user", user = { id: 17 }, resul
         upsertUserFromClerk: forbidden, mapClerkUser: forbidden,
         jsonError: (res, status, code, message) => res.status(status).json({ status: "error", error: { code, message } }),
         buildHoldLogContext: () => ({}), console: { log() {}, error() {} },
+        buildHoldReleaseOutcome: () => ({}), recordHoldReleaseOutcome: async () => {},
         consumeUserPoints: async (...args) => { mutations.push(args); return result === undefined ? { id: 17, points: 10 } : result; },
         finalizePointsHold: async args => { mutations.push(args); return result ?? { ok: true, status: "charged", charged: 10, pointsBefore: 20, pointsAfter: 10 }; },
         releasePointsHold: async args => { mutations.push(args); return result ?? { ok: true, status: "released" }; },
@@ -31,7 +32,7 @@ const fixture = (path, { userId = "authenticated_user", user = { id: 17 }, resul
         status(code) { this.statusCode = code; return this; },
         json(body) { this.body = body; return this; },
     };
-    return { handler, res, reads, mutations };
+    return { handler: (req, res) => handler({ headers: {}, ...req }, res), res, reads, mutations };
 };
 const validBody = path => path === "/points/consume" ? { points: 10 } : { holdId: "hold_1", reason: "queue_done" };
 

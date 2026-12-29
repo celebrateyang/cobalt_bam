@@ -1843,6 +1843,23 @@ export const finalizePointsHold = async ({
 
         const hold = holdRes.rows[0];
 
+        // Read the original redirect before charging. A retry after a lost
+        // finalize response can recover the same URLs without a second debit.
+        let direct;
+        if (reason === "direct_bridge_confirmed") {
+            const { rows } = await client.query(
+                "SELECT response_body FROM user_download_requests WHERE user_id = $1 AND queue_id = $2",
+                [userId, hold.queue_id],
+            );
+            const body = rows[0]?.response_body;
+            if (!["held", "finalized"].includes(hold.status) || !body?.pendingDirect ||
+                body.status !== "redirect" || body.points?.holdId !== holdId || !body.directUrl) {
+                await client.query("ROLLBACK");
+                return { ok: false, code: "HOLD_NOT_FOUND" };
+            }
+            direct = { url: body.url, directUrl: body.directUrl, directUrlCandidates: body.directUrlCandidates };
+        }
+
         // A replaced download that finished after all is settled normally. Free
         // new-user protection still covers only the first successful download.
         const settleSuperseded = hold.status === "released" && hold.reason === SUPERSEDED_HOLD_REASON
@@ -1854,6 +1871,7 @@ export const finalizePointsHold = async ({
                 ok: true,
                 status: hold.status,
                 charged: 0,
+                ...(direct && { direct }),
             };
         }
 
@@ -1941,6 +1959,7 @@ export const finalizePointsHold = async ({
             ok: true,
             status: "finalized",
             charged: hold.points,
+            ...(direct && { direct }),
             pointsBefore: userPoints,
             pointsAfter: updated.rows?.[0]?.points ?? null,
             usedFirstDownloadGrace: useFirstDownloadGrace,

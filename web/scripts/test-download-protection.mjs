@@ -44,13 +44,17 @@ test('protected downloads skip cost confirmation and the extra metadata estimate
 
 test('expired protection keeps normal cost confirmation without a first-download subsidy', async () => {
     let dialog;
-    const confirm = loadFunction('../src/lib/api/saving-handler.ts', 'confirmPointsPreview', {
-        isYouTubeDownloadPageRoute: () => false, isHomePageRoute: () => true,
-        estimatePointsForUrl: async () => ({ points: 220, hasEstimate: true }),
+    const globals = {
         t: (key, args) => args ? `${key}:${args.required}` : key, get: value => value,
         createDialog: value => { dialog = value; value.buttons[1].action(); },
+    };
+    const confirm = loadFunction('../src/lib/api/saving-handler.ts', 'confirmPointsPreview', {
+        ...globals,
+        askDownloadPoints: loadFunction('../src/lib/api/saving-handler.ts', 'askDownloadPoints', globals),
+        isYouTubeDownloadPageRoute: () => false, isHomePageRoute: () => true,
+        estimatePointsForUrl: async () => ({ points: 220, hasEstimate: true }),
     });
-    assert.equal(await confirm('https://example.com/video', { points: 20, downloadProtectionActive: false }), true);
+    assert.equal(await confirm('https://example.com/video', { points: 20, downloadProtectionActive: false }), 220);
     assert.equal(dialog.bodyText, 'dialog.points_preview.balance:220');
     assert.ok(!dialog.bodyText.includes('first_grace'));
 });

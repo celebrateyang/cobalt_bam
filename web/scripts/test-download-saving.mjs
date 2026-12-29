@@ -96,6 +96,9 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         },
         'svelte/store': { get: value => value },
         '$lib/state/clerk': { clerkEnabled: false },
+        '$lib/auth/download-auth': { requireDownloadAuth: async () => true },
+        '$lib/api/reddit-photo-handoff': { redditPhotoHandoff: () => null },
+        '$lib/api/repeat-error-cache': { repeatErrorCache: { lookup: () => null } },
         '$lib/state/omnibox': { downloadButtonState: { set: state => states.push(state) } },
         '$lib/state/task-manager/queue': { queue: {}, updateItem: () => {} },
         '$lib/api/duplicate-download': load('src/lib/api/duplicate-download.ts', {}, { URL }),
@@ -118,9 +121,99 @@ const tunnelFixture = (mobile = false, storage = { getDirectory() {} }, diskAvai
         window: { location: { origin: 'https://example.com' } },
         require: name => dependencies[name] || (name === '$lib/youtube-clip/episodes' ? episodes : {}),
     });
-    return { savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes, visited,
+    return { dependencies, savingHandler: exports.savingHandler, buildSaveRequest: exports.buildSaveRequest, page, settings, pipelines, downloads, states, dialogs, releases, subtitleNotices, probes: () => probes, visited,
         finalizes, apiRequests, setNextApiResponse: (value) => { nextApiResponse = value; } };
 };
+
+test('Direct Bridge settles protected downloads silently but asks if protection expired', async () => {
+    for (const protectedDownload of [true, false]) {
+        const f = tunnelFixture();
+        f.dependencies['$lib/state/clerk'].clerkEnabled = true;
+        f.dependencies['$lib/api/points'].finalizePointsHold = async id => {
+            f.finalizes.push(id);
+            return { ok: true, status: 'finalized', charged: 0, direct: { url: directUrl, directUrl } };
+        };
+        const directUrl = 'https://cdn.example.com/media.mp4';
+        f.setNextApiResponse({ status: 'redirect', service: 'bilibili', url: '', pendingDirect: true,
+            filename: 'media.mp4', points: { outcome: 'held', required: 32, holdId: 'bridge',
+                chargePolicy: protectedDownload ? 'new_user_protection' : 'standard' } });
+        const pending = f.savingHandler({ request: { url: 'https://www.bilibili.com/video/BV1zy4y1L7Xd' },
+            pointsProfile: { points: 200, downloadProtectionActive: true } });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(f.dialogs.map(d => d.type), [protectedDownload ? 'preview-download' : 'small']);
+        if (!protectedDownload) f.dialogs[0].buttons[0].action();
+        await pending;
+        assert.deepEqual(f.finalizes, protectedDownload ? ['bridge'] : []);
+        assert.equal(f.releases.length, protectedDownload ? 0 : 1);
+    }
+});
+
+test('Direct Bridge membership skips estimates and points prompts unless the API requires points', async () => {
+    for (const covered of [true, false]) {
+        const f = tunnelFixture();
+        f.dependencies['$lib/state/clerk'].clerkEnabled = true;
+        let estimates = 0;
+        f.dependencies['$lib/api/api'].default.expand = async () => { estimates++; };
+        const directUrl = 'https://cdn.example.com/media.mp4';
+        const points = covered ? { outcome: 'member', required: 32 }
+            : { outcome: 'held', required: 32, holdId: 'bridge' };
+        f.setNextApiResponse({ status: 'redirect', service: 'bilibili', pendingDirect: !covered,
+            url: covered ? directUrl : '', directUrl: covered ? directUrl : undefined,
+            filename: 'media.mp4', points });
+        const pending = f.savingHandler({ request: { url: 'https://www.bilibili.com/video/BV1zy4y1L7Xd' },
+            pointsProfile: { points: 200, membershipActive: true } });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(estimates, 0);
+        assert.deepEqual(f.dialogs.map(d => d.type), [covered ? 'preview-download' : 'small']);
+        if (!covered) f.dialogs[0].buttons[0].action();
+        await pending;
+        assert.equal(f.finalizes.length, 0);
+        assert.equal(f.releases.length, covered ? 0 : 1);
+    }
+});
+
+for (const decision of ['cancel', 'finalized', 'released', 'failed', 'same price', 'changed price']) {
+    test(`Direct Bridge waits for approval and successful settlement: ${decision}`, async () => {
+        const f = tunnelFixture();
+        f.dependencies['$lib/state/clerk'].clerkEnabled = true;
+        const estimated = decision.endsWith('price');
+        const success = decision === 'finalized' || decision === 'same price';
+        const cancel = decision === 'cancel' || decision === 'changed price';
+        if (estimated) f.dependencies['$lib/api/api'].default.expand = async () => ({
+            items: [{ duration: decision === 'same price' ? 960 : 900 }],
+        });
+        f.dependencies['$lib/i18n/translations'].t = (key, data) => data ? key + ':' + data.required : key;
+        f.dependencies['$lib/api/points'].finalizePointsHold = async id => {
+            f.finalizes.push(id);
+            return { ok: decision !== 'failed', status: success ? 'finalized' : decision,
+                direct: success ? { url: directUrl, directUrl } : undefined };
+        };
+        const directUrl = 'https://cdn.example.com/media.mp4';
+        f.setNextApiResponse({ status: 'redirect', service: 'bilibili', url: '', pendingDirect: true,
+            filename: 'media.mp4', points: { before: 200, required: 32, holdId: 'bridge' } });
+        const pending = f.savingHandler({ request: { url: 'https://www.bilibili.com/video/BV1zy4y1L7Xd' },
+            pointsProfile: { points: 200 } });
+        await new Promise(resolve => setImmediate(resolve));
+        if (estimated) {
+            assert.equal(f.apiRequests.length, 0);
+            f.dialogs[0].buttons[1].action();
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        assert.equal(f.apiRequests[0].confirmDirectPoints, true);
+        if (decision !== 'same price') {
+            assert.equal(f.dialogs.length, estimated ? 2 : 1);
+            assert.equal(f.dialogs.at(-1).bodyText, 'dialog.points_preview.balance_enough:32');
+            assert.equal(f.finalizes.length, 0);
+            f.dialogs.at(-1).buttons[cancel ? 0 : 1].action();
+        } else {
+            assert.equal(f.dialogs.at(-1).type, 'preview-download');
+        }
+        await pending;
+        assert.equal(f.dialogs.some(d => d.type === 'preview-download'), success);
+        assert.deepEqual(f.finalizes, cancel ? [] : decision === 'failed' ? ['bridge', 'bridge'] : ['bridge']);
+        assert.equal(f.releases.length, success ? 0 : 1);
+    });
+}
 
 test('homepage automatic mode requests Suno music while respecting other modes and pages', () => {
     const f = tunnelFixture();

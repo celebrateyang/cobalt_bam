@@ -551,7 +551,7 @@ const confirmPointsPreview = async (
     // From this length on, the episode dialog comes next.
     splitFromSeconds?: number,
 ) => {
-    if (pointsProfile?.downloadProtectionActive) return true;
+    if (pointsProfile?.membershipActive || pointsProfile?.downloadProtectionActive) return true;
     // The dedicated YouTube entry starts downloads directly. The API still
     // validates the balance and reserves points for the actual request.
     if (isYouTubeDownloadPageRoute()) return true;
@@ -559,10 +559,6 @@ const confirmPointsPreview = async (
     const { points, hasEstimate } = await estimatePointsForUrl(url);
     // The episode dialog comes next; the whole video's price would mislead.
     if (splitFromSeconds && points !== null && points > (splitFromSeconds / 60) * POINTS_PER_MINUTE) return true;
-
-    if (pointsProfile?.membershipActive) {
-        return true;
-    }
 
     const estimatedPoints = typeof points === "number" ? points : null;
     const currentPoints =
@@ -597,10 +593,16 @@ const confirmPointsPreview = async (
         });
     }
 
-    return new Promise<boolean>((resolve) => {
+    const accepted = await askDownloadPoints(bodyText);
+    return accepted ? estimatedPoints ?? true : false;
+};
+
+const askDownloadPoints = (bodyText: string) =>
+    new Promise<boolean>((resolve) => {
         createDialog({
             id: `points-preview-${Date.now()}`,
             type: "small",
+            dismissable: false,
             title: get(t)("dialog.points_preview.title"),
             bodyText,
             buttons: [
@@ -617,7 +619,6 @@ const confirmPointsPreview = async (
             ],
         });
     });
-};
 
 // Links currently between submit and queue creation (auth, confirmation, API).
 const resolvingDownloadUrls = new Set<string>();
@@ -792,14 +793,17 @@ const runSavingHandler = async ({
         console.log("[download] reusing recent error", { code: cachedError.error.code });
     }
 
+    let approvedPoints: number | undefined;
     if (!preFetchedResponse && !cachedError && !skipPoints && clerkEnabled && selectedRequest?.url) {
         onStage?.('confirming');
         const approved = await confirmPointsPreview(selectedRequest.url, pointsProfile ?? null,
             !mayOpenEpisodes ? undefined : audioDownload ? WHOLE_FILE_LIMIT_SECONDS : LONG_VIDEO_SECONDS);
-        if (!approved) {
+        if (approved === false) {
             downloadButtonState.set("idle");
             return null;
         }
+        if (typeof approved === "number") approvedPoints = approved;
+        if (!selectedRequest.batch) selectedRequest.confirmDirectPoints = true;
     }
 
     if (!preFetchedResponse) onStage?.('resolving');
@@ -1185,6 +1189,40 @@ const runSavingHandler = async ({
     onStage?.('starting');
 
     if (response.status === "redirect") {
+        // Both dialogs can start fetching or invoke the extension as soon as
+        // they mount. Settle the agreed amount before exposing either path.
+        if (response.pendingDirect) {
+            const points = response.points;
+            const holdId = points?.holdId;
+            const required = points?.chargePolicy === "new_user_protection"
+                ? 0 : points?.required;
+            const context = { queueId: effectiveTaskId, itemId: effectiveTaskId };
+            const stop = async (cancelled = false) => {
+                if (holdId) await releasePointsHold(holdId,
+                    cancelled ? "direct_download_cancelled" : "direct_download_failed", context)
+                    .catch(() => undefined);
+                downloadButtonState.set(cancelled ? "idle" : "error");
+                if (!cancelled) showError(get(t)("error.api.points.unavailable"), "error.api.points.unavailable");
+                return null;
+            };
+            if (!holdId || typeof required !== "number" ||
+                !Number.isSafeInteger(required) || required < 0) return stop();
+
+            if (required > 0 && approvedPoints !== required) {
+                onStage?.("confirming");
+                const body = typeof points?.before === "number"
+                    ? get(t)("dialog.points_preview.balance_enough", { current: points.before, required })
+                    : get(t)("dialog.points_preview.body", { required });
+                if (!await askDownloadPoints(body)) return stop(true);
+                onStage?.("starting");
+            }
+            const settle = () => finalizePointsHold(holdId, "direct_bridge_confirmed", context)
+                .catch(() => null);
+            let settled = await settle();
+            if (!settled?.ok) settled = await settle();
+            if (settled?.status !== "finalized" || !settled.ok || !settled.direct?.directUrl) return stop();
+            Object.assign(response, settled.direct, { pendingDirect: false });
+        }
         const redirectUrl = normalizeTunnelUrl(response.url) || response.url;
 
         if (response.service === "aparat" && selectedRequest.batch === true) {

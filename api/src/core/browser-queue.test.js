@@ -3,6 +3,20 @@ import test from "node:test";
 
 import { isBrowserQueuedDownload } from "./browser-queue.js";
 
+test("only opt-in single Direct Bridge previews reserve points for confirmation", () => {
+    const request = { queueId: "single", confirmDirectPoints: true };
+    const response = { status: "redirect", service: "bilibili", directUrl: "https://example.com/file" };
+    for (const service of ["bilibili", "bilibili_cdn", "tiktok", "deeplearningai", "wechat_channels"]) {
+        assert.equal(isBrowserQueuedDownload({ request, response: { ...response, service } }), true);
+    }
+    for (const change of [{ batch: true }, { queueId: undefined }, { confirmDirectPoints: undefined }]) {
+        assert.equal(isBrowserQueuedDownload({ request: { ...request, ...change }, response }), false);
+    }
+    for (const change of [{ directUrl: "" }, { status: "picker" }, { service: "soundcloud" }]) {
+        assert.equal(isBrowserQueuedDownload({ request, response: { ...response, ...change } }), false);
+    }
+});
+
 test("treats WeChat batch redirects as browser queued downloads", () => {
     assert.equal(isBrowserQueuedDownload({
         request: { batch: true, localProcessing: "forced" },

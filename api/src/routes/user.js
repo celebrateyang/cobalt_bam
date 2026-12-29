@@ -2463,6 +2463,7 @@ if (!isClerkApiConfigured) {
                         holdId,
                         status: result.status,
                         charged: result.charged ?? 0,
+                        ...(result.direct && { direct: result.direct }),
                         before: result.pointsBefore ?? null,
                         after: result.pointsAfter ?? null,
                     },

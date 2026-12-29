@@ -65,6 +65,7 @@ type CobaltPickerResponse = {
 };
 
 type CobaltRedirectResponse = {
+    pendingDirect?: boolean,
     status: CobaltResponseType.Redirect,
     service?: string,
     directUrl?: string,
@@ -171,6 +172,7 @@ export type CobaltSaveRequestBody =
         queueId?: string;
         filenameTitle?: string;
         bilibiliDirectBridge?: boolean;
+        confirmDirectPoints?: boolean;
         youtubeClip?: { start: number; end: number; mode?: 'server' };
         youtubeFull360?: true;
         youtubeOfferSplit?: true;

@@ -92,6 +92,7 @@ const enumAllowlist = {
 const booleanKeys = new Set([
     "batch",
     "bilibiliDirectBridge",
+    "confirmDirectPoints",
     "disableMetadata",
     "allowH265",
     "convertGif",

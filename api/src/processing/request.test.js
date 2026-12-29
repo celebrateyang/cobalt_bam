@@ -9,10 +9,12 @@ test("accepts the explicit Bilibili Direct Bridge request flag", async () => {
         localProcessing: "disabled",
         alwaysProxy: false,
         bilibiliDirectBridge: true,
+        confirmDirectPoints: true,
     });
 
     assert.equal(result.success, true);
     assert.equal(result.data.bilibiliDirectBridge, true);
+    assert.equal(result.data.confirmDirectPoints, true);
     assert.equal(result.data.localProcessing, "disabled");
     assert.equal(result.data.alwaysProxy, false);
 });

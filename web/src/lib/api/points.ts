@@ -2,6 +2,7 @@ import { currentApiURL } from "$lib/api/api-url";
 import { getClerkToken } from "$lib/state/clerk";
 
 export type PointsHoldFinalizeResult = {
+    direct?: { url: string; directUrl: string; directUrlCandidates?: string[] };
     ok: boolean;
     status?: string;
     charged?: number;
@@ -96,6 +97,7 @@ export const finalizePointsHold = async (
         ok: true,
         status: data?.data?.status,
         charged: data?.data?.charged,
+        direct: data?.data?.direct,
         before: data?.data?.before ?? null,
         after: data?.data?.after ?? null,
     };

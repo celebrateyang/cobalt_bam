@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import * as protection from '../core/download-protection.js';
 import * as signupCredits from '../core/signup-credit-experiment.js';
-import { isBrowserQueuedDownload } from '../core/browser-queue.js';
+import { isBrowserQueuedDownload, publicDownloadResponse } from '../core/browser-queue.js';
 import { hasVerifiedYoutubeFull360 } from '../processing/youtube-full360.js';
 import { hasVerifiedYoutubeClip } from '../processing/upstream/youtube.js';
 
@@ -149,7 +149,7 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
                     output: { filename: 'clip.webm', type: 'video/webm' },
                     youtubeClip: { version: 2, ...params.youtubeClip, sourceDuration: 20000, height: 720 },
                     duration: params.youtubeClip.end - params.youtubeClip.start } },
-            isBrowserQueuedDownload, hasVerifiedYoutubeFull360, hasVerifiedYoutubeClip,
+            isBrowserQueuedDownload, publicDownloadResponse, hasVerifiedYoutubeFull360, hasVerifiedYoutubeClip,
         });
         vm.runInContext(handlerFile.slice(handlerFile.indexOf('const durationToPoints ='),
             handlerFile.indexOf('const getClerkUserIdFromTokenHeader =')), handlerContext);
@@ -388,6 +388,38 @@ test('download protection PostgreSQL integration', { skip: !enginePath }, async 
         const replay = await api.claimDownloadRequest(args);
         assert.equal(replay.status, 'replay');
         assert.equal(replay.responseBody.points.holdId, hold.holdId);
+    });
+
+    await t.test('Direct Bridge hides replay URLs, releases on cancel and charges once across retries', async () => {
+        const user = await signup('direct-bridge', rollout - 1);
+        await query('UPDATE users SET points = 100 WHERE id = $1', [user.id]);
+        for (const cancel of [true, false]) {
+            const args = { userId: user.id, queueId: 'bridge-' + cancel, sourceUrl: 'https://example.com/video' };
+            const claim = await api.claimDownloadRequest(args);
+            const directUrl = 'https://cdn.example.com/private';
+            const hold = await api.createPointsHold({ ...args, points: 12, expiresAt: Date.now() + 60000,
+                idempotencyOwnerToken: claim.ownerToken, responseStatus: 200,
+                responseBody: { status: 'redirect', pendingDirect: true, service: 'bilibili',
+                    url: directUrl, directUrl, directUrlCandidates: [directUrl] } });
+            const replay = await api.claimDownloadRequest(args);
+            const visible = publicDownloadResponse(replay.responseBody);
+            assert.equal(visible.points.required, 12);
+            assert.equal(JSON.stringify(visible).includes(directUrl), false);
+            const params = { userId: user.id, holdId: hold.holdId };
+            if (cancel) await api.releasePointsHold(params);
+            const settle = () => api.finalizePointsHold({ ...params, reason: 'direct_bridge_confirmed' });
+            const first = await settle();
+            if (cancel) {
+                assert.equal(first.ok, false);
+                assert.equal(first.direct, undefined);
+            } else {
+                assert.equal(first.charged, 12);
+                assert.equal(first.direct.directUrl, directUrl);
+                const retry = await settle();
+                assert.equal(retry.charged, 0);
+                assert.equal(retry.direct.directUrl, directUrl);
+            }
+        }
     });
 
     await t.test('pre-deployment discounted holds settle at their original amount', async () => {

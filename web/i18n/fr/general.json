@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "Ce site prend en charge l'installation sur le bureau",
+        "install_prompt": "Ce site prend en charge l'installation sur le bureau. Après l’installation, cliquez sur l’icône du bureau pour ouvrir le site sans avoir à retenir son adresse.",
         "install": "Installer",
         "close": "Fermer"
     },

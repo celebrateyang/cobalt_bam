@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "Diese Website unterstützt die Installation auf dem Desktop",
+        "install_prompt": "Diese Website unterstützt die Installation auf dem Desktop. Nach der Installation öffnen Sie die Website über das Desktop-Symbol, ohne sich die Adresse merken zu müssen.",
         "install": "Installieren",
         "close": "Schließen"
     },

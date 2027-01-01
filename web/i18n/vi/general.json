@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "Trang web này hỗ trợ cài đặt lên máy tính",
+        "install_prompt": "Trang web này hỗ trợ cài đặt lên máy tính. Sau khi cài đặt, bạn chỉ cần nhấp vào biểu tượng trên màn hình để mở trang web mà không cần nhớ địa chỉ.",
         "install": "Cài đặt",
         "close": "Đóng"
     },

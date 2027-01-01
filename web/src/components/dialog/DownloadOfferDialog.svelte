@@ -241,7 +241,7 @@
                 <section class="free-option">
                     <h3><span class="reward-icon"><OfferIcon name="gift" /></span><span>{$t("dialog.offer.share_title", { count: SHARE_REWARD_POINTS })}</span></h3>
                     <p>{$t("dialog.offer.share_summary")}</p>
-                    <button class="offer-action offer-action--reward" disabled={busy} on:click={() => { sharing = true; trackShareRewardStep("view", "single_download"); }}>
+                    <button class="offer-action offer-action--reward" disabled={busy} on:click={() => { scrollArea.scrollTop = 0; sharing = true; trackShareRewardStep("view", "single_download"); }}>
                         <OfferIcon name="share" /><span>{$t("dialog.offer.share_claim", { count: SHARE_REWARD_POINTS })}</span>
                     </button>
                 </section>

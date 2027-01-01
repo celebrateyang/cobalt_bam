@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isAvailableOffer, selectCreditOffer, selectPassOffer, shareWebsiteUrl, sortPassOffers, whatsappRewardUrl } from "../src/lib/points/download-offer.mjs";
 
@@ -32,6 +33,21 @@ test("public share URL contains only the locale; private claim message round-tri
     assert.equal(url.origin, "https://wa.me");
     assert.equal(url.searchParams.get("text"), message);
     assert.equal(shareWebsiteUrl("en").includes("example.com"), false);
+});
+
+test("every locale separates public share instructions from private screenshot claims", () => {
+    const readLocale = path => JSON.parse(readFileSync(new URL(`../i18n/${path}`, import.meta.url), "utf8"));
+    for (const lang of Object.keys(readLocale("languages.json"))) {
+        const dialog = readLocale(`${lang}/dialog.json`);
+        for (const key of ["share_allowed", "share_blocked", "share_reviewer", "share_examples", "share_text"]) {
+            assert.ok(dialog[`offer.${key}`]?.trim(), `${lang}: ${key}`);
+        }
+        assert.match(dialog["offer.share_status"], /My Status/, lang);
+        assert.match(dialog["offer.share_proof"], /freesavevideo\.online/, lang);
+        assert.doesNotMatch(dialog["offer.share_text"], /{{/, lang);
+        assert.match(dialog["offer.whatsapp_message"], /{{ value }}/, lang);
+        assert.match(dialog["offer.share_step"], /{{ count }}/, lang);
+    }
 });
 
 test("returning payers see the discounted yearly pass first", () => {

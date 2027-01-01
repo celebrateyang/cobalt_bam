@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "Este sitio web soporta instalación en el escritorio",
+        "install_prompt": "Este sitio web soporta instalación en el escritorio. Tras instalarlo, haz clic en el icono del escritorio para abrir el sitio sin tener que recordar la dirección.",
         "install": "Instalar",
         "close": "Cerrar"
     },

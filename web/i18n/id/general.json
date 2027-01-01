@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "Situs web ini mendukung instalasi ke desktop",
+        "install_prompt": "Situs web ini mendukung instalasi ke desktop. Setelah terpasang, cukup klik ikon di desktop untuk membuka situs ini tanpa perlu mengingat alamatnya.",
         "install": "Instal",
         "close": "Tutup"
     },

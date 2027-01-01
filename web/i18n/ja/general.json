@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "FreeSaveVideoをアプリとして追加できます。",
+        "install_prompt": "FreeSaveVideoをアプリとして追加できます。追加後は、URLを覚えなくてもデスクトップのアイコンをクリックするだけで開けます。",
         "install": "インストール",
         "close": "閉じる"
     },

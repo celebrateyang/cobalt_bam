@@ -81,10 +81,15 @@
     function closeBanner() {
         showBanner = false;
     }
+
+    function autoHide(_node: HTMLDivElement) {
+        const timer = window.setTimeout(closeBanner, 5000);
+        return { destroy: () => window.clearTimeout(timer) };
+    }
 </script>
 
 {#if showBanner}
-    <div class="pwa-banner" bind:clientHeight={bannerHeight}>
+    <div class="pwa-banner" use:autoHide bind:clientHeight={bannerHeight}>
         <div class="content">
             <div class="icon-wrapper">
                 <IconDeviceDesktop size={20} />

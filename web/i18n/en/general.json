@@ -39,7 +39,7 @@
         }
     },
     "pwa": {
-        "install_prompt": "This website supports installation to desktop",
+        "install_prompt": "This website supports installation to desktop. Once installed, click the desktop icon to open this site without having to remember the web address.",
         "install": "Install",
         "close": "Close"
     },

@@ -7,6 +7,7 @@
     import { SHARE_REWARD_POINTS, shareWebsiteUrl, whatsappRewardUrl } from "$lib/points/download-offer.mjs";
     import { trackShareRewardStep } from "$lib/analytics/commerce";
     import OfferIcon from "./OfferIcon.svelte";
+    import ShareRewardRules from "./ShareRewardRules.svelte";
     import "$lib/points/offer-controls.css";
 
     export let source: "single_download" | "account" = "account";
@@ -65,8 +66,9 @@
 </script>
 
 <section class="share-reward offer-controls">
-    {#if showTitle}<h3>{$t("dialog.offer.share_title", { count: SHARE_REWARD_POINTS })}</h3>{/if}
-    <p>{$t("dialog.offer.share_step")}</p>
+    {#if showTitle}<h3>{$t("dialog.offer.share_title")}</h3>{/if}
+    <p>{$t("dialog.offer.share_step", { count: SHARE_REWARD_POINTS })}</p>
+    <p><strong>{$t("dialog.offer.share_status")}</strong><br />{$t("dialog.offer.share_examples")}</p>
     <div class="share-actions">
         <button class="offer-action offer-action--reward" disabled={sharing || copying} aria-busy={sharing} on:click={share}>
             {#if sharing}<span class="offer-spinner" aria-hidden="true"></span>{:else}<OfferIcon name="share" />{/if}
@@ -83,6 +85,7 @@
     <p aria-live="polite">{feedback}</p>
     <p>{$t("dialog.offer.claim_step")}</p>
     <p class="email" data-clarity-mask="true">{$t("dialog.offer.email_label")}: <strong>{email || $t("dialog.offer.email_missing")}</strong></p>
+    <ShareRewardRules />
     <a class="offer-action offer-action--primary claim" data-clarity-mask="true" href={claimUrl} target="_blank" rel="noopener noreferrer"
         on:click={() => { trackShareRewardStep("whatsapp_opened", source); dispatch("claim"); }}>
         <OfferIcon name="gift" /><span>{$t("dialog.offer.claim_button", { count: SHARE_REWARD_POINTS })}</span>
@@ -91,7 +94,7 @@
 </section>
 
 <style>
-    .share-reward { display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--text); }
+    .share-reward { display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
     h3, p { margin: 0; }
     h3 { font-size: 18px; line-height: 1.4; }
     p { font-size: 13px; line-height: 1.6; }

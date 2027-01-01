@@ -4,6 +4,8 @@
     import { page } from "$app/stores";
     import { auth } from "$lib/api/social";
     import { currentApiURL } from "$lib/api/api-url";
+    import { t } from "$lib/i18n/translations";
+    import ShareRewardRules from "$components/points/ShareRewardRules.svelte";
 
     type AdminUser = {
         id: number;
@@ -894,7 +896,8 @@
 <dialog class="reward-dialog" bind:this={rewardDialog} on:cancel={(event) => { if (rewardSaving || rewardHistoryLoading) event.preventDefault(); }}>
     <h2>Share reward +300</h2>
     <p class="reward-email">{rewardUser?.primary_email || rewardUser?.clerk_user_id}</p>
-    <p>Review the WhatsApp sharing proof before approving. Each approval adds 300 points.</p>
+    <ShareRewardRules />
+    <p>{$t("dialog.offer.share_reviewer")}</p>
     <h3>Recent rewards (up to 50)</h3>
     {#if rewardHistoryLoading}<p>Loading...</p>
     {:else if rewardHistory.length === 0}<p>No share rewards recorded.</p>

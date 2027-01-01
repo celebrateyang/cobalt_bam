@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "Impossible de charger la connexion. Vérifiez votre réseau et réessayez.",
+    "paste_manual": "Collez manuellement le lien de la vidéo dans le champ ci-dessus.",
+    "submit_failed": "Une erreur est survenue. Vérifiez vos téléchargements avant de réessayer.",
     "queue_finished": "Traitement terminé : {{ count }} fichiers prêts.",
     "points.held": "Points réservés : {{ value }} (règlement en attente)",
     "points.charged": "Traitement facturé : {{ value }} points",

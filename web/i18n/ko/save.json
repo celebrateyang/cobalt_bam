@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "로그인 화면을 불러올 수 없습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
+    "paste_manual": "위 입력란에 동영상 링크를 직접 붙여넣으세요.",
+    "submit_failed": "오류가 발생했습니다. 다시 시도하기 전에 다운로드 내역을 확인하세요.",
     "queue_finished": "처리가 끝났습니다. {{ count }}개 파일이 준비되었습니다.",
     "points.held": "{{ value }} 포인트 예약됨 (정산 대기 중)",
     "points.charged": "처리 요금: {{ value }} 포인트",

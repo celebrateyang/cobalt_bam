@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "登录服务加载失败，请检查网络后重试。",
+    "paste_manual": "请在上方输入框手动粘贴视频链接。",
+    "submit_failed": "处理时出错，请先查看下载记录，再决定是否重试。",
     "queue_finished": "处理已结束，{{ count }} 个文件已就绪。",
     "points.held": "已预留 {{ value }} 积分（待结算）",
     "points.charged": "处理已扣 {{ value }} 积分",

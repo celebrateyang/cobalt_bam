@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "Die Anmeldung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "paste_manual": "Füge den Videolink manuell in das Feld oben ein.",
+    "submit_failed": "Ein Fehler ist aufgetreten. Prüfe vor dem erneuten Versuch deine Downloads.",
     "queue_finished": "Verarbeitung abgeschlossen: {{ count }} Dateien bereit.",
     "points.held": "Punkte reserviert: {{ value }} (Abrechnung ausstehend)",
     "points.charged": "Verarbeitung: {{ value }} Punkte berechnet",

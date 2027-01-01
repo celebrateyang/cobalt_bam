@@ -432,13 +432,14 @@ export const initClerk = async () => {
 
 export const signIn = async (options: Record<string, unknown> = {}) => {
     const instance = await initClerk();
-    if (!instance) return;
+    if (!instance) return false;
     await syncClerkLocale(instance);
 
     instance.openSignIn({
         appearance: clerkAppearance,
         ...options,
     } as any);
+    return true;
 };
 
 export const checkSignedIn = async (maxWaitMs = 600) => {
@@ -460,7 +461,7 @@ export const checkSignedIn = async (maxWaitMs = 600) => {
 
 export const signUp = async (options: Record<string, unknown> = {}) => {
     const instance = await initClerk();
-    if (!instance) return;
+    if (!instance) return false;
     await syncClerkLocale(instance);
 
     const signUpMode = await chooseSignUpMode();
@@ -476,6 +477,7 @@ export const signUp = async (options: Record<string, unknown> = {}) => {
             ? { appearance: emailFirstSignUpAppearance }
             : {}),
     } as any);
+    return true;
 };
 
 export const openUserProfile = async (

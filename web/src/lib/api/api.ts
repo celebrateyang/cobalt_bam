@@ -1,3 +1,4 @@
+import { trackDownload } from "$lib/analytics/download";
 import { get } from "svelte/store";
 
 import settings from "$lib/state/settings";
@@ -114,6 +115,7 @@ const request = async (requestBody: CobaltSaveRequestBody, justRetried = false) 
     const getCachedInfo = get(cachedInfo);
 
     if (!getCachedInfo) {
+        trackDownload("api_unavailable");
         return {
             status: "error",
             error: {
@@ -129,6 +131,7 @@ const request = async (requestBody: CobaltSaveRequestBody, justRetried = false) 
     const traceId = createTraceId();
 
     if (authorization && typeof authorization !== "string") {
+        trackDownload("api_auth_error");
         return authorization;
     }
 
@@ -140,10 +143,12 @@ const request = async (requestBody: CobaltSaveRequestBody, justRetried = false) 
         }
     }
 
+    const signal = AbortSignal.timeout(30000);
+    trackDownload("api_start");
     const response: Optional<CobaltAPIResponse> = await fetch(api, {
         method: "POST",
         redirect: "manual",
-        signal: AbortSignal.timeout(30000),
+        signal,
         body: JSON.stringify(requestBody),
         headers: {
             "Accept": "application/json",
@@ -156,7 +161,7 @@ const request = async (requestBody: CobaltSaveRequestBody, justRetried = false) 
     })
     .then(r => r.json())
     .catch((e) => {
-        if (e?.message?.includes("timed out")) {
+        if (signal.aborted || e?.name === "TimeoutError" || e?.message?.includes("timed out")) {
             return {
                 status: "error",
                 error: {
@@ -164,7 +169,16 @@ const request = async (requestBody: CobaltSaveRequestBody, justRetried = false) 
                 }
             } as CobaltErrorResponse;
         }
+        trackDownload(e?.name === "SyntaxError" ? "api_invalid_response" : "api_network_error");
     });
+
+    if (response) {
+        if (!response.status) trackDownload("api_invalid_response");
+        else if (response.status !== "error") trackDownload("api_ok");
+        else if (response.error?.code?.startsWith("error.api.auth.")) trackDownload("api_auth_error");
+        else if (response.error?.code === "error.api.timed_out") trackDownload("api_timeout");
+        else trackDownload("api_error");
+    }
 
     if (
         response?.status === 'error'

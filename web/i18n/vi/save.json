@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "Không thể tải màn hình đăng nhập. Hãy kiểm tra kết nối và thử lại.",
+    "paste_manual": "Hãy tự dán liên kết video vào ô phía trên.",
+    "submit_failed": "Đã xảy ra lỗi. Hãy kiểm tra các tệp đã tải xuống trước khi thử lại.",
     "queue_finished": "Đã xử lý xong: {{ count }} tệp sẵn sàng.",
     "points.held": "Đã giữ {{ value }} điểm (chờ quyết toán)",
     "points.charged": "Phí xử lý: {{ value }} điểm",

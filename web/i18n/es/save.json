@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "No se pudo cargar el inicio de sesión. Comprueba tu conexión y vuelve a intentarlo.",
+    "paste_manual": "Pega el enlace del vídeo manualmente en el campo de arriba.",
+    "submit_failed": "Se produjo un error. Revisa tus descargas antes de volver a intentarlo.",
     "queue_finished": "Procesamiento terminado: {{ count }} archivos listos.",
     "points.held": "Puntos reservados: {{ value }} (liquidación pendiente)",
     "points.charged": "Cargo de procesamiento: {{ value }} puntos",

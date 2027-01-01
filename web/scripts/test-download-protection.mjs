@@ -84,7 +84,7 @@ for (const protectedDownload of [true, false]) {
 test('homepage failed platform handoff still starts protection on the explicit download click', async () => {
     const events = [];
     const submit = loadFunction('../src/components/save/Omnibox.svelte', 'submit', {
-        submitInFlight: false, $dialogs: [], isDisabled: false, isLoading: false, isDownloadable: true,
+        trackDownload() {}, readingClipboard: false, pasteHint: false, submitInFlight: false, $dialogs: [], isDisabled: false, isLoading: false, isDownloadable: true,
         downloadButtonState: { set() {} }, clerkEnabled: true,
         requireDownloadAuth: async () => true, rememberLinkForAuthReturn() {}, clearRememberedLink() {},
         fetchCurrentUserPointsProfile: async action => { assert.equal(action, true); events.push('activate'); return { points: 0 }; },
@@ -94,3 +94,91 @@ test('homepage failed platform handoff still starts protection on the explicit d
     await submit();
     assert.deepEqual(events, ['activate', 'handoff']);
 });
+
+test('Clerk outage offers retry and does not continue to the download', async () => {
+    const events = [];
+    let dialog;
+    const path = '../src/lib/auth/download-auth.ts';
+    const checkDownloadAuth = loadFunction(path, 'checkDownloadAuth', {
+        get: () => false, isSignedIn: {}, initClerk: async () => null,
+    });
+    const auth = loadFunction(path, 'requireDownloadAuth', {
+        checkDownloadAuth, trackDownload: e => events.push(e), get: () => k => k, t: {},
+        createDialog: value => { dialog = value; }, DIALOG_CLOSE_SETTLE_MS: 0,
+        setTimeout: callback => callback(),
+    });
+    assert.equal(await auth({ retry: () => events.push('retry') }), false);
+    assert.equal(dialog.bodyText, 'save.auth_unavailable');
+    dialog.buttons.find(b => b.main).action();
+    assert.deepEqual(events, ['auth_check', 'auth_error', 'retry']);
+});
+
+for (const [reason, clipboard] of [
+    ['clipboard_unavailable', undefined],
+    ['clipboard_denied', { readText: async () => { throw Error('denied'); } }],
+    ['clipboard_no_link', { readText: async () => 'no link' }],
+]) {
+    test(reason + ' focuses the field without submitting', async () => {
+        const events = [];
+        const paste = loadFunction('../src/components/save/Omnibox.svelte', 'pasteClipboard', {
+            trackDownload: e => events.push(e), navigator: { clipboard }, extractUrls: () => [],
+            linkInput: { focus: () => events.push('focus') }, pasteHint: false, readingClipboard: false,
+            $dialogs: [], isDisabled: false, isLoading: false, submitInFlight: false,
+        });
+        await paste();
+        assert.deepEqual(events, ['paste', reason, 'focus']);
+    });
+}
+
+test('an async saving failure resets the button and allows another attempt', async () => {
+    const events = [];
+    const submit = loadFunction('../src/components/save/Omnibox.svelte', 'submit', {
+        submitInFlight: false, $dialogs: [], isDisabled: false, isLoading: false, isDownloadable: true,
+        readingClipboard: false, pasteHint: false, trackDownload: e => events.push(e),
+        downloadButtonState: { set: e => events.push(e) }, clerkEnabled: false,
+        detectedUrls: ['https://x.com/example/status/123'], getDouyinGuideReason: () => null,
+        isBatchInput: false, isBilibiliVideoPage: () => true, isBilibiliUrl: () => false,
+        isDouyinUrl: () => false, isTikTokUrl: () => false, parseAparatInput: () => null,
+        isYouTubePlaylistCandidateUrl: () => false, isPodcastFeedCandidateUrl: () => false,
+        savingHandler: async () => { events.push('saving'); throw Error('failed'); },
+        createDialog: d => events.push(d.id), $t: k => k,
+    });
+    const expected = ['click', 'think', 'saving', 'submit_error', 'download-submit-error', 'idle'];
+    await submit();
+    await submit();
+    assert.deepEqual(events, [...expected, ...expected]);
+});
+
+test('Clarity receives only the event name and cannot interrupt the action', () => {
+    const events = [];
+    const track = loadFunction('../src/lib/analytics/download.ts', 'trackDownload', {
+        window: { clarity: (...args) => { events.push(args); throw Error('blocked'); } },
+    });
+    track('api_start');
+    assert.deepEqual(events, [['event', 'dl_api_start']]);
+});
+
+for (const [event, reply] of [
+    ['api_ok', { status: 'redirect' }],
+    ['api_auth_error', { status: 'error', error: { code: 'error.api.auth.clerk.missing' } }],
+    ['api_error', { status: 'error', error: { code: 'error.api.points.insufficient' } }],
+    ['api_timeout', new DOMException('timeout', 'TimeoutError')],
+    ['api_network_error', new TypeError('offline')],
+    ['api_invalid_response', new SyntaxError('bad json')],
+]) {
+    test('download POST reports ' + event + ' without the URL', async () => {
+        const events = [];
+        const request = loadFunction('../src/lib/api/api.ts', 'request', {
+            trackDownload: e => events.push(e), getServerInfo() {}, cachedInfo: {}, get: () => ({}),
+            getAuthorization() {}, getClerkEmailHeaderValue() {}, getClerkToken() {}, AbortSignal,
+            currentApiURL: () => 'https://api.example.com/', createTraceId: () => 'test',
+            fetch: async (_, options) => {
+                events.push(options.method);
+                if (reply instanceof Error) throw reply;
+                return { json: async () => reply };
+            },
+        });
+        await request({ url: 'https://example.com/private' });
+        assert.deepEqual(events, ['api_start', 'POST', event]);
+    });
+}

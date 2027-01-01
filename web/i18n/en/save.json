@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "Sign-in could not load. Check your connection and try again.",
+    "paste_manual": "Paste a video link manually in the field above.",
+    "submit_failed": "Something went wrong. Check your downloads before retrying.",
     "queue_finished": "Processing finished: {{ count }} files ready.",
     "points.held": "Points reserved: {{ value }} (settlement pending)",
     "points.charged": "Processing charge: {{ value }} points",

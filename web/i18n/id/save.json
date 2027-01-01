@@ -1,4 +1,7 @@
 {
+    "auth_unavailable": "Halaman masuk gagal dimuat. Periksa koneksi dan coba lagi.",
+    "paste_manual": "Tempel tautan video secara manual di kolom di atas.",
+    "submit_failed": "Terjadi kesalahan. Periksa unduhan sebelum mencoba lagi.",
     "queue_finished": "Pemrosesan selesai: {{ count }} file siap.",
     "points.held": "Poin dicadangkan: {{ value }} (menunggu penyelesaian)",
     "points.charged": "Biaya pemrosesan: {{ value }} poin",

@@ -1,4 +1,5 @@
 import { browser } from "$app/environment";
+import { trackDownload } from "$lib/analytics/download";
 import { page } from "$app/stores";
 import { get } from "svelte/store";
 
@@ -9,12 +10,14 @@ import {
     checkSignedIn,
     hasClerkAuthenticationHintLocally,
     isSignedIn,
+    initClerk,
     signIn,
     signUp,
 } from "$lib/state/clerk";
 
 type RequireDownloadAuthOptions = {
     beforeOpenClerk?: () => void | Promise<void>,
+    retry?: () => void,
 };
 
 const DOWNLOAD_AUTH_PROMPT_COUNT_KEY = "fsv.download.auth_prompt_count";
@@ -90,7 +93,32 @@ const confirmRegistrationRetry = async () => {
 export const requireDownloadAuth = async (
     options: RequireDownloadAuthOptions = {},
 ) => {
+    trackDownload("auth_check");
+    try {
+        const signedIn = await checkDownloadAuth(options);
+        if (signedIn) trackDownload("auth_ok");
+        return signedIn;
+    } catch {
+        trackDownload("auth_error");
+        const retry = options.retry ?? (() => void requireDownloadAuth(options));
+        createDialog({
+            id: "download-auth-unavailable",
+            type: "small",
+            meowbalt: "error",
+            bodyText: get(t)("save.auth_unavailable"),
+            buttons: [
+                { text: get(t)("button.cancel"), main: false, action: () => {} },
+                { text: get(t)("button.retry"), main: true,
+                    action: () => setTimeout(retry, DIALOG_CLOSE_SETTLE_MS) },
+            ],
+        });
+        return false;
+    }
+};
+
+const checkDownloadAuth = async (options: RequireDownloadAuthOptions) => {
     if (get(isSignedIn)) return true;
+    if (!await initClerk()) throw new Error("Clerk unavailable");
 
     const alreadySignedIn = await checkSignedIn();
     if (alreadySignedIn) return true;
@@ -102,7 +130,10 @@ export const requireDownloadAuth = async (
         !isLikelyChinaVisitor();
     if (shouldExplainRetry) {
         const approved = await confirmRegistrationRetry();
-        if (!approved) return false;
+        if (!approved) {
+            trackDownload("auth_cancel");
+            return false;
+        }
 
         await sleep(DIALOG_CLOSE_SETTLE_MS);
 
@@ -120,11 +151,9 @@ export const requireDownloadAuth = async (
         signUpFallbackRedirectUrl: redirectUrl,
     };
 
-    if (shouldOpenSignUp) {
-        await signUp(redirectOptions);
-    } else {
-        await signIn(redirectOptions);
-    }
+    const opened = await (shouldOpenSignUp ? signUp(redirectOptions) : signIn(redirectOptions));
+    if (opened === false) throw new Error("Clerk unavailable");
+    trackDownload(opened ? "auth_prompt" : "auth_cancel");
 
     return false;
 };

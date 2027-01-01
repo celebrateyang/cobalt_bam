@@ -8,6 +8,7 @@
     import { device } from "$lib/device";
 
     import dialogs, { createDialog } from "$lib/state/dialogs";
+    import { trackDownload } from "$lib/analytics/download";
 
     import { link, downloadButtonState } from "$lib/state/omnibox";
     import cachedInfo from "$lib/state/server-info";
@@ -585,11 +586,22 @@
         });
     };
 
+    let pasteHint = false;
+    let readingClipboard = false;
     const submit = async () => {
-        if (submitInFlight || $dialogs.length > 0 || isDisabled || isLoading || !isDownloadable) {
+        trackDownload("click");
+        if (submitInFlight || $dialogs.length || isDisabled || isLoading || readingClipboard) {
+            trackDownload($dialogs.length ? "dialog_open" : "busy");
+            return;
+        }
+        if (!isDownloadable) {
+            trackDownload("invalid_link");
+            pasteHint = true;
+            linkInput?.focus();
             return;
         }
 
+        pasteHint = false;
         submitInFlight = true;
         let handedOffToSavingHandler = false;
         let pointsProfile: Awaited<ReturnType<typeof fetchCurrentUserPointsProfile>> = null;
@@ -602,11 +614,13 @@
             if (clerkEnabled) {
                 const signedIn = await requireDownloadAuth({
                     beforeOpenClerk: rememberLinkForAuthReturn,
+                    retry: () => void submit(),
                 });
                 if (!signedIn) return;
 
                 pointsProfile = await fetchCurrentUserPointsProfile(true);
                 if (!pointsProfile) {
+                    trackDownload("points_error");
                     createDialog({
                         id: "download-points-error", type: "small", meowbalt: "error",
                         bodyText: $t("error.api.points.unavailable"),
@@ -667,7 +681,7 @@
                 !isPodcastFeedCandidateUrl(url)
             ) {
                 handedOffToSavingHandler = true;
-                return savingHandler({ url, pointsProfile });
+                return await savingHandler({ url, pointsProfile });
             }
 
             let expanded: Optional<CobaltExpandResponse>;
@@ -679,7 +693,7 @@
                     return;
                 }
                 handedOffToSavingHandler = true;
-                return saveCurrentVideo(url, pointsProfile);
+                return await saveCurrentVideo(url, pointsProfile);
             }
             if (expanded?.status === "error") {
                 await loadTranslations($page.params.lang || "en", "error");
@@ -707,7 +721,7 @@
                     return;
                 }
                 handedOffToSavingHandler = true;
-                return saveCurrentVideo(url, pointsProfile);
+                return await saveCurrentVideo(url, pointsProfile);
             }
 
             const items = expanded.items ?? [];
@@ -719,7 +733,7 @@
                     return;
                 }
                 handedOffToSavingHandler = true;
-                return saveCurrentVideo(url, pointsProfile);
+                return await saveCurrentVideo(url, pointsProfile);
             }
 
         const batchItems: DialogBatchItem[] = items.map((item) => ({
@@ -827,6 +841,18 @@
                 },
             ],
         });
+        } catch {
+            handedOffToSavingHandler = false;
+            trackDownload("submit_error");
+            createDialog({
+                id: "download-submit-error", type: "small", meowbalt: "error",
+                bodyText: $t("save.submit_failed"),
+                buttons: [
+                    { text: $t("button.cancel"), main: false, action: () => {} },
+                    { text: $t("button.retry"), main: true,
+                        action: () => setTimeout(() => void submit(), 200) },
+                ],
+            });
         } finally {
             submitInFlight = false;
             if (!handedOffToSavingHandler) {
@@ -909,37 +935,43 @@
     }
 
     const pasteClipboard = async () => {
-        if ($dialogs.length > 0 || isDisabled || isLoading) {
+        trackDownload("paste");
+        if ($dialogs.length || isDisabled || isLoading || readingClipboard || submitInFlight) {
+            trackDownload($dialogs.length ? "dialog_open" : "busy");
             return;
         }
 
+        pasteHint = false;
+        readingClipboard = true;
+        let text: string;
         try {
             if (!navigator.clipboard?.readText) {
+                trackDownload("clipboard_unavailable");
+                pasteHint = true;
                 linkInput?.focus();
                 return;
             }
-
-            const text = await navigator.clipboard.readText();
-            const matchLinks = text.match(/https?:\/\/[^\s]+/gi);
-            if (!matchLinks?.length) {
-                linkInput?.focus();
-                return;
-            }
-
-            $link = matchLinks.join(" ");
-
-            if (!isBotCheckOngoing) {
-                await tick(); // wait for button to render
-                if (!batchLimitExceeded) {
-                    await submit();
-                }
-            }
+            text = await navigator.clipboard.readText();
         } catch {
-            // Mobile Safari and embedded browsers commonly block clipboard
-            // reads. Keep the UI actionable by moving focus to the field so
-            // the user can use the browser's native paste control.
+            trackDownload("clipboard_denied");
+            pasteHint = true;
             linkInput?.focus();
+            return;
+        } finally {
+            readingClipboard = false;
         }
+        const links = extractUrls(text);
+        if (!links.length) {
+            trackDownload("clipboard_no_link");
+            pasteHint = true;
+            linkInput?.focus();
+            return;
+        }
+        $link = links.join(" ");
+        await tick();
+        if (batchLimitExceeded) return trackDownload("batch_limit");
+        if (isBotCheckOngoing) return trackDownload("bot_check");
+        await submit();
     };
 
     const changeDownloadMode = (mode: DownloadModeOption) => {
@@ -1069,7 +1101,7 @@
                 id="link-area"
                 bind:value={$link}
                 bind:this={linkInput}
-                on:input={() => (isFocused = true)}
+                on:input={() => { isFocused = true; pasteHint = false; }}
                 on:focus={() => (isFocused = true)}
                 on:blur={() => (isFocused = false)}
                 spellcheck="false"
@@ -1110,6 +1142,13 @@
         {/if}
     </div>
 
+    {#if isLoading || readingClipboard || isBotCheckOngoing || submitInFlight}
+        <div class="batch-hint" role="status">
+            {$t(isBotCheckOngoing || $downloadButtonState === "check" ? "a11y.save.download.check" : "a11y.save.download.think")}
+        </div>
+    {:else if pasteHint}
+        <div class="batch-hint" role="alert">{$t("save.paste_manual")}</div>
+    {/if}
     {#if isBatchInput}
         <div class="batch-hint" class:error={batchLimitExceeded} aria-live="polite">
             {#if batchLimitExceeded}

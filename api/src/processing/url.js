@@ -310,6 +310,13 @@ function cleanURL(url) {
     }
 
     switch (host) {
+        case "pornhub":
+            // The path is shared by every video. Keep only the public video ID.
+            if (url.pathname === "/view_video.php" &&
+                /^[a-zA-Z0-9_-]{1,128}$/.test(url.searchParams.get("viewkey") || "")) {
+                limitQuery("viewkey");
+            }
+            break;
         case "iqiyi":
             if (["/mp/sharePlay.html", "/playShare.html"].includes(url.pathname) && url.searchParams.has("tvid")) {
                 limitQuery("tvid");

@@ -127,6 +127,7 @@
         groupKey: string;
         groupSize: number;
         nested: boolean;
+        previous?: DownloadAttempt;
     };
 
     // Outcomes that mean the browser handed the task to a later request.
@@ -164,6 +165,21 @@
                     }
                 }
             }
+        }
+        // Compare independent tasks in chronological order, regardless of table sort.
+        const latest = new Map<string, DownloadAttempt>();
+        const tasks = rows.filter(row => !row.nested).sort((a, b) =>
+            submittedMs(a.item) - submittedMs(b.item) || a.item.id - b.item.id);
+        for (const row of tasks) {
+            const item = row.item;
+            const owner = item.user_id ? `user:${item.user_id}` : item.clerk_user_id;
+            if (!owner) continue;
+            const url = displaySourceUrl(item.source_url);
+            // Legacy records without the video identifier cannot establish a match.
+            if (url === "#" || /\/view_video\.php$/i.test(url)) continue;
+            const key = JSON.stringify([owner, url]);
+            row.previous = latest.get(key);
+            latest.set(key, item);
         }
         return rows;
     }
@@ -233,9 +249,14 @@
         return Date.now() - rangeHours * 60 * 60 * 1000;
     }
 
-    function sourceDomain(value: string) {
+    function sourceSummary(value: string) {
         try {
-            return new URL(displaySourceUrl(value)).hostname.replace(/^www\./, "");
+            const url = new URL(displaySourceUrl(value));
+            const host = url.hostname.replace(/^www\./, "");
+            const id = url.searchParams.get("viewkey") || url.searchParams.get("v");
+            if (id) return `${host} / ${id}`;
+            if (url.pathname === "/view_video.php") return `${host} / ID missing`;
+            return host + url.pathname + url.search;
         } catch {
             return displaySourceUrl(value);
         }
@@ -556,7 +577,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {#each rows as { item, groupKey, groupSize, nested } (item.id)}
+                    {#each rows as { item, groupKey, groupSize, nested, previous } (item.id)}
                         <tr class:nested-row={nested}>
                             <td class="mono">
                                 {nested ? "\u21b3 " : ""}{formatDate(item.submitted_at)}
@@ -587,10 +608,19 @@
                             <td>
                                 <CompactDetail
                                     text={displaySourceUrl(item.source_url)}
-                                    summary={sourceDomain(item.source_url)}
+                                    summary={sourceSummary(item.source_url)}
                                     label="URL"
                                     href={displaySourceUrl(item.source_url)}
                                 />
+                                {#if previous}
+                                    {@const state = previous.metadata?.browserOutcome?.state}
+                                    {@const failed = state === "failed" || ["failed", "exception"].includes(previous.status)}
+                                    <div class={failed ? "status-badge status-failed" : "sub"}
+                                        title={`Same user and URL on this page. Previous: ${formatDate(previous.submitted_at)} / ${previous.request_id}`}>
+                                        Repeat +{formatDuration(submittedMs(item) - submittedMs(previous))}
+                                        / prior {state ? `browser: ${state}` : previous.status === "success" ? "browser: unconfirmed" : `API: ${previous.status}`}
+                                    </div>
+                                {/if}
                                 <div class="sub mono truncate" title={`${item.service || item.source_host || "-"} / ${item.request_id}`}>
                                     {item.service || item.source_host || "-"} / {item.request_id}
                                 </div>
